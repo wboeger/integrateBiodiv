@@ -100,6 +100,54 @@ for (m in tar_read(modelos)) {
 
 ![Por grupo e década](`r tar_read(fig_gd)[1]`)
 
+# Retroalimentação entre o CTFB e as coleções
+
+O CTFB é a única referência desta seção. Os números descrevem o estado atual de um único
+snapshot, não a velocidade com que as coleções adotam mudanças da lista.
+
+## Da lista para a coleção
+
+```{r}
+cob <- tar_read(cobertura); dis <- tar_read(discordancia)
+```
+
+Das `r fmt(cob$total$n_especies_ctfb)` espécies válidas do CTFB, `r fmt(cob$total$n_cobertas)`
+(`r sprintf("%.1f", cob$total$pct_coberta)`%) têm ao menos um espécime publicado por coleções
+brasileiras. Entre as cobertas, `r sprintf("%.1f", cob$total$pct_unica_entre_cobertas)`% aparecem
+em uma única coleção e `r fmt(cob$total$n_so_sinonimo)` só aparecem por nome desatualizado (sinônimo).
+Entre as `r fmt(dis$total$especies_multicolecao)` espécies registradas por duas ou mais coleções,
+`r fmt(dis$total$discordantes)` têm coleções que usam o nome válido e coleções que usam sinônimo.
+
+![Cobertura do CTFB por classe](`r tar_read(fig_cob)[1]`)
+
+```{r}
+dis$por_colecao |> head(10) |> mutate(pct = round(pct, 1)) |> gt() |>
+  cols_label(colecao = "Coleção", n_especies_multicolecao = "Espécies em ≥2 coleções",
+             usa_sinonimo_enquanto_outra_usa_valido = "Usa sinônimo enquanto outra usa o válido", pct = "%")
+```
+
+![Identificação recente](`r tar_read(fig_ident_rec)[1]`)
+
+![Cobertura e alinhamento por classe](`r tar_read(fig_ca)[1]`)
+
+Correlação de Spearman entre cobertura e proporção de nomes válidos por classe:
+`r sprintf("%.2f", tar_read(cob_alin)$spearman)`.
+
+## Da coleção para a lista
+
+```{r}
+tar_read(resumo_ausentes) |> mutate(across(where(is.numeric), fmt)) |> gt() |>
+  cols_label(categoria = "Nomes ausentes do CTFB", n_nomes = "Nomes", n_registros = "Registros")
+dist <- tar_read(distribuicao)$resumo
+dist |> gt() |> cols_label(status = "Distribuição por UF (par espécie-UF)", n = "Pares")
+```
+
+Os candidatos a omissão forte (nome bem formado, gênero conhecido, duas ou mais coleções) e
+os pares espécie-UF `nova_forte` (duas ou mais coleções, três ou mais localidades, só registros
+validados) são devolvidos aos curadores em `output/tabelas/nomes_ausentes.csv` e
+`output/tabelas/distribuicao_corrigida.csv`. O cruzamento com os espécimes-tipo do CTFB não foi
+feito: a tabela de tipos do CTFB veio vazia na ingestão.
+
 # Problemas encontrados nas fontes IPT
 
 Esta seção lista o que impediu ou limitou o uso de cada fonte, para devolutiva aos responsáveis pelos IPTs.

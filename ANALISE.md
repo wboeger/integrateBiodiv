@@ -1,0 +1,63 @@
+# Escolhas de análise e justificativas
+
+Este arquivo registra o que a `arquitetura.md` deixou em aberto e como o código resolveu.
+O CTFB é a única referência em todas as etapas.
+
+```mermaid
+flowchart LR
+  A[ipt_sources.csv local] --> B[BiodiversidadeDB: biodiversidade.duckdb]
+  C[CTFB fauna: ctfb.duckdb] --> D
+  B --> E[universo: Animalia, espécime preservado, Brasil]
+  E --> D[taxonomia contra o CTFB]
+  E --> F[geografia: terra, 12 mn, ZEE]
+  F --> G[erros típicos]
+  G --> H[outlier por espécie]
+  D --> I[registros: três desfechos]
+  H --> I
+  I --> J[GLMM por coleção]
+  I --> K[distribuição corrigida do CTFB]
+  I --> L[cobertura, discordância, nomes ausentes, identificação recente]
+  J --> M[relatorio.qmd]
+  K --> M
+  L --> M
+```
+
+## Dados
+- **Coleção** = recurso IPT (`ingest_runs.source`). A instituição fica como análise secundária.
+- **CTFB em banco próprio** (`dados/ctfb/ctfb.duckdb`). Os `taxonID` da fauna colidem com os da
+  Flora no banco principal e a carga do catálogo falhava por chave estrangeira. Só espécie e
+  abaixo são carregados (regra do BiodiversidadeDB); a tabela de tipos do CTFB veio vazia.
+- **Fontes**: 21 mortas e 215 só de plantas/fungos saíram do `ipt_sources.csv` local; 170 endereços
+  foram corrigidos para `/colecoes-cientificas/`. Os logs estão em `dados/intermediarios/`.
+- **Linhas malformadas** (arquivos do INPA têm colunas deslocadas na origem): a ingestão rejeita e
+  conta; uma fonte com dois lotes 100% rejeitados é abandonada.
+
+## Taxonomia
+- Epítetos abertos (sp., cf., aff., indet.) contam como gênero e saem do numerador de problema.
+- "Ausente no CTFB" mistura grafia errada, espécie que falta na lista e morfoespécie; a etapa 6.3
+  separa os casos (variante de grafia, epíteto em outro gênero, gênero fora do CTFB, candidato a
+  omissão).
+
+## Geografia
+- "Dentro do Brasil" = terra (IBGE) + mar territorial de 12 mn (Marine Regions); a ZEE é
+  sensibilidade. Círculo de incerteza que toca o Brasil não conta como fora.
+- Erros típicos: CoordinateCleaner e centroides de UF e município a 1 km.
+- **Outlier**: unidade = localidade única da espécie a 0,01° (evita pseudorreplicação por lotes),
+  mínimo de 7 localidades, `cc_outl` por quantil com múltiplo 5, só registros dentro do Brasil e sem
+  erro típico, com nome validado.
+
+## Comparação entre coleções
+- GLMM binomial `P(problema) ~ grupo + década + região + log(n) + (1 | coleção)`. Termos com menos
+  de dois níveis saem. O efeito aleatório encolhe coleções pequenas. Sensibilidade: GLM com coleção
+  fixa (n ≥ 200) e correlação de Spearman com os BLUPs.
+
+## Retroalimentação
+- **Distribuição corrigida**: só registros validados (coordenadas, terra, sem erro típico, sem
+  outlier, nome válido ou sinônimo). `nova_forte` = ≥2 coleções e ≥3 localidades. O CTFB nunca perde UF.
+- **Discordância**: espécie com ≥2 coleções em que uma usa o válido e outra, sinônimo.
+- **Identificação recente**: ano de `dateIdentified` entre 1900 e 2026; só ~330 mil registros têm data.
+
+## Limites
+Dados publicados no IPT, não o acervo físico. Um snapshot não mede a velocidade da
+retroalimentação. Outlier e "fora da UF" são sinais, não prova de erro. 153 IPTs candidatos
+(71 zoológicos) em `dados/ipts_candidatos.csv` aguardam aprovação.

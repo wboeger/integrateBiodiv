@@ -128,7 +128,7 @@ Desfechos: problema taxonômico, geográfico e combinado. GLMM binomial
 `P(problema) ~ grupo + década (+ região) + log(n da coleção) + (1 | coleção)`, forest plot
 dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C3.
 
-### 6. Retroalimentação lista ↔ coleção (a implementar)
+### 6. Retroalimentação lista ↔ coleção (implementada, exceto 6.5)
 6.1. **Cobertura** (A2, A3): por espécie válida do CTFB, número de registros, de coleções
      e de registros só por nome desatualizado. Tabela por classe e ordem.
 6.2. **Discordância entre coleções** (A4): por espécie do CTFB, conjunto de nomes usados
@@ -149,7 +149,7 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
      O CTFB nunca perde UF por esta análise. Saídas: `distribuicao_corrigida.csv` (para o
      CTFB) e `registros_uf_fora_ctfb.csv` (flag por registro, para as coleções, com o
      status da UF).
-6.5. **Tipos** (B3): cruzar `taxon_types_and_specimen` com `occurrence`; contar tipos
+6.5. **Tipos** (B3; não implementada: a tabela de tipos do CTFB veio vazia): cruzar `taxon_types_and_specimen` com `occurrence`; contar tipos
      localizados e não localizados.
 6.6. **Identificação recente** (C2): proporção de problemas taxonômicos por ano de
      identificação (`dateIdentified`); só registros com data válida.
@@ -201,5 +201,4 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
 ## Decisões em aberto
 - Critério mínimo de "coleções independentes" e de registros para B1 e B2 (proposto: ≥2
   coleções; B2 também ≥3 localidades). Vale o proposto até o usuário dizer o contrário.
-- Se `typeStatus` do CTFB permite o cruzamento B3 com `catalogNumber` (verificar nos dados
-  antes de implementar; se não permitir, B3 sai e é registrado como limite).
+- B3 (tipos) não foi feito: a tabela `taxon_types_and_specimen` do CTFB veio vazia na ingestão. Reavaliar se uma nova versão do CTFB trouxer os tipos.

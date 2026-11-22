@@ -64,6 +64,18 @@ list(
   tar_target(fig_rank, salvar_fig(fig_forest(modelos), "ranking_colecoes_forest", 11, 10), format = "file"),
   tar_target(fig_gd, salvar_fig(fig_grupo_decada(grupo_decada), "problemas_grupo_decada", 11, 5), format = "file"),
 
+  # 6. Retroalimentação lista <-> coleção ---------------------------------------
+  tar_target(cobertura, cobertura_ctfb(registros, ctfb_duckdb)),                                # 6.1
+  tar_target(discordancia, discordancia_colecoes(registros)),                                   # 6.2
+  tar_target(nomes_ausentes, rodar_python("python/nomes_ausentes.py", ctfb_duckdb, registros, universo$universo,
+                                          file.path(OUT, "tabelas", "nomes_ausentes.csv")), format = "file"),  # 6.3
+  tar_target(resumo_ausentes, resumo_nomes_ausentes(nomes_ausentes)),
+  tar_target(ident_recente, ano_identificacao(registros, snapshot_duckdb)),                     # 6.6
+  tar_target(cob_alin, cobertura_alinhamento(cobertura, dados)),                                # 6.7
+  tar_target(fig_cob, salvar_fig(fig_cobertura(cobertura), "cobertura_ctfb_por_classe", 9, 6), format = "file"),
+  tar_target(fig_ident_rec, salvar_fig(fig_ident(ident_recente), "problema_por_decada_identificacao", 7, 5), format = "file"),
+  tar_target(fig_ca, salvar_fig(fig_cob_alin(cob_alin), "cobertura_x_alinhamento", 7, 6), format = "file"),
+
   # Relatório -----------------------------------------------------------------
   tar_quarto(relatorio, "relatorio.qmd", quiet = FALSE)
 )
