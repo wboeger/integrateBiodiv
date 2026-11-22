@@ -29,6 +29,10 @@ flowchart LR
   abaixo são carregados (regra do BiodiversidadeDB); a tabela de tipos do CTFB veio vazia.
 - **Fontes**: 21 mortas e 215 só de plantas/fungos saíram do `ipt_sources.csv` local; 170 endereços
   foram corrigidos para `/colecoes-cientificas/`. Os logs estão em `dados/intermediarios/`.
+- **71 IPTs candidatos aprovados** em 22/11/2026 (zoológicos, ainda não listados; 1,25 milhão de
+  registros declarados) foram adicionados ao CSV local e ingeridos à parte (`ipt_sources_aprovados.csv`):
+  63 com sucesso, 8 com erro de fonte malformada (três herbários REFLORA entre eles). O universo
+  passou de 282 para 325 coleções e de 2,70 para 3,13 milhões de registros.
 - **Linhas malformadas** (arquivos do INPA têm colunas deslocadas na origem): a ingestão rejeita e
   conta; uma fonte com dois lotes 100% rejeitados é abandonada.
 

@@ -548,3 +548,74 @@ ocorrencias,INPA | Tree species composition in different habitats of savanna use
 ocorrencias,Coleção de Peixes da Universidade Estadual do Piaui (UESPIPHB),sibbr,,uespi_col_peixes_01,https://ipt.sibbr.gov.br/sibbr/
 ocorrencias,CAJ | Monitoramento da Fauna Aquática - ETE Jardim Paraíso - 2024 - Campanha VIII - Outubro,sibbr,,jardimparaiso_ictio,https://ipt.sibbr.gov.br/sibbr/
 ocorrencias,Monitoramento de fauna da Rede Nacional de Vigilância de vírus em animais silvestres (PREVIR-MCTI). Observatório de Aves e Morcegos em São Paulo (SP-1),sibbr,,mcti_previr_sudeste_01,https://ipt.sibbr.gov.br/sibbr/
+ocorrencias,"Amphibians (Amphibia, Anura and Caudata) and reptiles (Reptilia, Squamata) from the headwaters of Río Guázaro on the Caribbean versant of Veraguas province, western Panama",pensoft,Animalia,supplementary-material-for-als68696,https://ipt.pensoft.net/
+ocorrencias,Atrichops_crassipes_baltic_ecoregion,pensoft,Animalia,atrichops_crassipes_baltic_ecoregion,https://ipt.pensoft.net/
+ocorrencias,Coleção Biológica de Annelida do IF Baiano,sibbr,Animalia,annelida_ifbaiano_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,Coleção Biológica de Arachnida do IF Baiano,sibbr,Animalia,arachnida_ifbaiano_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,Coleção Biológica de Crustacea do IF Baiano,sibbr,Animalia,crustacea_ifbaiano_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,Coleção Biológica de Hexapoda do IF Baiano,sibbr,Animalia,hexapoda_ifbaiano_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,Coleção Biológica de Invertebrados do IF Baiano,sibbr,Animalia,invertebrados_ifbaiano_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,Coleção Biológica de Mollusca do IF Baiano,sibbr,Animalia,mollusca_ifbaiano_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,Coleção Entomológica do MNRJ - Odonata,sibbr,Animalia,mnrj_entomo_odonata,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,Coleção de Hemoparasitos da Universidade Federal de Minas Gerais,sibbr,Animalia,ufmg_hem_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,Coleção de Ictiofauna da Universidade do Estado de Mato Grosso - UNEMAT Cáceres,sibbr,Animalia,unemat_lipan_ictio_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,Coleção de Ictiofauna da Universidade do Estado de Mato Grosso - UNEMAT Cáceres - Acompanhamento Reprodutivo,sibbr,Animalia,unemat_lipan_ictio_monitoramento_reprodutivo_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,Coleção de Peixes do Departamento de Zoologia da UFRGS,sibbr,Animalia,colecao_ictio_ufrgs_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,"Dung beetles (Scarabaeidae, Scarabaeinae) of the Foothills–Andean Forest strip of Villavicencio, Colombia",pensoft,Animalia,dungbeetles35fothills-andeanforest-colombia,https://ipt.pensoft.net/
+ocorrencias,FLOR herbarium - Universidade Federal de Santa Catarina - Herbário Virtual REFLORA,jabot,Animalia,flor_herbarium,https://ipt.jbrj.gov.br/reflora/
+ocorrencias,FURB herbarium - Universidade Regional de Blumenau - Herbário Virtual REFLORA,jabot,Animalia,furb_herbarium,https://ipt.jbrj.gov.br/reflora/
+ocorrencias,"Fiocruz | Geographical distribution of American cutaneous leishmaniasis and its phlebotomine vectors (Diptera: Psychodidae) in the state of São Paulo, Brazil",fiocruz,Animalia,geographical_distribution_phlebotomine_vectors_sp_2011,https://ipt.fiocruz.br/ipt/
+ocorrencias,Fiocruz/CAVAISC - Coleção de Artrópodes Vetores Ápteros de Importância em Saúde das Comunidades,fiocruz,Animalia,fiocruz_cavaisc,https://ipt.fiocruz.br/ipt/
+ocorrencias,Fiocruz/CCER - Coleção de Ceratopogonidae,fiocruz,Animalia,fiocruz_ccer,https://ipt.fiocruz.br/ipt/
+ocorrencias,Fiocruz/CCULI - Coleção de Culicidae,fiocruz,Animalia,fiocruz_cculi,https://ipt.fiocruz.br/ipt/
+ocorrencias,Fiocruz/CEIOC - Coleção Entomológica do Instituto Oswaldo Cruz,fiocruz,Animalia,fiocruz_ceioc,https://ipt.fiocruz.br/ipt/
+ocorrencias,Fiocruz/CMIOC - Coleção de Moluscos do Instituto Oswaldo Cruz,fiocruz,Animalia,fiocruz_cmioc,https://ipt.fiocruz.br/ipt/
+ocorrencias,Fiocruz/CMN - Coleção de Mosquitos Neotropicais,fiocruz,Animalia,fiocruz_cmn,https://ipt.fiocruz.br/ipt/
+ocorrencias,Fiocruz/COLFLEB - Coleção de Flebotomíneos,fiocruz,Animalia,fiocruz_colfleb,https://ipt.fiocruz.br/ipt/
+ocorrencias,Fiocruz/COLVET - Coleção de Vetores de Tripanosomatídeos,fiocruz,Animalia,fiocruz_colvet,https://ipt.fiocruz.br/ipt/
+ocorrencias,Fiocruz/CSIOC -  Coleção de Simulídeos do Instituto Oswaldo Cruz,fiocruz,Animalia,fiocruz_csioc,https://ipt.fiocruz.br/ipt/
+ocorrencias,Fiocruz/CTIOC - Coleção de Triatomíneos do Instituto Oswaldo Cruz,fiocruz,Animalia,fiocruz_ctioc,https://ipt.fiocruz.br/ipt/
+ocorrencias,"First record of the alpheid shrimp Athanas djiboutensis Coutière, 1897 (Crustacea: Decapoda: Alpheidae) from the Andaman and Nicobar Islands, India",pensoft,Animalia,athanas_djiboutensis_first_record_andaman_nicobar,https://ipt.pensoft.net/
+ocorrencias,"First records of Maruca amboinalis (Felder, Felder & Rogenhofer, 1875) (Lepidoptera, Crambidae) from mangrove habitats, and additional host-plant records from Iriomote Island, southern Japan",pensoft,Animalia,maruca_amboinalis_from_mangroves,https://ipt.pensoft.net/
+ocorrencias,HUFU herbarium - Universidade Federal de Uberlândia - Herbário Virtual REFLORA,jabot,Animalia,hufu_herbarium,https://ipt.jbrj.gov.br/reflora/
+ocorrencias,MBM herbarium - Museu Botânico Municipal - Herbário Virtual REFLORA,jabot,Animalia,mbm_herbarium,https://ipt.jbrj.gov.br/reflora/
+ocorrencias,MCP-Crustaceos - Coleção de Crustáceos,speciesLink,Animalia,mcp-crustaceos,https://ipt1.cria.org.br/ipt/
+ocorrencias,MCP-Moluscos - Coleção de Moluscos,speciesLink,Animalia,mcp-moluscos,https://ipt1.cria.org.br/ipt/
+ocorrencias,MCP-Peixes - Coleção de Peixes,speciesLink,Animalia,mcp-peixes,https://ipt1.cria.org.br/ipt/
+ocorrencias,MCTP-Aracnideos - Coleção de Arachnida e Myriapoda (ordens menores),speciesLink,Animalia,mctp-aracnideos,https://ipt1.cria.org.br/ipt/
+ocorrencias,MCTP-Aranhas - Coleção de Arachnida e Myriapoda,speciesLink,Animalia,mctp-aranhas,https://ipt1.cria.org.br/ipt/
+ocorrencias,MCTP-Escorpioes - Coleção de Arachnida e Myriapoda,speciesLink,Animalia,mctp-escorpioes,https://ipt1.cria.org.br/ipt/
+ocorrencias,MCTP-Insetos - Coleção de Insetos,speciesLink,Animalia,mctp-insetos,https://ipt1.cria.org.br/ipt/
+ocorrencias,MCTP-Miriapodes - Coleção de Arachnida e Myriapoda,speciesLink,Animalia,mctp-miriapodes,https://ipt1.cria.org.br/ipt/
+ocorrencias,MCTP-Opilioes - Coleção de Arachnida e Myriapoda,speciesLink,Animalia,mctp-opilioes,https://ipt1.cria.org.br/ipt/
+ocorrencias,"Material-tipo das espécies brasileiras de Histeridae (Insecta: Coleoptera) depositado no Muséum National d'Histoire Naturelle, Paris, França",sibbr,Animalia,lapcol_refauna1,https://ipt.sibbr.gov.br/refauna/
+ocorrencias,"New island record and seasonal activity of Eucibdelus (Eucibdelus) ishigakiensis Hayashi, 1997 (Coleoptera, Staphylinidae, Staphylininae) from Iriomote Island, southern Japan, including notes on behavior and long-term records by an amateur naturalist",pensoft,Animalia,eucibdelus_ishigakiensis_from_iriomote_island,https://ipt.pensoft.net/
+ocorrencias,"New records of the exotic Band-eyed Drone Fly, Eristalinus taeniops (Wiedemann, 1818) (Diptera, Syrphidae), in Argentina",pensoft,Animalia,eristalinustaeniopsinargentina2020,https://ipt.pensoft.net/
+ocorrencias,Noctuidae brasileiros de importancia economica depositados na coleção MNHUK,sibbr,Animalia,lablep_ec,https://ipt.sibbr.gov.br/refauna/
+ocorrencias,"Occurrence records of Scaptotrigona (Gymnotrigona) jujuyensis (Schrottky, 1911) (Hymenoptera, Apidae, Meliponini) in Paraguay",pensoft,Animalia,scaptotrigona-jujuyensis-paraguay,https://ipt.pensoft.net/
+ocorrencias,Occurrence records of Synalpheus pandionis and Periclimenaeus perlatus in the South Atlantic,pensoft,Animalia,synalpheus-periclimenaeus-south-atlantic,https://ipt.pensoft.net/
+ocorrencias,R-Algae - Herbário do Museu Nacional,speciesLink,Animalia,R-Algae,https://ipt1.cria.org.br/ipt/
+ocorrencias,"Recent additional records of the little-known mydas fly, Nemomydas gruenbergi (Hermann, 1914) (Diptera, Mydidae) from Iriomote Island, southern Japan, with the first documentation of mating and oviposition",pensoft,Animalia,nemomydas_gruenbergi_from_japan,https://ipt.pensoft.net/
+ocorrencias,"Specimen-based record of Oligotoma humbertiana (Saussure, 1896) (Embioptera, Oligotomidae) from Iriomote Island, Japan, with notes on its distribution and occurrence data",pensoft,Animalia,oligotoma_humbertiana_from_iriomote_island,https://ipt.pensoft.net/
+ocorrencias,"Specimen-based records of the rarely collected weevil Cyamobolus sturmii Boheman, 1837 (Coleoptera, Curculionidae, Molytinae) from the Yaeyama Islands, southwestern Japan, with the first record from Iriomote Island and notes on adult microhabitat",pensoft,Animalia,rare_cyamobolus_weevil_from_japan,https://ipt.pensoft.net/
+ocorrencias,UB herbarium - Universidade de Brasília - Herbário Virtual REFLORA,jabot,Animalia,ub_herbarium,https://ipt.jbrj.gov.br/reflora/
+ocorrencias,UEMA | Coleção de invertebrados do solo - Formigas,sibbr,Animalia,uema_labs_formicidae_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UENF | Coleção Herpetológica do Norte Fluminense - Répteis,sibbr,Animalia,colecao_herpeto_uenf_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UFS | Coleção de Invertebrados da UFS - Cnidaria,sibbr,Animalia,ufs_cnidaria_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UFS | Coleção de Invertebrados da UFS - Gastropoda,sibbr,Animalia,ufs_mollusca_gastropoda_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UFS | Coleção de Invertebrados da UFS - Mollusca - Bivalvia,sibbr,Animalia,ufs_mollusca_bivalvia_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UFS | Coleção de Invertebrados da UFS - Peracarida,sibbr,Animalia,ufs_peracarida_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UFS | Coleção de Invertebrados da UFS - Polyplacophora,sibbr,Animalia,ufs_mollusca_polyplacophora_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UFS | Coleção de Invertebrados da UFS - Porifera,sibbr,Animalia,ufs_porifera_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UFS | Coleção de Invertebrados da UFS - Scaphopoda,sibbr,Animalia,ufs_mollusca_scaphopoda_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UFS | Coleção de invertebrados da UFS - Crustacea,sibbr,Animalia,ufs_crustacea_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UNILA | Coleção Entomológica Danúncia Urban,sibbr,Animalia,unila_cedurban_entomo_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UPCB herbarium - Universidade Federal de Paraná - Herbário Virtual REFLORA,jabot,Animalia,upcb_herbarium,https://ipt.jbrj.gov.br/reflora/
+ocorrencias,UnB | Coleção de Invertebrados Aquáticos da Universidade de Brasília | Megaloptera,sibbr,Animalia,unb_invertebradosaquaticos_megaloptera_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,UnB | Coleção de Invertebrados Aquáticos da Universidade de Brasília | Plecoptera,sibbr,Animalia,unb_invertebradosaquaticos_plecoptera_01,https://ipt.sibbr.gov.br/colecoes-cientificas/
+ocorrencias,VIES herbarium - Universidade Federal do Espírito Santo - Herbário Virtual REFLORA,jabot,Animalia,vies_herbarium,https://ipt.jbrj.gov.br/reflora/
+ocorrencias,amphibians_reptiles_bsnp_peru,pensoft,Animalia,amphibians_reptiles_bsnp_peru,https://ipt.pensoft.net/
+ocorrencias,blindsnakes,pensoft,Animalia,blindsnakes,https://ipt.pensoft.net/
+ocorrencias,first_record_protanilla_gengma_indian_subcontinent,pensoft,Animalia,first_record_protanilla_gengma_indian_subcontinent,https://ipt.pensoft.net/
+ocorrencias,isonychia_ignota_lv_ee,pensoft,Animalia,isonychia_ignota_latvia_estonia,https://ipt.pensoft.net/
+ocorrencias,mddbats,pensoft,Animalia,mddbats,https://ipt.pensoft.net/
