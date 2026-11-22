@@ -1,0 +1,144 @@
+---
+title: "Status taxonômico e geográfico de coleções zoológicas brasileiras publicadas via IPT"
+format:
+  html:
+    toc: true
+    embed-resources: true
+lang: pt
+execute:
+  echo: false
+  warning: false
+---
+
+```{r}
+library(targets); library(dplyr); library(gt)
+fmt <- function(x) format(x, big.mark = ".", decimal.mark = ",")
+si <- tar_read(snapshot_info)
+```
+
+# Métodos
+
+*Escopo.* A análise avalia os **dados publicados nos IPTs**, não o acervo físico: um registro pode estar corrigido na
+base interna e desatualizado no IPT. Nomes "ausentes no CTFB" podem refletir lacunas do próprio catálogo. Registros
+sinalizados como outlier ou fora da UF do CTFB são **indícios**, não erros confirmados.
+
+*Dados.* Snapshot DuckDB do BiodiversidadeDB (`r si$data_snapshot`; `r fmt(si$n_fontes_csv)` fontes em `ipt_sources.csv`,
+md5 `r si$md5_ipt_sources`). CTFB: versão `r si$ctfb_versao` (`r si$ctfb_pubdate`), tabela `taxon` do mesmo snapshot.
+
+*Universo.* `kingdom = Animalia` (campo do registro; na falta, kingdom do nome no CTFB), `basisOfRecord = PreservedSpecimen`
+(MaterialSample e FossilSpecimen excluídos e contados) e país declarado = Brasil (Brasil/Brazil/BR/BRA).
+
+*Taxonomia.* Lógica do `ctfb_validator` (`Matcher`) aplicada a todos os nomes de uma vez. Categorias: válido, sinônimo,
+variante ortográfica, duvidoso, mal-aplicado, homônimo/ambíguo, ausente no CTFB, só gênero ou acima.
+
+*Geografia.* Classes: terra (IBGE, incl. ilhas oceânicas) / mar territorial 12 mn / ZEE 200 mn (Marine Regions, VLIZ) / fora.
+Desfecho principal "dentro do Brasil" = terra + 12 mn; ZEE como sensibilidade. Pontos fora cuja incerteza
+(`coordinateUncertaintyInMeters`) toca o Brasil não são contados como fora. Erros típicos: `CoordinateCleaner`
+(zero, lat = lon, centroides de país/província, capitais, instituições), centroides de UF e município (IBGE, 1 km), e
+sinal invertido / lat-lon trocadas cuja correção cai no Brasil. Outlier por espécie (nome validado; só registros dentro
+do Brasil e sem erro típico): `cc_outl`, método do quantil (múltiplo 5), localidades únicas de 0,01° e mínimo de 7
+localidades por espécie. Coerência com o CTFB: a UF do ponto está entre as UFs de `taxon_distribution`.
+
+*Desfechos.* Taxonômico = qualquer categoria diferente de válido e de "só gênero ou acima" (reportados à parte).
+Geográfico = fora do Brasil, erro típico, outlier ou fora da UF do CTFB (registros sem coordenadas ficam fora do
+denominador). Combinado = qualquer um dos dois.
+
+*Comparação.* GLMM binomial (`glmmTMB`): P(problema) ~ grupo (classe) + década + região + log(n da coleção) + (1 | coleção).
+Seed 2026. Sensibilidade: GLM com coleção fixa (coleções com ≥ 200 registros).
+
+# Resultados
+
+## Universo de dados
+
+```{r}
+u <- tar_read(tab_universo)
+tibble(`Fontes (coleções)` = nrow(u), `Registros lidos` = sum(u$n_total), `Animalia` = sum(u$n_animalia),
+       `PreservedSpecimen` = sum(u$n_preservado), `No Brasil (universo)` = sum(u$n_universo),
+       `MaterialSample excl.` = sum(u$n_materialsample), `FossilSpecimen excl.` = sum(u$n_fossilspecimen),
+       `Sem país, com coordenadas` = sum(u$n_sem_pais_com_coord)) |>
+  mutate(across(everything(), fmt)) |> gt()
+```
+
+```{r}
+u |> select(colecao, n_total, n_animalia, n_preservado, n_universo) |> head(30) |> gt() |>
+  tab_header("Efeito dos filtros nas 30 maiores coleções (tabela completa em output/tabelas/universo_filtros.csv)")
+```
+
+```{r}
+tar_read(sem_pais) |> summarise(across(where(is.numeric), sum)) |> gt() |>
+  tab_header("Registros sem `country` e com coordenadas (reportados à parte)")
+```
+
+## Estado taxonômico
+
+```{r}
+tar_read(tab_taxonomica) |> group_by(categoria_taxonomica) |> summarise(n = sum(n)) |>
+  mutate(pct = round(100 * n / sum(n), 1)) |> gt()
+```
+
+## Estado geográfico
+
+```{r}
+tar_read(tab_geografica) |> arrange(desc(n)) |> head(30) |> mutate(across(where(is.double), \(x) round(x, 1))) |> gt()
+```
+
+![Registros por categoria geográfica](`r tar_read(fig_mapa)[1]`)
+
+![Proporção de registros com problema](`r tar_read(fig_hex)[1]`)
+
+## Comparação entre coleções
+
+```{r}
+for (m in tar_read(modelos)) {
+  if (!is.null(m$erro)) { cat("**", m$desfecho, ":** falha no ajuste (", m$erro, ")\n\n"); next }
+  cat(sprintf("**%s:** %d coleções; DP do efeito de coleção = %.2f (log-odds); convergência da Hessiana: %s; correlação de Spearman GLM vs. BLUP = %.2f.\n\n",
+              m$desfecho, m$n_colecoes, m$sd_colecao, m$convergiu, m$sens_glm_spearman_vs_blup))
+}
+```
+
+![Ranking das coleções](`r tar_read(fig_rank)[1]`)
+
+![Por grupo e década](`r tar_read(fig_gd)[1]`)
+
+# Problemas encontrados nas fontes IPT
+
+Esta seção lista o que impediu ou limitou o uso de cada fonte, para devolutiva aos responsáveis pelos IPTs.
+A tabela completa está em `output/tabelas/problemas_ipt.csv`.
+
+```{r}
+pi <- tar_read(prob_ipt)
+tibble(`Fontes de ocorrência na lista` = pi$n_ocorrencia,
+       `Sem campo kingdom na lista` = pi$n_sem_kingdom,
+       `Com falha ou linhas rejeitadas` = nrow(pi$falhas),
+       `URL corrigida (IPT migrado)` = nrow(pi$relocadas %||% tibble()),
+       `Removidas por falta de endereço` = nrow(pi$removidas_sem_endereco %||% tibble()),
+       `Removidas por serem só Plantae/Fungi` = nrow(pi$removidas_nao_animalia %||% tibble())) |>
+  mutate(across(everything(), fmt)) |> gt()
+```
+
+```{r}
+pi$resumo_falhas |> gt() |> tab_header("Fontes com problema, por tipo")
+```
+
+```{r}
+pi$falhas |> select(colecao, problema, recordsRead, recordsRejected, recordsUpserted) |> gt() |>
+  tab_header("Fontes com falha ou linhas rejeitadas")
+```
+
+```{r}
+if (!is.null(pi$relocadas))
+  pi$relocadas |> count(url_antiga, url_nova, name = "n_fontes") |> gt() |>
+    tab_header("URLs corrigidas: o IPT antigo não responde mais (404/503); o GBIF aponta o endereço novo")
+```
+
+```{r}
+if (!is.null(pi$removidas_sem_endereco))
+  pi$removidas_sem_endereco |> select(colecao = tag, nome, url_antiga = url) |> gt() |>
+    tab_header("Fontes sem endereço atual (tag ausente do IPT novo e do GBIF)")
+```
+
+# Reprodutibilidade
+
+```{r}
+sessionInfo()
+```

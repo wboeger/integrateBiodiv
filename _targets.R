@@ -1,0 +1,69 @@
+# arquitetura.md (proposta de 21/11/2026) -> pipeline. Cada etapa = função em R/ (ou script Python) + tar_target.
+library(targets)
+library(tarchetypes)
+
+Sys.setenv(PATH = paste(path.expand("~/.local/quarto/bin"), Sys.getenv("PATH"), sep = ":"))  # Quarto local
+tar_option_set(seed = 2026,  # seed fixo
+               packages = c("dplyr", "sf"), format = "rds")
+tar_source("R")
+
+DB <- Sys.getenv("ANALISE_DB", "dados/biodiversidade.duckdb")
+CTFB <- Sys.getenv("ANALISE_CTFB", "dados/ctfb/ctfb.duckdb")
+f <- function(nome) file.path(INT, nome)
+dir.create(INT, showWarnings = FALSE, recursive = TRUE)
+
+list(
+  # 1. Fontes e dados ---------------------------------------------------------
+  # 1.1 descoberta de IPTs (rede; só roda se o arquivo não existir -> tar_invalidate(ipts_candidatos) para refazer)
+  tar_target(ipt_sources_csv, "vendor/BiodiversidadeDB/ipt_sources.csv", format = "file"),
+  tar_target(ipts_candidatos,
+             if (file.exists("dados/ipts_candidatos.csv")) "dados/ipts_candidatos.csv" else
+               rodar_python("python/descobrir_ipts.py", "dados/intermediarios/ipt_sources_original.csv", "dados/ipts_candidatos.csv"),
+             format = "file", cue = tar_cue(mode = "never")),
+  # 1.2 snapshot do DuckDB (gerado por scripts/atualizar_dados.sh: -update-sources + ingestão)
+  tar_target(snapshot_duckdb, DB, format = "file"),
+  # CTFB (fauna) em banco próprio (dados/ctfb/ctfb.duckdb), gerado com o BiodiversidadeDB e só a fonte do CTFB
+  tar_target(ctfb_duckdb, CTFB, format = "file"),
+  tar_target(snapshot_info, info_snapshot(snapshot_duckdb, ipt_sources_csv, ctfb_duckdb)),
+  tar_target(prob_ipt, problemas_ipt(snapshot_duckdb, ipt_sources_csv)),
+
+  # 2. Universo ---------------------------------------------------------------
+  tar_target(universo, construir_universo(snapshot_duckdb, INT, ctfb_duckdb)),
+
+  # 3. Taxonomia (Python, reaproveita ctfb_validator; CTFB = tabela taxon do mesmo snapshot)
+  tar_target(taxonomia, rodar_python("python/validacao_taxonomica.py", ctfb_duckdb, universo$universo, f("taxonomia.parquet")),
+             format = "file"),
+
+  # 4. Geografia --------------------------------------------------------------
+  tar_target(poligonos, baixar_poligonos(), format = "file"),
+  tar_target(municipios, baixar_municipios(), format = "file"),
+  tar_target(geo, geo_coordenadas(universo$universo, universo$sem_pais, poligonos, snapshot_duckdb, f("geo_coord.parquet")),
+             format = "file"),                                                             # 4.1
+  tar_target(erros, erros_tipicos(geo, municipios, saida = f("erros_coord.parquet")), format = "file"),  # 4.2
+  tar_target(sem_pais, resumo_sem_pais(universo$sem_pais, geo)),
+  tar_target(base, registros_base(universo$universo, taxonomia, geo, erros, f("registros_base.parquet")), format = "file"),
+  tar_target(outliers, outliers_especie(base, f("outliers.parquet")), format = "file"),      # 4.3
+  tar_target(registros, registros_finais(base, outliers, ctfb_duckdb, f("registros.parquet")), format = "file"),  # 4.4
+  tar_target(dados, carregar_registros(registros), format = "parquet"),
+  tar_target(distribuicao, distribuicao_corrigida(registros, ctfb_duckdb)),                  # 6.4
+
+  # 5. Coleções ---------------------------------------------------------------
+  tar_target(tab_universo, tabela_universo(universo$contagem)),
+  tar_target(tab_taxonomica, tabela_taxonomica(dados)),
+  tar_target(tab_geografica, tabela_geografica(dados)),
+  tar_target(resumo, resumo_colecao(dados)),                                                 # 5.1
+  tar_target(sinalizados, tabela_sinalizados(dados)),
+  tar_target(desfechos, c("prob_tax", "prob_geo", "prob_comb")),
+  tar_target(modelos, modelo_colecoes(dados, desfechos), pattern = map(desfechos), iteration = "list"),  # 5.2/5.3
+  tar_target(sens_zee, modelo_colecoes(dplyr::mutate(dados, prob_geo = prob_geo_zee), "prob_geo")),
+  tar_target(grupo_decada, por_grupo_decada(dados)),                                         # 5.4
+
+  # Figuras -------------------------------------------------------------------
+  tar_target(fig_mapa, salvar_fig(fig_mapa_brasil(dados, poligonos), "mapa_brasil_categorias", 11, 8), format = "file"),
+  tar_target(fig_hex, salvar_fig(fig_hexbin(dados, poligonos), "mapa_hexbin_problemas", 8, 8), format = "file"),
+  tar_target(fig_rank, salvar_fig(fig_forest(modelos), "ranking_colecoes_forest", 11, 10), format = "file"),
+  tar_target(fig_gd, salvar_fig(fig_grupo_decada(grupo_decada), "problemas_grupo_decada", 11, 5), format = "file"),
+
+  # Relatório -----------------------------------------------------------------
+  tar_quarto(relatorio, "relatorio.qmd", quiet = FALSE)
+)

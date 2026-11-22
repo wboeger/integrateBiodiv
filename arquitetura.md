@@ -1,0 +1,205 @@
+# Arquitetura da análise — Listas de espécies e coleções zoológicas brasileiras: uma retroalimentação
+
+> Reescrita em 22/11/2026 (o usuário autorizou reescrever `arquitetura.md` e o `README.md`
+> sempre que necessário). A versão anterior está em `.arquitetura/arquitetura_original_2026-11-21.md`;
+> a proposta intermediária, em `.arquitetura/arquitetura_proposta_2026-11-21.md`.
+
+## Ideia do artigo
+Listas de espécies (aqui, o Catálogo Taxonômico da Fauna do Brasil, **CTFB**) e dados de
+coleções se retroalimentam. A lista organiza o conhecimento dos especialistas e é usada
+para atualizar os nomes nas coleções. As coleções, por sua vez, mostram o que falta na
+lista: espécies não listadas, distribuições maiores, tipos depositados. O resultado
+esperado é uma lista mais completa e dados de coleção mais corretos, compatíveis com a
+opinião atualizada dos taxonomistas, como as listas foram concebidas para permitir.
+
+O artigo mede o estado atual dessa retroalimentação nos dados de espécimes publicados via
+IPT por coleções brasileiras. **O CTFB é sempre a referência**: nenhuma outra lista
+(CoL, GBIF) decide se um nome ou uma distribuição está certo.
+
+## Escopo dos dados
+- Só entram **coleções (recursos IPT) que tenham espécimes do Brasil**. Fontes sem nenhum
+  espécime preservado de animal com `country` = Brasil ficam fora, e a lista delas é
+  reportada.
+- Dentro dessas coleções, a análise usa só os **registros de espécimes preservados de
+  animais com `country` = Brasil**. Registros de outros países dessas mesmas coleções não
+  entram.
+- Observações (humanas ou por máquina), amostras de material, fósseis, plantas e fungos
+  ficam fora, e cada filtro é contado por coleção.
+
+## Perguntas específicas
+Cada pergunta usa o CTFB como referência. Os blocos A a C estão em ordem de dependência.
+
+### Bloco A — Da lista para a coleção: os dados estão atualizados?
+- **A1.** Que fração dos registros usa o nome válido do CTFB? Que fração usa sinônimo,
+  variante ortográfica, nome duvidoso ou mal-aplicado?
+- **A2.** Quantas espécies válidas do CTFB têm ao menos um espécime nas coleções
+  (cobertura)? Quantas têm espécimes em uma única coleção? Como isso varia por classe e
+  ordem?
+- **A3.** Quantas espécies do CTFB só são "visíveis" nas coleções por nomes
+  desatualizados (sinônimos)? Isso mede o quanto a lista ainda não chegou ao acervo.
+- **A4.** Coleções diferentes usam nomes diferentes para a mesma espécie do CTFB? Quais
+  coleções estão mais alinhadas ao CTFB, depois de controlar grupo, década e tamanho?
+
+### Bloco B — Da coleção para a lista: o que as coleções ensinam ao CTFB?
+- **B1. Nomes ausentes.** Quantos nomes de espécie de registros do Brasil não existem no
+  CTFB, nem como sinônimo? Desses, quantos são provável erro de grafia (variante próxima
+  de um nome do CTFB), quantos são morfoespécies ou nomes malformados, e quantos são
+  **candidatos a omissão da lista** (nome bem formado, usado por duas ou mais coleções
+  independentes)?
+- **B2. Distribuição.** A distribuição que as coleções trazem só pode corrigir o CTFB
+  depois de ser validada. Um registro entra como evidência de distribuição só se passar
+  por todos os testes geográficos: tem coordenadas, está no Brasil (terra), não tem erro
+  típico, não é outlier da espécie e o nome é válido ou sinônimo resolvido no CTFB. Com
+  os registros validados, a pergunta é: quantas espécies têm UFs com evidência consistente
+  que o CTFB não lista? "Consistente" = duas ou mais coleções independentes e três ou mais
+  localidades. Esses são **candidatos a ampliação de distribuição**. Registros fora da UF
+  do CTFB sem evidência consistente são tratados como **sinalizados para a coleção**
+  (provável erro, ou ocorrência a verificar).
+  Duas saídas: (a) um **flag por registro**, para as coleções; (b) uma **distribuição
+  corrigida por espécie**, para o CTFB.
+- **B3. Tipos.** Os espécimes-tipo que o CTFB cita (`taxon_types_and_specimen`) são
+  localizáveis nos acervos publicados (por `catalogNumber` e `collectionCode`)? Quantos
+  tipos citados não aparecem em nenhuma coleção publicada?
+
+### Bloco C — Compatibilidade com a opinião dos especialistas
+- **C1.** Os grupos com CTFB mais completo e mais revisado (maior cobertura em A2) têm
+  coleções mais alinhadas (menor proporção de problemas em A1)?
+- **C2.** Registros identificados mais recentemente (`dateIdentified`) estão mais
+  atualizados que os antigos? Isso indica se a identificação em coleções acompanha a
+  lista.
+- **C3.** Que coleções e grupos concentram os problemas taxonômicos e geográficos?
+  (Comparação entre coleções, com GLMM.)
+
+### Limite do desenho
+Um único snapshot não mede a velocidade da retroalimentação (quanto tempo a coleção leva
+para adotar uma mudança do CTFB). Para isso seria preciso repetir a análise com versões
+sucessivas do CTFB e das fontes. O pipeline registra a data do snapshot e as versões para
+permitir essa repetição, mas o artigo não afirma tendência temporal sem ela.
+
+## Fontes e ferramentas
+- **BiodiversidadeDB** (Eduardo Dalcin; https://github.com/edalcin/BiodiversidadeDB):
+  programa em Go que lê `ipt_sources.csv`, baixa os DwC-A e grava `biodiversidade.duckdb`
+  (tabelas `taxon`, `occurrence`, `taxon_distribution`, `taxon_types_and_specimen`,
+  `ingest_runs`…). Clone local em `vendor/BiodiversidadeDB`, sem fork no GitHub. Só o
+  `ipt_sources.csv` e a ingestão tolerante a linhas malformadas foram alterados
+  localmente, com permissão do usuário.
+- **validator** (https://github.com/wboeger/validator): biblioteca Python `ctfb_validator`,
+  usada para classificar nomes contra o CTFB. O índice do CTFB vem da tabela `taxon` do
+  mesmo snapshot.
+
+## Etapas
+
+### 0. Ambiente (implementada)
+Clonar BiodiversidadeDB e validator em `vendor/`; instalar Quarto, pacotes R e `.venv`.
+Os dados são gerados localmente com o BiodiversidadeDB e a planilha de IPTs dele.
+
+### 1. Atualizar fontes e obter os dados (implementada)
+1.1. Descobrir IPTs novos de coleções zoológicas (GBIF + inventário de cada IPT) →
+     `ipts_candidatos.csv`, para aprovação manual antes de entrar no CSV local.
+1.2. Corrigir endereços mudados, remover fontes mortas e fontes só de plantas/fungos do
+     CSV local (com registro em `dados/intermediarios/`), rodar a ingestão e registrar
+     data e versão do snapshot.
+
+### 2. Filtrar o universo (implementada; escopo acima)
+2.1. Só Animalia (reino do registro; na falta, pela classificação do nome no CTFB).
+2.2. Só `PreservedSpecimen` (grafias normalizadas).
+2.3. Só `country` = Brasil (Brasil/Brazil/BR/BRA). Registros sem país mas com coordenadas
+     no Brasil ficam fora do universo principal e são reportados à parte.
+2.4. **Só coleções com ao menos um espécime do Brasil** (lista das excluídas reportada).
+2.5. Contar o efeito de cada filtro, por coleção.
+
+### 3. Validação taxonômica contra o CTFB (implementada)
+Categorias por registro: válido, sinônimo, variante ortográfica, duvidoso, mal-aplicado,
+homônimo/ambíguo, ausente no CTFB, identificado só até gênero ou acima. Epítetos abertos
+(sp., cf., aff., indet.) contam como gênero.
+
+### 4. Validação geográfica (implementada)
+4.1. Dentro do Brasil: terra (IBGE) + mar territorial 12 mn (Marine Regions); ZEE é
+     análise de sensibilidade. Incerteza de coordenada considerada.
+4.2. Erros típicos: CoordinateCleaner (`cc_val`, `cc_zero`, `cc_equ`, `cc_cen`, `cc_cap`,
+     `cc_inst`) e centroides de UF/município (IBGE, 1 km); sinal invertido e lat/lon
+     trocadas.
+4.3. Outlier por espécie (nome validado; só registros dentro do Brasil e sem erro típico;
+     localidades únicas a 0,01°; mínimo de 7; `cc_outl`, quantil, múltiplo 5).
+4.4. Coerência com a distribuição do CTFB por UF (mesma restrição do 4.3).
+
+### 5. Comparação entre coleções (implementada)
+Desfechos: problema taxonômico, geográfico e combinado. GLMM binomial
+`P(problema) ~ grupo + década (+ região) + log(n da coleção) + (1 | coleção)`, forest plot
+dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C3.
+
+### 6. Retroalimentação lista ↔ coleção (a implementar)
+6.1. **Cobertura** (A2, A3): por espécie válida do CTFB, número de registros, de coleções
+     e de registros só por nome desatualizado. Tabela por classe e ordem.
+6.2. **Discordância entre coleções** (A4): por espécie do CTFB, conjunto de nomes usados
+     em cada coleção; índice de alinhamento por coleção.
+6.3. **Nomes ausentes** (B1): classificar nomes ausentes em variante de grafia (distância
+     pequena de um nome do CTFB), malformado/morfoespécie e candidato a omissão (critério
+     de coleções independentes e número mínimo de registros). Lista para os curadores do
+     CTFB.
+6.4. **Distribuição corrigida** (B2): usar só registros validados (coordenadas, dentro do
+     Brasil em terra, sem erro típico, sem outlier, nome válido ou sinônimo). Por espécie
+     e UF, contar registros, coleções e localidades distintas (0,01°) e classificar:
+     - `confirmada`: a UF está no CTFB e tem registro validado;
+     - `nova_forte`: a UF não está no CTFB e tem ≥2 coleções e ≥3 localidades (proposta
+       de inclusão no CTFB);
+     - `nova_fraca`: a UF não está no CTFB e a evidência é menor (só reportada);
+     - `ctfb_sem_registro`: a UF está no CTFB sem registro validado (mantida; falta de
+       registro não é prova de ausência).
+     O CTFB nunca perde UF por esta análise. Saídas: `distribuicao_corrigida.csv` (para o
+     CTFB) e `registros_uf_fora_ctfb.csv` (flag por registro, para as coleções, com o
+     status da UF).
+6.5. **Tipos** (B3): cruzar `taxon_types_and_specimen` com `occurrence`; contar tipos
+     localizados e não localizados.
+6.6. **Identificação recente** (C2): proporção de problemas taxonômicos por ano de
+     identificação (`dateIdentified`); só registros com data válida.
+6.7. **Cobertura × alinhamento por grupo** (C1): relação entre A2 e A1 por classe/ordem.
+
+## Saídas
+- **Tabelas**: universo e filtros por coleção; estado taxonômico e geográfico por coleção;
+  coleções excluídas por falta de espécimes do Brasil.
+- **Figuras**: mapa do Brasil por categoria geográfica; hexbin da proporção problemática;
+  forest plot das coleções; problemas por grupo e por década.
+- **Novas (etapa 6)**: cobertura do CTFB por classe; mapa ou tabela de candidatas a
+  ampliação de distribuição; gráfico de nomes ausentes por categoria; problemas por ano de
+  identificação; cobertura × alinhamento por grupo.
+- **Tabelas suplementares para curadores**: registros sinalizados (para as coleções) e
+  listas de candidatas a omissão e a ampliação de distribuição (para o CTFB).
+- **Texto**: métodos e resultados no formato de artigo (pt e/ou en).
+
+## Observações e restrições
+- A análise avalia os **dados publicados no IPT**, não o acervo físico. Um registro pode
+  estar corrigido na base interna e desatualizado no IPT.
+- Outlier e "fora da UF do CTFB" são sinais, não prova de erro. Podem indicar nova
+  ocorrência. Não afirmar erro sem verificação.
+- "Ausente no CTFB" pode ser lacuna do CTFB (resultado B1) ou erro da coleção. O artigo
+  separa os dois casos pelo critério de coleções independentes.
+- O CTFB é a única referência. A completude dele limita a validação e é parte do
+  resultado.
+- Seed fixo: 2026. Registrar a data do snapshot e as versões do CTFB e das fontes.
+- Não alterar o repositório do Eduardo Dalcin diretamente; só o clone local.
+
+## Decisões
+1. Limite marinho: 12 mn principal, ZEE sensibilidade.
+2. País do registro = `country` Brasil; presença no CTFB é resultado, não filtro.
+3. Python para descoberta de IPTs e validação; R para geografia, estatística, mapas e
+   relatório; interface em DuckDB/Parquet.
+4. Descoberta de IPTs gera `ipts_candidatos.csv`; o usuário aprova antes de entrar no CSV.
+5. Só `PreservedSpecimen`.
+6. Registros sem país, com coordenadas no Brasil: reportados à parte.
+7. Unidade de comparação: coleção (recurso IPT), GLMM; instituição como análise secundária.
+8. Coleções identificadas pelo nome no artigo (decidir antes da submissão).
+9. Outlier e UF-CTFB: nome validado, só dentro do Brasil e sem erro típico.
+10. Três desfechos: taxonômico, geográfico, combinado.
+11. Ambiente instalado como etapa 0.
+12. (22/11/2026) O artigo trata a retroalimentação lista ↔ coleção; o CTFB é a única
+    referência; só coleções com espécimes do Brasil e só registros de espécimes do
+    Brasil entram.
+13. (22/11/2026) `arquitetura.md` e `README.md` podem ser reescritos sempre que
+    necessário, mantendo cópia da versão anterior em `.arquitetura/`.
+
+## Decisões em aberto
+- Critério mínimo de "coleções independentes" e de registros para B1 e B2 (proposto: ≥2
+  coleções; B2 também ≥3 localidades). Vale o proposto até o usuário dizer o contrário.
+- Se `typeStatus` do CTFB permite o cruzamento B3 com `catalogNumber` (verificar nos dados
+  antes de implementar; se não permitir, B3 sai e é registrado como limite).

@@ -1,0 +1,61 @@
+# Listas de espécies e coleções zoológicas brasileiras
+
+Integrando bancos de dados de espécies e coleções brasileiras.
+
+Pipeline de análise para um artigo sobre a retroalimentação entre o Catálogo Taxonômico da
+Fauna do Brasil (CTFB) e os dados de espécimes que coleções brasileiras publicam via IPT.
+O texto `arquitetura.md` descreve o que a análise faz; o código decide como.
+
+## Estrutura
+
+| Pasta ou arquivo | Conteúdo |
+|---|---|
+| `arquitetura.md` | Ideia do artigo, perguntas, etapas, saídas e decisões (fonte da verdade) |
+| `.arquitetura/` | Versões anteriores da arquitetura |
+| `_targets.R`, `R/` | Pipeline `{targets}` e funções em R (universo, geografia, modelos, figuras) |
+| `python/` | Descoberta de IPTs e validação taxonômica contra o CTFB |
+| `vendor/` | Clones locais de BiodiversidadeDB (Go) e validator (Python) |
+| `dados/` | Banco DuckDB, polígonos e arquivos intermediários (não versionados) |
+| `output/` | Figuras e tabelas geradas |
+| `relatorio.qmd`, `relatorio.html` | Relatório Quarto |
+| `logs/` | Logs de ingestão e do pipeline |
+
+## Instalação (uma vez)
+
+1. R 4.5 e os pacotes usados em `_targets.R` (`targets`, `tarchetypes`, `glmmTMB`,
+   `duckdb`, `arrow`, `sf`, `CoordinateCleaner`, `ggplot2`, entre outros).
+2. Quarto (https://quarto.org).
+3. Ambiente Python: `python3 -m venv .venv && .venv/bin/pip install duckdb pandas pyarrow rapidfuzz dwca-reader requests`
+   (ainda não há `requirements.txt`; confira os pacotes importados em `python/`).
+4. Go, para compilar o BiodiversidadeDB. `scripts/atualizar_dados.sh` compila o programa
+   em `vendor/BiodiversidadeDB/bin/` quando ele não existe.
+
+## Uso
+
+```bash
+# 1. Obter os dados (horas): atualiza fontes e ingere os IPTs em dados/biodiversidade.duckdb
+bash scripts/atualizar_dados.sh
+
+# 2. Rodar a análise e gerar o relatório
+Rscript -e 'targets::tar_make()'
+```
+
+Resultados: `output/figuras/`, `output/tabelas/` e `relatorio.html`.
+
+Só o `ipt_sources.csv` e a ingestão tolerante a linhas malformadas foram alterados no
+BiodiversidadeDB, e apenas no clone local. Rodar `tar_make()` de novo recalcula só os
+ramos afetados por mudanças no código ou nos dados.
+
+## Limites a ter em mente
+
+- A análise avalia os dados publicados no IPT, não o acervo físico.
+- O CTFB é a única referência. "Ausente no CTFB" pode ser lacuna da lista.
+- Outlier e "fora da UF do CTFB" são sinais, não prova de erro.
+- Um único snapshot não mede a velocidade da retroalimentação.
+- Alguns arquivos de origem estão malformados (por exemplo, os do INPA) e são rejeitados e
+  contados. O relatório lista os problemas encontrados nas fontes IPT.
+
+## Reproduzibilidade
+
+Seed 2026. O relatório traz `sessionInfo()` e a data do snapshot. As versões do CTFB e das
+fontes ficam em `ingest_runs` no DuckDB.

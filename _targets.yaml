@@ -1,0 +1,4 @@
+main:
+  store: _targets
+teste:
+  store: _targets_teste
