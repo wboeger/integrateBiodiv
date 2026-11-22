@@ -43,9 +43,12 @@ list(
   tar_target(sem_pais, resumo_sem_pais(universo$sem_pais, geo)),
   tar_target(base, registros_base(universo$universo, taxonomia, geo, erros, f("registros_base.parquet")), format = "file"),
   tar_target(outliers, outliers_especie(base, f("outliers.parquet")), format = "file"),      # 4.3
-  tar_target(registros, registros_finais(base, outliers, ctfb_duckdb, f("registros.parquet")), format = "file"),  # 4.4
+  # 4.4 distribuição do CTFB por UF via {faunabr} (e conferência com a taxon_distribution do BiodiversidadeDB)
+  tar_target(ctfb_uf, ctfb_uf_faunabr(), format = "file"),
+  tar_target(conf_faunabr, confere_faunabr(ctfb_uf, ctfb_duckdb)),
+  tar_target(registros, registros_finais(base, outliers, ctfb_uf, f("registros.parquet")), format = "file"),  # 4.4
   tar_target(dados, carregar_registros(registros), format = "parquet"),
-  tar_target(distribuicao, distribuicao_corrigida(registros, ctfb_duckdb)),                  # 6.4
+  tar_target(distribuicao, distribuicao_corrigida(registros, ctfb_uf)),                  # 6.4
 
   # 5. Coleções ---------------------------------------------------------------
   tar_target(tab_universo, tabela_universo(universo$contagem)),
@@ -76,6 +79,14 @@ list(
   tar_target(fig_ident_rec, salvar_fig(fig_ident(ident_recente), "problema_por_decada_identificacao", 7, 5), format = "file"),
   tar_target(fig_ca, salvar_fig(fig_cob_alin(cob_alin), "cobertura_x_alinhamento", 7, 6), format = "file"),
 
+  # 7. Apoio ao artigo ---------------------------------------------------------
+  tar_target(nomes_dist, nomes_distintos(registros, universo$universo)),
+  tar_target(erro_inadeq, erro_vs_inadequado(registros, nomes_ausentes, universo$universo)),
+  tar_target(sens_repat, sensibilidade_repatriados(dados)),
+  tar_target(lacunas, lacunas_inventario(distribuicao)),
+  tar_target(fig_lac, salvar_fig(fig_lacunas(lacunas, poligonos), "lacunas_inventario_por_uf", 7, 7), format = "file"),
+
   # Relatório -----------------------------------------------------------------
-  tar_quarto(relatorio, "relatorio.qmd", quiet = FALSE)
+  tar_quarto(relatorio, "relatorio.qmd", quiet = FALSE),
+  tar_quarto(artigo, "artigo.qmd", quiet = FALSE)
 )

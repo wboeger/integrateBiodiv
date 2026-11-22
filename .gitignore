@@ -20,3 +20,8 @@ logs/
 dados/ctfb/*.duckdb*
 dados/ctfb/*.zip
 .DS_Store
+
+artigo.html
+artigo.docx
+artigo_files/
+dados/ctfb/faunabr/

@@ -1,0 +1,279 @@
+---
+title: "Closing the loop between a national species checklist and zoological collections: how up to date are Brazilian specimen data, and what do collections teach the checklist?"
+author: "Manuscript draft"
+date: today
+lang: en
+bibliography: artigo/referencias.bib
+format:
+  html:
+    toc: true
+    embed-resources: true
+  docx:
+    toc: false
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+suppressMessages({ library(targets); library(dplyr); library(knitr) })
+set.seed(2026)
+options(knitr.kable.NA = "-")
+n_ <- function(x) format(round(x), big.mark = ",", trim = TRUE)
+p_ <- function(x, d = 1) paste0(formatC(x, format = "f", digits = d), "%")
+
+d    <- tar_read(dados)
+uni  <- tar_read(tab_universo)
+si   <- tar_read(snapshot_info)
+cf   <- tar_read(conf_faunabr)
+nd   <- tar_read(nomes_dist)
+ei   <- tar_read(erro_inadeq)
+aus  <- tar_read(resumo_ausentes)
+dst  <- tar_read(distribuicao)
+cob  <- tar_read(cobertura)$total
+dis  <- tar_read(discordancia)$total
+lac  <- tar_read(lacunas)
+ca   <- tar_read(cob_alin)
+sens <- tar_read(sens_repat)
+ir   <- tar_read(ident_recente)
+mods <- setNames(tar_read(modelos), vapply(tar_read(modelos), `[[`, "", "desfecho"))
+
+N      <- nrow(d)
+n_col  <- n_distinct(d$colecao)
+n_sp   <- n_distinct(d$nome_validado[d$categoria_taxonomica %in% c("valido", "sinonimo")])
+n_coord <- sum(d$tem_coord)
+n_tax  <- sum(!is.na(d$prob_tax))                       # species-level records
+pc     <- function(cat) 100 * mean(d$categoria_taxonomica == cat)
+nm     <- nd$nomes
+n_nomes <- sum(nm$n)
+nm_sl  <- filter(nm, !categoria %in% c("so_genero_ou_acima"))
+pct_valid_nome_sl <- 100 * nm_sl$n[nm_sl$categoria == "valido"] / sum(nm_sl$n)
+pct_resolvido_sl  <- 100 * sum(nm_sl$n[nm_sl$categoria %in% c("valido", "sinonimo")]) / sum(nm_sl$n)
+pct_valid_nome    <- nm$pct[nm$categoria == "valido"]
+g <- ei$geografico; t <- ei$taxonomico; u <- ei$uso
+dist_tab <- dst$tabela
+n_nova_forte_pares <- sum(dist_tab$status == "nova_forte")
+n_nova_forte_sp    <- n_distinct(dist_tab$especie[dist_tab$status == "nova_forte"])
+n_listados <- sum(dist_tab$status %in% c("confirmada", "ctfb_sem_registro"))
+n_conf     <- sum(dist_tab$status == "confirmada")
+au <- function(cat, col) aus[[col]][aus$categoria == cat]
+```
+
+# Abstract
+
+**Background.** Species checklists keep scientific names current through the continued work of taxonomists, but they hold few primary evidence records. Natural history collections hold the evidence (specimens, types and collecting coordinates) but their names and coordinates age and accumulate errors. In most biodiversity systems the two do not talk to each other.
+
+**Methods.** We used the *Catálogo Taxonômico da Fauna do Brasil* (CTFB, version `r cf$versao_ctfb`) as the only reference and evaluated `r n_(N)` preserved-specimen records of Brazilian animals, published through IPT by `r n_col` collection datasets (snapshot `r substr(si$data_snapshot, 1, 10)`). We classified each name against the CTFB, validated coordinates against Brazilian territory (land and 12 nautical miles), tested for typical coordinate errors and species-level outliers, and checked each record's state against the distribution listed in the CTFB. Following Zizka et al. (2020), we separate strict errors from records that are merely unfit for a given use.
+
+**Results.** Only `r p_(pc("valido"))` of all records carry a valid CTFB species name, and `r p_(pc("so_genero_ou_acima"))` are identified only to genus or above. Among species-level records, `r p_(100 * t$n_inadequado_antes / t$n)` do not carry the valid CTFB name; by distinct name the figure is `r p_(100 - pct_valid_nome_sl)`. Of the `r n_(g$n)` records with coordinates, `r p_(100 * g$n_erro_estrito / g$n)` contain a strict error and `r p_(100 * g$n_inadequado / g$n)` are flagged as potentially unfit. Collections differ strongly (random-effect SD of `r round(mods$prob_comb$sd_colecao, 2)` on the log-odds scale). In the opposite direction, the collections point to `r n_(au("candidato_omissao_forte", "n_nomes"))` well-formed names used by two or more collections that are absent from the CTFB, and to `r n_(n_nova_forte_pares)` species–state pairs (`r n_(n_nova_forte_sp)` species) with consistent validated evidence outside the distribution listed in the checklist. Only `r p_(100 * n_conf / n_listados)` of the species–state pairs listed in the CTFB have a validated specimen in the published collections.
+
+**Conclusions.** The two systems already carry what each needs from the other, but the exchange is manual and slow. A continuous, versioned exchange (names flowing from the checklist to collections, evidence flowing from collections to the checklist, curators deciding) would raise the share of usable records and make the checklist more complete, with direct value for health surveillance, environmental management, access and benefit-sharing, and the spatial planning of inventories.
+
+**Keywords:** species checklist; natural history collections; taxonomic names; data quality; biodiversity informatics; Brazil.
+
+# Introduction
+
+Biodiversity knowledge is held in two kinds of systems. Species checklists and catalogues state which names are currently valid, which are synonyms, and where each species occurs. They are maintained by specialists who revise groups continuously. Natural history collections hold the physical evidence behind those statements: specimens identified at a point in time, name-bearing type specimens, and the localities and coordinates where specimens were collected. Both are now published as open data. Collections publish Darwin Core Archives through the Integrated Publishing Toolkit [@wieczorek2012; @robertson2014] and checklists such as the CTFB [@ctfb] publish their own archives through the same tool. Yet the two kinds of system are generally maintained separately.
+
+This separation has measurable costs. Goodwin et al. [-@goodwin2015] compared the names on 4,500 specimens of African gingers from 40 herbaria with the names assigned after a recent taxonomic study and found that at least 58% carried the wrong name; they estimated that more than 50% of tropical specimens are likely to be misnamed, and warned against the uncritical use of specimen data. For vertebrates, Zermoglio et al. [-@zermoglio2016] vetted 1,000 name strings taken at random from records published through VertNet and found that fewer than 47% were currently valid, although about 97% could be resolved to a valid name. For coordinates, Zizka et al. [-@zizka2020] showed for 18 Neotropical taxa that, among GBIF records, strictly erroneous coordinates are rare (4.2%) while a much larger share (41.7%) is unfit for at least some analyses, and that the answer depends on the use.
+
+The relation between checklists and collections is, however, not only one of auditing. It should be a feedback loop. Checklists give collections up-to-date names. Collections give checklists evidence: specimens that support a name, types that anchor it, and coordinates that document where a species occurs. When the loop is closed, checklists become more complete and collection data become more correct and compatible with current expert opinion, as checklists are designed to allow.
+
+We measure the present state of this loop for Brazilian zoology, using the CTFB as the single reference. We ask:
+
+1. **From checklist to collection.** How much of the specimen data published by Brazilian collections carries the names that the CTFB currently treats as valid? How much of the checklist is covered by specimens? Do collections disagree on the names of the same species?
+2. **From collection to checklist.** Which names used by collections are missing from the CTFB, and which are likely misspellings? Where do validated specimens indicate distributions beyond those listed in the checklist?
+3. **Fitness for use.** Which problems are strict errors and which only make a record unfit for a given use? How many records would be fit for distribution analyses if names were updated automatically?
+4. **Consequences.** What does the answer imply for continuous integration of the two systems, for health and environmental management, for access and benefit-sharing, and for the spatial planning of inventories?
+
+# Methods
+
+## Data
+
+We generated the data locally with BiodiversidadeDB [@biodiversidadedb], which reads a list of IPT resources, downloads their Darwin Core Archives and stores them in DuckDB. We corrected resources whose addresses had changed, removed dead resources and plant- or fungus-only resources, and added `r n_(71)` zoological IPT resources found through the GBIF registry and the IPT inventories and approved for inclusion. The tool was modified locally to reject and count malformed rows instead of failing; some source files are malformed at the origin and were partly or wholly rejected. The snapshot was taken on `r substr(si$data_snapshot, 1, 10)`.
+
+The CTFB is the sole taxonomic and distributional reference. We retrieved it with the R package faunabr [@trindade2025] (version `r cf$versao_ctfb` of the catalogue). Its state-level distributions were compared with those in the Darwin Core Archive as loaded by BiodiversidadeDB: `r p_(100 * cf$pares_comuns / cf$pares_dwca)` of the `r n_(cf$pares_dwca)` taxon–state pairs of the archive are present in faunabr, which holds `r n_(cf$pares_faunabr)` pairs.
+
+## Analysis universe
+
+We kept only collections that hold specimens from Brazil, and within them only records that are (i) animals, (ii) preserved specimens, and (iii) declared as collected in Brazil (`country` or `countryCode`, harmonised across spellings). Observations, material samples, fossils, plants, fungi and records from other countries were excluded and counted per dataset. From `r n_(sum(uni$n_total))` occurrence records, `r n_(sum(uni$n_animalia))` were animals, `r n_(sum(uni$n_preservado))` were preserved specimens, and `r n_(N)` came from Brazil, in `r n_col` dataset(s) ("collections" below; one IPT resource is one collection). Three of the resources are "repatriated" datasets that gather Brazilian specimens held by foreign collections; they are not single collections and we show results with and without them.
+
+## Taxonomic categories
+
+Each scientific name was matched to the CTFB with the matching logic of the validator library (accepted names, synonyms, spelling variants, doubtful and misapplied names, homonyms, absent names), run for all collections at once against the same CTFB version. Open-nomenclature epithets (sp., cf., aff., indet.) were treated as genus-only. The categories are comparable to those in the two studies that quantified the problem. Goodwin et al. [-@goodwin2015] counted specimens whose name differed from the one assigned after revision. Zermoglio et al. [-@zermoglio2016] classified name strings as valid, synonyms, misspellings and format or conceptual errors, and reported percentages of name strings, not of records. Our categories are:
+
+* **Valid**: the name is an accepted name in the CTFB.
+* **Synonym**: the name is a synonym in the CTFB; the accepted name is known, so the record can be updated automatically.
+* **Ambiguous**: the name matches more than one taxon (homonyms).
+* **Absent**: the name is not in the CTFB, neither as accepted name nor as synonym. This combines misspellings, synonyms not listed by the checklist, names of taxa still missing from it, and malformed names; the Results separate these cases.
+* **Genus-only**: the identification stops at genus or above, or uses open nomenclature.
+
+To be comparable with Zermoglio et al., we report the percentages both by record and by distinct verbatim name.
+
+## Geographic validation
+
+Coordinates were classified as inside Brazil (land from IBGE state boundaries, including oceanic islands, plus the 12 nautical-mile territorial sea from Marine Regions), in the exclusive economic zone, or outside. A record whose uncertainty radius touches Brazilian territory was not counted as outside. We tested whether a sign inversion or a latitude–longitude swap would place an outside point in Brazil. Typical errors (invalid, zero, equal latitude and longitude, country or state centroids, capitals, institution coordinates) were tested with CoordinateCleaner [@zizka2019] plus the centroids of Brazilian states and municipalities within 1 km. Species-level outliers were tested on unique localities (0.01°) of species with at least seven localities, using validated names, only on records inside Brazil and without typical errors. Finally, each record's state, taken from its coordinates, was checked against the states listed for the validated species in the CTFB.
+
+## Strict errors and unfit records
+
+Following Zizka et al. [-@zizka2020], we distinguish a *strict error*, which is a defect that does not depend on the use, from a record that is *unfit for use*, which is a flag that can make the record inappropriate for some analyses without being wrong. In the geographic domain, strict errors are invalid coordinates, zero coordinates, equal latitude and longitude, and coordinates outside Brazil in a record declared as from Brazil. Unfit records add centroids and capital or institution coordinates (low precision, not error), species-level outliers, and records outside the states listed in the CTFB (which can be an error or a new occurrence). In the taxonomic domain, strict errors are malformed names and spelling variants of CTFB names; synonyms are outdated but resolvable, and absent or ambiguous names are unfit for species-level use. A record is fit for a species-distribution analysis if its name resolves to a CTFB species, it has coordinates, and it has no geographic flag. We report this with and without automatic name updating, which isolates the value of the checklist-to-collection direction.
+
+## Differences among collections
+
+For each of three outcomes (taxonomic problem, geographic problem, either) we fitted a binomial mixed model with the collection as a random effect and with taxonomic group, decade of collection, region and collection size as fixed effects. The random effect shrinks estimates for small collections, so extremes are not produced by small samples. Collections with GLM fixed effects served as a sensitivity analysis.
+
+## Feedback analyses
+
+*Checklist to collection.* For each accepted species in the CTFB we counted records, collections and records that use only a synonym. We counted species recorded by two or more collections under different names (valid in one, synonym in another) and the share of problems by decade of identification.
+
+*Collection to checklist.* Names absent from the CTFB were classified as spelling variants (close to a name in the same genus, similarity ≥ 92), epithets that exist in another genus, genera absent from the CTFB, malformed names, and **candidate omissions** (well-formed, known genus). Candidate omissions used by two or more independent collections are *strong*. For distribution we used only validated records (coordinates, on land in Brazil, no typical error, not an outlier, name valid or synonym). For each species and state we counted records, collections and localities and classified the pair as *confirmed* (state listed in the CTFB and supported), *new strong* (not listed; at least two collections and three localities), *new weak*, or *listed without record*. The CTFB never loses a state in this analysis: the absence of a record is not evidence of absence.
+
+*Inventory planning.* The share of species–state pairs listed in the CTFB that have at least one validated specimen was computed by state and class.
+
+## Reproducibility
+
+The pipeline (R targets and Python), the architecture and the code are available at <https://github.com/wboeger/integrate>. The random seed is 2026 and the report records software versions and the dates of the snapshot and the catalogue.
+
+# Results
+
+## The data
+
+```{r}
+tibble(Step = c("Occurrence records in the snapshot", "Animals", "Preserved specimens", "Declared as from Brazil (analysis universe)"),
+       Records = n_(c(sum(uni$n_total), sum(uni$n_animalia), sum(uni$n_preservado), N))) |> kable(align = "lr")
+```
+
+The analysis universe has `r n_(N)` records from `r n_col` collection datasets and `r n_(n_sp)` species with a valid or synonym name in the CTFB. `r n_(n_coord)` records (`r p_(100 * n_coord / N)`) have coordinates.
+
+## How many names match the checklist
+
+Of all `r n_(N)` records, `r p_(pc("valido"))` carry a valid CTFB name, `r p_(pc("sinonimo"))` a synonym, `r p_(pc("homonimo_ambiguo"))` an ambiguous name, `r p_(pc("ausente_ctfb"))` a name absent from the CTFB and `r p_(pc("so_genero_ou_acima"))` are identified only to genus or above (@tbl-tax). Among the `r n_(n_tax)` species-level records, `r p_(100 * t$n_inadequado_antes / t$n)` do not carry a valid name: `r p_(100 * t$n_desatualizado / t$n)` use a synonym and `r p_(100 * t$n_sem_resolucao / t$n)` cannot be resolved by the checklist (absent or ambiguous).
+
+```{r}
+#| label: tbl-tax
+#| tbl-cap: "Taxonomic categories against the CTFB, by record and by distinct verbatim name (cf. Zermoglio et al. 2016, who counted name strings)."
+cats <- c(valido = "Valid", sinonimo = "Synonym", homonimo_ambiguo = "Ambiguous", ausente_ctfb = "Absent from CTFB", so_genero_ou_acima = "Genus-only", misto = "Mixed (name classified differently in different records)")
+full_join(transmute(nd$registros, Category = cats[categoria], Records = n_(n), `% of records` = p_(pct)),
+          transmute(nm, Category = cats[categoria], Names = n_(n), `% of names` = p_(pct)), by = "Category") |> kable(align = "lrrrr")
+```
+
+Counting distinct names (`r n_(n_nomes)`), `r p_(pct_valid_nome)` are valid; among species-level names, `r p_(pct_valid_nome_sl)` are valid and `r p_(pct_resolvido_sl)` resolve to a valid or synonym name. Only `r n_(nm$n[nm$categoria == "sinonimo"])` names are synonyms (`r p_(nm$pct[nm$categoria == "sinonimo"])` of names). Spelling variants of CTFB names were detected within the absent names: `r n_(au("variante_grafia", "n_nomes"))` names (`r n_(au("variante_grafia", "n_registros"))` records).
+
+## Strict error and unfit for use
+
+Among the `r n_(g$n)` records with coordinates, `r p_(100 * g$n_erro_estrito / g$n)` (`r n_(g$n_erro_estrito)`) have a strict geographic error and a further `r p_(100 * g$n_so_inadequado / g$n)` are flagged but not strictly wrong, so that `r p_(100 * g$n_inadequado / g$n)` are potentially unfit for some use. Strict errors are thus about `r round(g$n_erro_estrito / g$n_inadequado * 100)`% of the flagged records, and the rest depend on the intended use (@tbl-fit). In the taxonomic domain, `r p_(100 * t$n_erro_estrito / t$n)` of species-level records have a strict error (malformed names or spelling variants of CTFB names), and `r p_(100 * t$n_desatualizado / t$n)` are outdated but automatically resolvable.
+
+Fitness for a species-distribution analysis is limited mostly by missing information: `r p_(100 * u$n_so_genero / u$n_total)` of records are identified only to genus and `r p_(100 * u$n_sem_coord / u$n_total)` have no coordinates. Only `r n_(u$n_apto_distribuicao_sem_atualizar)` records (`r p_(100 * u$n_apto_distribuicao_sem_atualizar / u$n_total)`) are fit as published; applying the CTFB's synonymy automatically raises this to `r n_(u$n_apto_distribuicao_apos_atualizar)` (`r p_(100 * u$n_apto_distribuicao_apos_atualizar / u$n_total)`), an increase of `r n_(u$n_apto_distribuicao_apos_atualizar - u$n_apto_distribuicao_sem_atualizar)` records (`r p_(100 * (u$n_apto_distribuicao_apos_atualizar / u$n_apto_distribuicao_sem_atualizar - 1))`).
+
+```{r}
+#| label: tbl-fit
+#| tbl-cap: "Strict errors and records unfit for use, by domain."
+tibble(Domain = c("Geographic (records with coordinates)", "Taxonomic (species-level records)", "Species-distribution use (all records)"),
+       `Strict error` = c(p_(100 * g$n_erro_estrito / g$n), p_(100 * t$n_erro_estrito / t$n), "-"),
+       `Unfit for some use` = c(p_(100 * g$n_inadequado / g$n), p_(100 * t$n_inadequado_antes / t$n), p_(100 - 100 * u$n_apto_distribuicao_sem_atualizar / u$n_total)),
+       `Unfit after automatic name update` = c("-", p_(100 * t$n_inadequado_apos_atualizar / t$n), p_(100 - 100 * u$n_apto_distribuicao_apos_atualizar / u$n_total))) |> kable(align = "lrrr")
+```
+
+## Collections differ
+
+Overall, `r p_(100 * mean(d$prob_tax, na.rm = TRUE))` of species-level records have a taxonomic problem, `r p_(100 * mean(d$prob_geo, na.rm = TRUE))` of records with coordinates a geographic problem, and `r p_(100 * mean(d$prob_comb, na.rm = TRUE))` either. Without the three repatriated datasets the figures are `r p_(sens$pct_prob_tax[2])`, `r p_(sens$pct_prob_geo[2])` and `r p_(sens$pct_prob_comb[2])`, so the pattern does not depend on them. The between-collection standard deviation on the log-odds scale is `r round(mods$prob_tax$sd_colecao, 2)` for taxonomic, `r round(mods$prob_geo$sd_colecao, 2)` for geographic and `r round(mods$prob_comb$sd_colecao, 2)` for combined problems, models with `r mods$prob_tax$n_colecoes`, `r mods$prob_geo$n_colecoes` and `r mods$prob_comb$n_colecoes` collections. A standard deviation of `r round(mods$prob_comb$sd_colecao, 2)` means that a collection one standard deviation above the mean has about `r round(exp(mods$prob_comb$sd_colecao), 1)` times the odds of a problem of a collection at the mean, after adjusting for taxonomic group, decade, region and size. Fixed-effect estimates for collections were strongly correlated with the shrunken estimates (Spearman `r round(mods$prob_comb$sens_glm_spearman_vs_blup, 2)`).
+
+```{r}
+#| label: fig-rank
+#| fig-cap: "Adjusted probability of a problem by collection (mixed model, 95% interval), for taxonomic, geographic and combined outcomes. Crosses are raw proportions."
+knitr::include_graphics(tar_read(fig_rank)[1])
+```
+
+```{r}
+#| label: fig-map
+#| fig-cap: "Records by geographic category (all collections and the largest collections)."
+knitr::include_graphics(tar_read(fig_mapa)[1])
+```
+
+## From the checklist to the collections
+
+Of the `r n_(cob$n_especies_ctfb)` accepted species in the CTFB, `r n_(cob$n_cobertas)` (`r p_(cob$pct_coberta)`) have at least one specimen record in the published collections; `r p_(cob$pct_unica_entre_cobertas)` of the covered species are represented in a single collection and `r n_(cob$n_so_sinonimo)` are visible only through a synonym. Coverage varies widely by class (@fig-cob). Among the `r n_(dis$especies_multicolecao)` species recorded by two or more collections, `r n_(dis$discordantes)` (`r p_(100 * dis$discordantes / dis$especies_multicolecao)`) are named with the valid name by some collections and with a synonym by others. The share of species-level records with a non-valid name was `r p_(100 * ir$p[ir$decada_ident == 1990])` for identifications made in the 1990s and `r p_(100 * ir$p[ir$decada_ident == 2010])` for those of the 2010s, so recent identifications were not better aligned with the checklist; across classes there was no clear relation between checklist coverage and the share of valid names (Spearman `r round(ca$spearman, 2)`).
+
+```{r}
+#| label: fig-cob
+#| fig-cap: "Share of the valid species of each class in the CTFB that have at least one specimen in the published collections."
+knitr::include_graphics(tar_read(fig_cob)[1])
+```
+
+## From the collections to the checklist
+
+*Names absent from the checklist.* Absent names fall into seven groups (@tbl-aus). The largest group is malformed or open names, which are issues of the collection data. In contrast, `r n_(au("candidato_omissao_forte", "n_nomes"))` well-formed names with a known genus are used by two or more collections (`r n_(au("candidato_omissao_forte", "n_registros"))` records), and another `r n_(au("candidato_omissao_fraco", "n_nomes"))` by a single collection; the first group is the main candidate list of species that the CTFB may be missing or may list under other names. `r n_(au("epiteto_em_outro_genero", "n_nomes"))` names have an epithet that exists in another genus of the CTFB, a signature of generic reassignments that collections have not followed or that the checklist has not recorded.
+
+```{r}
+#| label: tbl-aus
+#| tbl-cap: "Names absent from the CTFB, by group."
+lab <- c(malformado_ou_aberto = "Malformed name or open nomenclature", candidato_omissao_forte = "Candidate omission, used by 2 or more collections",
+         candidato_omissao_fraco = "Candidate omission, single collection", epiteto_em_outro_genero = "Epithet exists in another genus of the CTFB",
+         variante_grafia = "Spelling variant of a CTFB name", genero_fora_ctfb = "Genus absent from the CTFB", genero_variante = "Genus spelling variant")
+aus |> transmute(Group = unname(lab[categoria]), Names = n_(n_nomes), Records = n_(n_registros)) |> kable(align = "lrr")
+```
+
+*Distribution.* Of the `r n_(n_listados)` species–state pairs listed in the CTFB, `r n_(n_conf)` (`r p_(100 * n_conf / n_listados)`) are confirmed by validated specimens. In the other direction, `r n_(n_nova_forte_pares)` pairs (`r n_(n_nova_forte_sp)` species) have consistent validated evidence in at least two collections and three localities outside the states listed, and `r n_(sum(dist_tab$status == "nova_fraca"))` pairs have weaker evidence. The first group is a list of candidate range extensions for the checklist; the second is not evidence but a list of records for curators to check.
+
+## Where inventories are least documented
+
+The share of species–state pairs listed in the CTFB that have a validated specimen ranges from `r p_(min(lac$por_uf$pct_confirmada))` (`r lac$por_uf$uf[which.min(lac$por_uf$pct_confirmada)]`) to `r p_(max(lac$por_uf$pct_confirmada))` (`r lac$por_uf$uf[which.max(lac$por_uf$pct_confirmada)]`) among states (@fig-lac), and from `r p_(min(lac$por_classe$pct_confirmada))` (`r lac$por_classe$classe[which.min(lac$por_classe$pct_confirmada)]`) to `r p_(max(lac$por_classe$pct_confirmada))` (`r lac$por_classe$classe[which.max(lac$por_classe$pct_confirmada)]`) among classes with at least 1,000 listed pairs. Insects, the largest group in the checklist, have `r p_(lac$por_classe$pct_confirmada[lac$por_classe$classe == "Insecta"])` of listed pairs documented, compared with `r p_(lac$por_classe$pct_confirmada[lac$por_classe$classe == "Amphibia"])` for amphibians.
+
+```{r}
+#| label: fig-lac
+#| fig-cap: "Share of the species–state pairs listed in the CTFB that have at least one validated specimen in the published collections, by state."
+knitr::include_graphics(tar_read(fig_lac)[1])
+```
+
+# Discussion
+
+## Is the zoological picture better or worse than the plant picture?
+
+The answer depends on the denominator, and the three studies do not measure the same thing. Goodwin et al. [-@goodwin2015] compared the names on specimens with the names assigned after a taxonomic study, so they detect both outdated names and misidentifications; they reported at least 58% wrong names for African gingers and estimated more than 50% for tropical specimens. We compare names with a nomenclatural reference, so we detect outdated and unresolved names but not specimens that carry a valid but wrong name; our figures are lower bounds for the share of wrong names. With that limit, `r p_(100 * t$n_inadequado_antes / t$n)` of species-level Brazilian records do not carry a valid CTFB name, which is lower than 58%. If the genus-only records are counted as lacking a usable species name, only `r p_(pc("valido"))` of all records carry a valid species name, which is close to the "more than 50% misnamed" estimate for tropical specimens. By distinct names the contrast is smaller: `r p_(100 - pct_valid_nome_sl)` of species-level names are not valid, against fewer than 47% of name strings that were valid in the vertebrate sample of Zermoglio et al. [-@zermoglio2016]. We therefore read the Brazilian zoological data as *not better in kind*: roughly half of the published specimens lack a valid species name, but they differ in composition from earlier studies. Synonyms are few (`r p_(pc("sinonimo"))` of records), while absent names are many (`r p_(pc("ausente_ctfb"))`). In Zermoglio et al. synonymy was the dominant problem (270 definitive cases in 1,000 names), which is consistent with two explanations that act together: Brazilian collections may follow the checklist's synonymy more closely than a general vertebrate sample, and the checklist may not list part of the names in circulation, which then fall into the absent group. We cannot separate them without an independent source, which is the point of the feedback loop.
+
+## Strict errors are the minority of the flags
+
+For coordinates, Zizka et al. [-@zizka2020] found strict errors in 4.2% of GBIF records and 41.7% unfit for some analysis. Our values (`r p_(100 * g$n_erro_estrito / g$n)` and `r p_(100 * g$n_inadequado / g$n)`) are higher for strict errors, partly because we count records declared as Brazilian but located outside Brazil, a test specific to this study, and lower for unfit records, because we applied fewer filters (we did not use duplicate, year or urban filters). The same structure appears: flagged records are not all wrong. A record in a state not listed by the CTFB, or an outlier, can be a collecting error, a georeferencing error, a misidentification or a true range extension; calling it an error would mislead. Our data answer in advance the question of how we know that a record is wrong: we do not, except for the strict errors; for the rest we say that the record needs verification before use.
+
+## The loop already carries information in both directions
+
+The checklist-to-collection direction would have an immediate effect: updating synonyms automatically would raise the number of records fit for distribution analyses by `r p_(100 * (u$n_apto_distribuicao_apos_atualizar / u$n_apto_distribuicao_sem_atualizar - 1))` and would remove the disagreement among collections in `r n_(dis$discordantes)` species. The effect is limited by what the records lack (identification below species, coordinates), which is a problem that only collections can solve.
+
+The collection-to-checklist direction is richer than expected. `r n_(au("candidato_omissao_forte", "n_nomes"))` names used by several collections, `r n_(au("variante_grafia", "n_nomes"))` spelling variants and `r n_(au("epiteto_em_outro_genero", "n_nomes"))` epithets in other genera are leads for curators; and `r n_(n_nova_forte_pares)` species–state pairs with consistent, validated evidence are candidates to extend the listed distributions. We stress that these are candidate lists with their evidence, not corrections applied to the checklist: the decision belongs to the taxonomists who maintain it. The CTFB was never reduced by this analysis.
+
+## Toward real-time integration
+
+Our conclusion about real-time integration is an inference from the structure of the data, not a test of a real-time system. The pipeline is a batch process: ingesting the first 549 IPT resources took about three hours (31 minutes for 71 more) and the analysis a further 10 to 50 minutes on a laptop, and the checklist is updated monthly according to the faunabr documentation. The required exchange is therefore well within what a scheduled process can do, and a streaming implementation would not be limited by computing. The limits are of another kind: (i) persistent identifiers and a change feed for names, so that a collection can learn which names changed and to what; (ii) collections that publish the identifier of the checklist taxon alongside the verbatim name, instead of only a string; (iii) a standard way for collections to submit evidence packets to the checklist, with the provenance (collection, record, validation flags, evidence tier), so that curators can accept or reject; and (iv) versioning of both sides, so that every statement can be traced to a version. Darwin Core and the IPT [@wieczorek2012; @robertson2014] already carry most of this, since both checklists and collections publish with them. What is missing is the convention and the loop, not the infrastructure. A continuous version would update names in collections within the cycle of the checklist, flag new evidence to curators as it appears, and measure the loop (time from a checklist change to its adoption by each collection), which a single snapshot cannot do.
+
+## Consequences for health, environment and resource allocation
+
+*Health.* Surveillance of vectors and reservoirs depends on which species occur where. Our results show that about half of the published specimens lack a valid species name and that most species have no validated record in many states; a vector map built on the raw data inherits both problems, and the loop would make updating names and removing doubtful coordinates routine.
+
+*Environmental management.* Environmental impact assessment and conservation assessment use species lists and distributions. Zizka et al. [-@zizka2020] showed that range metrics are sensitive to individual records with problematic coordinates. A distribution corrected by validated evidence, with the evidence tier attached, is a better input than either the unvalidated records or a list that has not been updated with new records.
+
+*Access and benefit-sharing.* Brazilian law regulates access to genetic heritage and the sharing of its benefits [@lei13123]. Whatever the procedure, identifying the taxon and the origin of the material depends on the attributes this study evaluates: names that agree with the checklist and coordinates that are validated. We make no legal claim; we note that these are the attributes the loop improves.
+
+*Research funding and collections.* Flags returned to curators (record-level lists with the problem and the suggested name) turn an audit into a work list, and the differences among collections (@fig-rank) identify where small effort has large effect and where it is structural (for instance, collections without coordinates). Funding agencies could use the same indicators to allocate support for digitisation and curation by need rather than by size alone.
+
+## Spatial planning of inventories
+
+If the true Brazilian animal diversity is to be revealed, inventories should be directed to where documentation is weakest. Only `r p_(100 * n_conf / n_listados)` of species–state pairs listed in the CTFB have a validated specimen in the published collections, and the share is lowest in several states of the Northeast, in the Federal District and in Rio de Janeiro (@fig-lac), and in invertebrate classes (@fig-cob). Two uses follow. First, the pairs listed without a record are a species-by-state checklist of what an inventory should look for. Second, the pairs with new evidence show where the listed distributions are incomplete and where inventories can confirm range extensions. Two cautions apply: a missing specimen in the published data is not proof of a missing inventory, because specimens may be in unpublished collections or unpublished literature; and the state is a coarse unit, so within-state planning needs coordinates and habitat.
+
+## Limitations
+
+The analysis evaluates published IPT data, not the physical collections or their internal databases; a record may be corrected internally and outdated online. Our reference is a single checklist; names absent from it may be missing from the checklist or wrong in the collection, and we separated those cases only by the independence of collections. Our method does not detect misidentification when the name is valid. Outlier and out-of-state flags are signals, not proof. A single snapshot cannot measure the speed of the loop. The type specimens cited by the CTFB could not be cross-checked because the corresponding table was empty in the ingested archive; this is the third leg of the loop proposed in the introduction and remains to be done. Some source files are malformed at the origin and were partly rejected, and some IPT resources have no current address; both problems are listed in the report that accompanies the pipeline. Finally, a few large datasets aggregate specimens from foreign collections; results hold with and without them.
+
+# Conclusions
+
+1. Brazilian collections and the checklist already contain what each needs from the other, but the exchange between them is manual, partial and slow.
+2. Using the CTFB as the only reference, roughly half of the published specimen records of Brazilian animals do not carry a valid species name, and about a sixth of the records with coordinates are flagged as potentially unfit for some use; strict errors are a minority of those flags.
+3. Collections differ strongly, so improvement should target specific collections and groups, with record-level lists returned to curators.
+4. In the other direction, collections show names and distributions that the checklist does not yet hold, provided that the records are validated first and that the evidence is returned to taxonomists as candidates.
+5. A continuous, versioned exchange (name updates in one direction, evidence packets in the other, curators deciding) is feasible with the standards already in use, and would raise the share of usable records, make checklists more complete, support health and environmental management and benefit-sharing decisions, and show where new inventories would add most to what is known about Brazilian animal diversity.
+
+# Data and code availability
+
+Code, architecture and analysis notes: <https://github.com/wboeger/integrate>. Record-level lists for curators (flagged records, absent names, candidate distribution changes) are generated by the pipeline in `output/tabelas/`.
+
+# References

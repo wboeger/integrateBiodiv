@@ -3,15 +3,11 @@
 # outlier, nome válido ou sinônimo resolvido no CTFB) servem de evidência de distribuição.
 # O CTFB nunca perde UF por esta análise; ele só ganha candidatas a inclusão.
 
-distribuicao_corrigida <- function(registros, db, dir = file.path(OUT, "tabelas"),
+distribuicao_corrigida <- function(registros, ctfb_uf, dir = file.path(OUT, "tabelas"),
                                    min_colecoes = 2, min_localidades = 3) {
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-  con <- abrir_db(db); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
-  DBI::dbExecute(con, "
-    CREATE TEMP TABLE ctfb_uf AS
-    SELECT DISTINCT CAST(\"taxonID\" AS VARCHAR) AS taxonid, replace(u, 'BR-', '') AS uf FROM (
-      SELECT \"taxonID\", unnest(\"occurrence\") AS u FROM taxon_distribution)
-    WHERE u LIKE 'BR-%'")
+  con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
+  DBI::dbExecute(con, sprintf("CREATE TEMP TABLE ctfb_uf AS SELECT DISTINCT taxonid, uf, origem, especie, classe, ordem FROM read_parquet('%s')", ctfb_uf))
   DBI::dbExecute(con, sprintf("
     CREATE TEMP TABLE val AS
     SELECT \"occurrenceID\", colecao, CAST(taxonid_ctfb AS VARCHAR) AS taxonid, nome_validado, uf,
@@ -25,17 +21,18 @@ distribuicao_corrigida <- function(registros, db, dir = file.path(OUT, "tabelas"
     SELECT taxonid, any_value(nome_validado) AS especie, uf, count(*) AS n_registros,
            count(DISTINCT colecao) AS n_colecoes, count(DISTINCT (lon, lat)) AS n_localidades
     FROM val GROUP BY taxonid, uf"))
+  # todos os pares espécie-UF do CTFB entram (inclusive sem nenhum registro): servem ao planejamento de inventários
   DBI::dbExecute(con, sprintf("
     CREATE TEMP TABLE corrigida AS
-    SELECT coalesce(e.taxonid, c.taxonid) AS taxonid, e.especie,
-           coalesce(e.uf, c.uf) AS uf, coalesce(e.n_registros, 0) AS n_registros,
+    SELECT coalesce(e.taxonid, c.taxonid) AS taxonid, coalesce(e.especie, c.especie) AS especie,
+           coalesce(c.classe, (SELECT any_value(k.classe) FROM ctfb_uf k WHERE k.taxonid = e.taxonid)) AS classe,
+           coalesce(c.ordem, (SELECT any_value(k.ordem) FROM ctfb_uf k WHERE k.taxonid = e.taxonid)) AS ordem, c.origem, coalesce(e.uf, c.uf) AS uf, coalesce(e.n_registros, 0) AS n_registros,
            coalesce(e.n_colecoes, 0) AS n_colecoes, coalesce(e.n_localidades, 0) AS n_localidades,
            CASE WHEN c.uf IS NOT NULL AND e.uf IS NOT NULL THEN 'confirmada'
                 WHEN c.uf IS NOT NULL THEN 'ctfb_sem_registro'
                 WHEN e.n_colecoes >= %d AND e.n_localidades >= %d THEN 'nova_forte'
                 ELSE 'nova_fraca' END AS status
-    FROM ev e FULL JOIN ctfb_uf c ON c.taxonid = e.taxonid AND c.uf = e.uf
-    WHERE e.taxonid IS NOT NULL OR c.taxonid IN (SELECT taxonid FROM ev)", min_colecoes, min_localidades))
+    FROM ev e FULL JOIN ctfb_uf c ON c.taxonid = e.taxonid AND c.uf = e.uf", min_colecoes, min_localidades))
   tab <- DBI::dbGetQuery(con, "SELECT * FROM corrigida ORDER BY status, especie, uf")
   readr::write_csv(tab, file.path(dir, "distribuicao_corrigida.csv"))
   # flag por registro (para as coleções): registro validado numa UF que o CTFB não lista

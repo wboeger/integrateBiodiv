@@ -121,7 +121,8 @@ homônimo/ambíguo, ausente no CTFB, identificado só até gênero ou acima. Ep�
      trocadas.
 4.3. Outlier por espécie (nome validado; só registros dentro do Brasil e sem erro típico;
      localidades únicas a 0,01°; mínimo de 7; `cc_outl`, quantil, múltiplo 5).
-4.4. Coerência com a distribuição do CTFB por UF (mesma restrição do 4.3).
+4.4. Coerência com a distribuição do CTFB por UF (mesma restrição do 4.3). A distribuição e a versão
+     do CTFB vêm do pacote `{faunabr}` (CRAN); a `taxon_distribution` do BiodiversidadeDB só confere.
 
 ### 5. Comparação entre coleções (implementada)
 Desfechos: problema taxonômico, geográfico e combinado. GLMM binomial
@@ -154,6 +155,17 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
 6.6. **Identificação recente** (C2): proporção de problemas taxonômicos por ano de
      identificação (`dateIdentified`); só registros com data válida.
 6.7. **Cobertura × alinhamento por grupo** (C1): relação entre A2 e A1 por classe/ordem.
+
+### 7. Apoio ao artigo (implementada)
+7.1. Categorias por nome distinto e por registro, comparáveis a Goodwin et al. (2015) e Zermoglio et al. (2016).
+7.2. **Erro estrito x inadequado ao uso** (Zizka et al. 2020): erro estrito = coordenada impossível, fora do
+     Brasil em registro declarado do Brasil, nome malformado ou variante de grafia; inadequado = qualquer sinal
+     que possa tornar o registro impróprio para um uso (inclui o erro estrito). Aptidão para análise de
+     distribuição com e sem atualização automática dos nomes.
+7.3. Lacunas de inventário: pares espécie-UF do CTFB com e sem espécime validado, por UF e classe.
+7.4. Sensibilidade sem os três IPTs "repatriados" (espécimes brasileiros de coleções estrangeiras).
+7.5. Artigo (`artigo.qmd`, inglês): retroalimentação lista ↔ coleção; integração contínua; saúde, gestão
+     ambiental, repartição de benefícios e planejamento de inventários.
 
 ## Saídas
 - **Tabelas**: universo e filtros por coleção; estado taxonômico e geográfico por coleção;

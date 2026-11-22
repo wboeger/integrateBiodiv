@@ -17,7 +17,8 @@ O texto `arquitetura.md` descreve o que a análise faz; o código decide como.
 | `vendor/` | Clones locais de BiodiversidadeDB (Go) e validator (Python) |
 | `dados/` | Banco DuckDB, polígonos e arquivos intermediários (não versionados) |
 | `output/` | Figuras e tabelas geradas |
-| `relatorio.qmd`, `relatorio.html` | Relatório Quarto |
+| `relatorio.qmd`, `relatorio.html` | Relatório Quarto (resultados e problemas das fontes) |
+| `artigo.qmd`, `artigo/referencias.bib` | Manuscrito do artigo (HTML e DOCX), com números lidos do pipeline |
 | `logs/` | Logs de ingestão e do pipeline |
 
 ## Instalação (uma vez)
@@ -25,9 +26,10 @@ O texto `arquitetura.md` descreve o que a análise faz; o código decide como.
 1. R 4.5 e os pacotes usados em `_targets.R` (`targets`, `tarchetypes`, `glmmTMB`,
    `duckdb`, `arrow`, `sf`, `CoordinateCleaner`, `ggplot2`, entre outros).
 2. Quarto (https://quarto.org).
-3. Ambiente Python: `python3 -m venv .venv && .venv/bin/pip install duckdb pandas pyarrow rapidfuzz dwca-reader requests`
+3. Pacotes R adicionais: `faunabr` (CRAN) e `R.utils`.
+4. Ambiente Python: `python3 -m venv .venv && .venv/bin/pip install duckdb pandas pyarrow rapidfuzz dwca-reader requests`
    (ainda não há `requirements.txt`; confira os pacotes importados em `python/`).
-4. Go, para compilar o BiodiversidadeDB. `scripts/atualizar_dados.sh` compila o programa
+5. Go, para compilar o BiodiversidadeDB. `scripts/atualizar_dados.sh` compila o programa
    em `vendor/BiodiversidadeDB/bin/` quando ele não existe.
 
 ## Uso

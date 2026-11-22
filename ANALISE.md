@@ -61,6 +61,17 @@ flowchart LR
 - **Discordância**: espécie com ≥2 coleções em que uma usa o válido e outra, sinônimo.
 - **Identificação recente**: ano de `dateIdentified` entre 1900 e 2026; só ~330 mil registros têm data.
 
+## Artigo
+- **{faunabr} 1.1.2** (CRAN) fornece a distribuição por UF e a versão do CTFB (1.58) para o passo 4.4; a
+  `taxon_distribution` do BiodiversidadeDB só confere (99,2% dos pares do arquivo estão no {faunabr}).
+- **Erro estrito x inadequado** (Zizka et al. 2020): ver `R/artigo.R`. Estrito: coordenada inválida, zero,
+  lat = lon, ou fora do Brasil em registro declarado do Brasil; nome malformado ou variante de grafia.
+  Inadequado: estrito mais centroides, capitais, instituição, outlier, fora da UF do CTFB, nome desatualizado
+  ou sem resolução.
+- **Repatriados**: três IPTs reúnem espécimes brasileiros de coleções estrangeiras; resultados gerais mudam
+  pouco sem eles (`sensibilidade_repatriados`).
+- **Categorias por nome distinto** para comparar com Zermoglio et al. (2016), que contam cadeias de nome.
+
 ## Limites
 Dados publicados no IPT, não o acervo físico. Um snapshot não mede a velocidade da
 retroalimentação. Outlier e "fora da UF" são sinais, não prova de erro. 153 IPTs candidatos

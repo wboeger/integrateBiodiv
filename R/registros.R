@@ -62,15 +62,10 @@ outliers_especie <- function(base, saida = "dados/intermediarios/outliers.parque
 }
 
 # arquitetura.md: 4.4 Coerência com a distribuição do CTFB (UF); + consolidação dos desfechos
-registros_finais <- function(base, outl, db, saida = "dados/intermediarios/registros.parquet") {
-  con <- abrir_db(db); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
-  DBI::dbExecute(con, sprintf("
-    CREATE TEMP TABLE taxon_uf AS
-    SELECT DISTINCT \"taxonID\" AS taxonid, u AS uf_ctfb FROM (
-      SELECT \"taxonID\", unnest(\"occurrence\") AS u FROM taxon_distribution)"))
-  DBI::dbExecute(con, sprintf("
-    CREATE TEMP TABLE taxon_tem_dist AS SELECT DISTINCT \"taxonID\" AS taxonid FROM taxon_distribution
-    WHERE \"occurrence\" IS NOT NULL AND len(\"occurrence\") > 0"))
+registros_finais <- function(base, outl, ctfb_uf, saida = "dados/intermediarios/registros.parquet") {
+  con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
+  DBI::dbExecute(con, sprintf("CREATE TEMP TABLE taxon_uf AS SELECT DISTINCT taxonid, uf AS uf_ctfb FROM read_parquet('%s')", ctfb_uf))
+  DBI::dbExecute(con, "CREATE TEMP TABLE taxon_tem_dist AS SELECT DISTINCT taxonid FROM taxon_uf")
   DBI::dbExecute(con, sprintf("
     COPY (
       WITH b AS (
@@ -83,9 +78,9 @@ registros_finais <- function(base, outl, db, saida = "dados/intermediarios/regis
         SELECT b.*,
           CASE WHEN NOT (b.dentro_br AND NOT b.erro_tipico) OR b.uf IS NULL OR b.taxonid_ctfb IS NULL THEN 'nao_avaliado'
                WHEN d.taxonid IS NULL THEN 'sem_distribuicao_ctfb'
-               WHEN EXISTS (SELECT 1 FROM taxon_uf x WHERE x.taxonid = b.taxonid_ctfb AND x.uf_ctfb = 'BR-' || b.uf)
+               WHEN EXISTS (SELECT 1 FROM taxon_uf x WHERE x.taxonid = CAST(b.taxonid_ctfb AS VARCHAR) AND x.uf_ctfb = b.uf)
                  THEN 'dentro_uf_ctfb' ELSE 'fora_uf_ctfb' END AS uf_ctfb_status
-        FROM b LEFT JOIN taxon_tem_dist d ON d.taxonid = b.taxonid_ctfb)
+        FROM b LEFT JOIN taxon_tem_dist d ON d.taxonid = CAST(b.taxonid_ctfb AS VARCHAR))
       SELECT c.*,
         (c.categoria_taxonomica NOT IN ('valido', 'so_genero_ou_acima')) AS prob_tax_bruto,
         (c.tem_coord AND NOT c.dentro_br AND NOT c.toca_br) AS fora_brasil,
