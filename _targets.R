@@ -86,6 +86,20 @@ list(
   tar_target(lacunas, lacunas_inventario(distribuicao)),
   tar_target(fig_lac, salvar_fig(fig_lacunas(lacunas, poligonos), "lacunas_inventario_por_uf", 7, 7), format = "file"),
 
+  # 8. Conformidade com o Darwin Core e saúde dos IPTs (skills de edalcin/biodiversityDataSkills) -------------
+  # Rede: só baixa de novo se a saída ainda não existe (apague o arquivo para refazer)
+  tar_target(conf_dwc_arq, {
+    saida <- file.path(OUT, "tabelas", "conformidade_dwc_colecoes.csv")
+    if (!file.exists(saida)) rodar_python("python/conformidade_dwc.py", snapshot_duckdb, universo$universo, file.path(OUT, "tabelas"), 4)
+    saida}, format = "file"),
+  tar_target(conf_dwc_termos, {conf_dwc_arq; file.path(OUT, "tabelas", "conformidade_dwc_termos.csv")}, format = "file"),
+  tar_target(ipt_saude, {
+    saida <- file.path(OUT, "tabelas", "ipt_saude_achados.csv")
+    if (!file.exists(saida)) rodar_python("python/saude_ipt.py", snapshot_duckdb, universo$universo, file.path(OUT, "tabelas"))
+    saida}, format = "file"),
+  tar_target(conf, conformidade_dwc(conf_dwc_arq, conf_dwc_termos, ipt_saude, resumo)),
+  tar_target(fig_conf, salvar_fig(fig_conformidade(conf), "conformidade_dwc", 7, 5), format = "file"),
+
   # Relatório -----------------------------------------------------------------
   tar_quarto(relatorio, "relatorio.qmd", quiet = FALSE),
   tar_quarto(artigo, "artigo.qmd", quiet = FALSE)

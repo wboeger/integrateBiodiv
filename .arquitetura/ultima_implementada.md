@@ -70,6 +70,25 @@ Cada pergunta usa o CTFB como referência. Os blocos A a C estão em ordem de de
 - **C3.** Que coleções e grupos concentram os problemas taxonômicos e geográficos?
   (Comparação entre coleções, com GLMM.)
 
+### Bloco D — Conformidade dos IPTs com o Darwin Core
+Usa as skills de https://github.com/edalcin/biodiversityDataSkills (clone local em
+`vendor/biodiversityDataSkills`): `darwin-core` (termos e vocabulário recomendado),
+`ipt` (saúde de instâncias e recursos), `biohousekeeper` (termos obrigatórios e fora do
+padrão), `iczn` (formato de nome e autoria zoológicos) e `DataProvenance` (quem, quando
+e como, lidos no EML).
+- **D1.** Os pacotes DwC-A das coleções do universo são válidos (ZIP, `meta.xml`, arquivos
+  listados, núcleo `Occurrence`) e usam só termos do Darwin Core?
+- **D2.** Os valores seguem o padrão: `basisOfRecord` no vocabulário recomendado,
+  `eventDate` em ISO 8601, `countryCode` ISO 3166-1 alfa-2, coordenadas numéricas dentro
+  do intervalo, nome binomial sem prefixo de família, autoria no formato zoológico?
+- **D3.** O EML traz os metadados de proveniência e uso (título, resumo, criador, contato,
+  data de publicação, licença, cobertura geográfica e taxonômica, métodos, citação,
+  identificador de versão)?
+- **D4.** Os servidores IPT e os recursos analisados estão saudáveis (versão, alcance,
+  recurso publicado, desatualizado, contagem coerente com o GBIF)?
+- **D5.** A conformidade com o padrão acompanha os problemas taxonômicos e geográficos
+  por coleção? (Correlação de Spearman; resultado exploratório.)
+
 ### Limite do desenho
 Um único snapshot não mede a velocidade da retroalimentação (quanto tempo a coleção leva
 para adotar uma mudança do CTFB). Para isso seria preciso repetir a análise com versões
@@ -77,6 +96,10 @@ sucessivas do CTFB e das fontes. O pipeline registra a data do snapshot e as ver
 permitir essa repetição, mas o artigo não afirma tendência temporal sem ela.
 
 ## Fontes e ferramentas
+- **biodiversityDataSkills** (Eduardo Dalcin; https://github.com/edalcin/biodiversityDataSkills):
+  conjunto de skills de dados de biodiversidade. Usadas só como referência (lista de termos,
+  vocabulário, verificador de IPT em modo público e somente leitura, sem credenciais e sem
+  a ação `publish`). Clone local em `vendor/biodiversityDataSkills`, não alterado.
 - **BiodiversidadeDB** (Eduardo Dalcin; https://github.com/edalcin/BiodiversidadeDB):
   programa em Go que lê `ipt_sources.csv`, baixa os DwC-A e grava `biodiversidade.duckdb`
   (tabelas `taxon`, `occurrence`, `taxon_distribution`, `taxon_types_and_specimen`,
@@ -121,7 +144,8 @@ homônimo/ambíguo, ausente no CTFB, identificado só até gênero ou acima. Ep�
      trocadas.
 4.3. Outlier por espécie (nome validado; só registros dentro do Brasil e sem erro típico;
      localidades únicas a 0,01°; mínimo de 7; `cc_outl`, quantil, múltiplo 5).
-4.4. Coerência com a distribuição do CTFB por UF (mesma restrição do 4.3).
+4.4. Coerência com a distribuição do CTFB por UF (mesma restrição do 4.3). A distribuição e a versão
+     do CTFB vêm do pacote `{faunabr}` (CRAN); a `taxon_distribution` do BiodiversidadeDB só confere.
 
 ### 5. Comparação entre coleções (implementada)
 Desfechos: problema taxonômico, geográfico e combinado. GLMM binomial
@@ -155,6 +179,26 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
      identificação (`dateIdentified`); só registros com data válida.
 6.7. **Cobertura × alinhamento por grupo** (C1): relação entre A2 e A1 por classe/ordem.
 
+### 7. Apoio ao artigo (implementada)
+7.1. Categorias por nome distinto e por registro, comparáveis a Goodwin et al. (2015) e Zermoglio et al. (2016).
+7.2. **Erro estrito x inadequado ao uso** (Zizka et al. 2020): erro estrito = coordenada impossível, fora do
+     Brasil em registro declarado do Brasil, nome malformado ou variante de grafia; inadequado = qualquer sinal
+     que possa tornar o registro impróprio para um uso (inclui o erro estrito). Aptidão para análise de
+     distribuição com e sem atualização automática dos nomes.
+7.3. Lacunas de inventário: pares espécie-UF do CTFB com e sem espécime validado, por UF e classe.
+7.4. Sensibilidade sem os três IPTs "repatriados" (espécimes brasileiros de coleções estrangeiras).
+7.5. Artigo (`artigo.qmd`, inglês): retroalimentação lista ↔ coleção; integração contínua; saúde, gestão
+     ambiental, repartição de benefícios e planejamento de inventários.
+
+### 8. Conformidade com o Darwin Core e saúde dos IPTs (implementada)
+8.1. `python/conformidade_dwc.py`: baixa o DwC-A de cada coleção do universo, avalia pacote,
+     termos, EML e valores (uma consulta DuckDB por arquivo) e apaga o arquivo.
+8.2. `python/saude_ipt.py`: roda `ipt_health.py check` (público) em cada servidor IPT que
+     publica uma coleção do universo e guarda os achados dos recursos analisados.
+8.3. `R/conformidade.R`: resumo por critério (coleções e registros), licenças, termos fora
+     do padrão, coordenadas com vírgula decimal (recuperáveis), pontuações por coleção e
+     relação com os problemas de A1 (Spearman). Figura `conformidade_dwc`.
+
 ## Saídas
 - **Tabelas**: universo e filtros por coleção; estado taxonômico e geográfico por coleção;
   coleções excluídas por falta de espécimes do Brasil.
@@ -165,6 +209,10 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
   identificação; cobertura × alinhamento por grupo.
 - **Tabelas suplementares para curadores**: registros sinalizados (para as coleções) e
   listas de candidatas a omissão e a ampliação de distribuição (para o CTFB).
+- **Bloco D**: `conformidade_dwc_colecoes.csv` (uma linha por coleção), `conformidade_dwc_valores.csv`,
+  `conformidade_dwc_pacote.csv`, `conformidade_dwc_termos.csv`, `conformidade_dwc_coord_virgula.csv`,
+  `conformidade_dwc_relacao_problemas.csv`, `ipt_saude_achados.csv`, `ipt_saude_resumo.csv` e a figura
+  `conformidade_dwc`.
 - **Texto**: métodos e resultados no formato de artigo (pt e/ou en).
 
 ## Observações e restrições
@@ -197,6 +245,16 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
     Brasil entram.
 13. (22/11/2026) `arquitetura.md` e `README.md` podem ser reescritos sempre que
     necessário, mantendo cópia da versão anterior em `.arquitetura/`.
+
+14. (23/11/2026) Bloco D acrescentado: conformidade com o Darwin Core e saúde dos IPTs, com as
+    skills de edalcin/biodiversityDataSkills como referência. O verificador de IPT roda só
+    em modo público; nada é publicado nem alterado nos servidores.
+15. (22/11/2026) Correções da validação taxonômica: (a) "divergência de autoria" do validator
+    deixa de contar como homonímia; o nome é reavaliado sem autoria e a divergência vira um
+    marcador; (b) o prefixo de família colado ao gênero ou ao nome é removido; (c) o reino é
+    normalizado e, se inválido, vem do nome ou do gênero no CTFB. O CTFB só traz status
+    `accepted` e `synonym`, então variante ortográfica, duvidoso e mal-aplicado não ocorrem
+    como categorias.
 
 ## Decisões em aberto
 - Critério mínimo de "coleções independentes" e de registros para B1 e B2 (proposto: ≥2

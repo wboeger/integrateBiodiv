@@ -84,3 +84,13 @@ retroalimentação. Outlier e "fora da UF" são sinais, não prova de erro. 153 
 - **Reino inválido.** Lagartos do MZUSP (`kingdom` com lixo de deslocamento de coluna) e Hemiptera da UFPR (`Animallia`) ficavam fora do universo. O reino agora é normalizado e, se inválido, vem do nome ou do gênero no CTFB (só quando o gênero tem um único reino).
 - **Categorias zeradas.** Variante ortográfica, duvidoso e mal-aplicado não ocorrem porque o CTFB só traz `accepted` e `synonym`.
 - **C1.** Spearman entre cobertura e alinhamento: -0,23 (P = 0,46, 13 classes). Resultado exploratório.
+
+## Conformidade com o Darwin Core e saúde dos IPTs (23/11/2026)
+
+- **Referência.** Skills de https://github.com/edalcin/biodiversityDataSkills (clone em `vendor/biodiversityDataSkills`). A lista de termos vem de `darwin-core/references/term_versions.csv` (457 termos, incluindo `dcterms`); a do `all_dwc_vertical.csv` omitiria o termo `type`. O vocabulário de `basisOfRecord` é o recomendado nessa tabela.
+- **Pacote.** Re-download do DwC-A de cada coleção do universo para avaliar o que o banco não guarda (`meta.xml`, termos fora do padrão, EML). Arquivo apagado após a avaliação.
+- **Valores.** Avaliados no arquivo bruto, não no banco, porque a carga normaliza e rejeita linhas. Critérios: preenchimento e validade de `occurrenceID`, `basisOfRecord`, `scientificName`, autoria, `eventDate` (ISO 8601), `countryCode` (ISO alfa-2), coordenadas (numéricas e no intervalo) e campos de coleta.
+- **Autoria.** Verificação de formato ("Autor, ano" ou "(Autor, ano)"), não de correção nomenclatural; não substitui um parecer do ICZN.
+- **Proveniência.** Lida no EML (criador, contato, data de publicação, métodos, citação, identificador de versão), no sentido de quem, quando e como do W3C PROV. Não gera PROV.
+- **IPT.** `ipt_health.py check`, só leitura, sem credenciais, em cada servidor que publica uma coleção do universo. A ação `publish` da skill nunca é usada.
+- **Associação com os problemas.** Spearman entre a pontuação de validade e os problemas por coleção (≥1.000 registros). Exploratório.

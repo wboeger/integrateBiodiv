@@ -13,12 +13,13 @@ O texto `arquitetura.md` descreve o que a análise faz; o código decide como.
 | `arquitetura.md` | Ideia do artigo, perguntas, etapas, saídas e decisões (fonte da verdade) |
 | `.arquitetura/` | Versões anteriores da arquitetura |
 | `_targets.R`, `R/` | Pipeline `{targets}` e funções em R (universo, geografia, modelos, figuras) |
-| `python/` | Descoberta de IPTs e validação taxonômica contra o CTFB |
+| `python/` | Descoberta de IPTs, validação taxonômica contra o CTFB, conformidade com o Darwin Core e saúde dos IPTs |
 | `vendor/` | Clones locais de BiodiversidadeDB (Go) e validator (Python) |
 | `dados/` | Banco DuckDB, polígonos e arquivos intermediários (não versionados) |
 | `output/` | Figuras e tabelas geradas |
 | `relatorio.qmd`, `relatorio.html` | Relatório Quarto (resultados e problemas das fontes) |
 | `artigo.qmd`, `artigo/referencias.bib` | Manuscrito do artigo (HTML e DOCX), com números lidos do pipeline |
+| `vendor/biodiversityDataSkills` | Skills de Eduardo Dalcin (Darwin Core, IPT) usadas como referência no bloco D |
 | `logs/` | Logs de ingestão e do pipeline |
 
 ## Instalação (uma vez)
@@ -27,6 +28,7 @@ O texto `arquitetura.md` descreve o que a análise faz; o código decide como.
    `duckdb`, `arrow`, `sf`, `CoordinateCleaner`, `ggplot2`, entre outros).
 2. Quarto (https://quarto.org).
 3. Pacotes R adicionais: `faunabr` (CRAN) e `R.utils`.
+   Clone das skills de referência: `git clone --depth 1 https://github.com/edalcin/biodiversityDataSkills vendor/biodiversityDataSkills`.
 4. Ambiente Python: `python3 -m venv .venv && .venv/bin/pip install duckdb pandas pyarrow rapidfuzz dwca-reader requests`
    (ainda não há `requirements.txt`; confira os pacotes importados em `python/`).
 5. Go, para compilar o BiodiversidadeDB. `scripts/atualizar_dados.sh` compila o programa
@@ -54,6 +56,8 @@ ramos afetados por mudanças no código ou nos dados.
 - O CTFB é a única referência. "Ausente no CTFB" pode ser lacuna da lista.
 - Outlier e "fora da UF do CTFB" são sinais, não prova de erro.
 - Um único snapshot não mede a velocidade da retroalimentação.
+- A conformidade com o Darwin Core é medida nos pacotes publicados hoje (re-download de cada DwC-A) e a saúde dos IPTs
+  por consultas públicas somente de leitura; ambas dependem da rede e do estado dos servidores no dia.
 - Alguns arquivos de origem estão malformados (por exemplo, os do INPA) e são rejeitados e
   contados. O relatório lista os problemas encontrados nas fontes IPT.
 

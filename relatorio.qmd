@@ -190,3 +190,21 @@ if (!is.null(pi$removidas_sem_endereco))
 ```{r}
 sessionInfo()
 ```
+
+
+## Conformidade com o Darwin Core e saúde dos IPTs
+
+Avaliação de cada pacote DwC-A (estrutura, termos, EML e valores) e dos servidores IPT, com as skills de
+`edalcin/biodiversityDataSkills` como referência (arquitetura.md, bloco D). Os números detalhados estão em
+`output/tabelas/conformidade_dwc_*.csv` e `ipt_saude_*.csv`.
+
+```{r}
+#| echo: false
+cm <- tar_read(conf)
+knitr::kable(cm$pacote, digits = 1, col.names = c("Critério do pacote", "Coleções", "%"))
+knitr::kable(cm$valores[, c("criterio", "tipo", "pct_registros", "mediana_colecoes", "n_colecoes_95", "n_colecoes_avaliadas")], digits = 1,
+             col.names = c("Critério de valor", "Tipo", "% dos registros", "Mediana por coleção (%)", "Coleções com ≥95%", "Coleções avaliadas"))
+knitr::kable(cm$relacao, digits = 3)
+if (!is.null(cm$ipt)) knitr::kable(cm$ipt$resumo, col.names = c("Achado", "Severidade", "Recursos"))
+knitr::include_graphics(tar_read(fig_conf)[1])
+```
