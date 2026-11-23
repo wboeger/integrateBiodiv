@@ -25,3 +25,6 @@ artigo.html
 artigo.docx
 artigo_files/
 dados/ctfb/faunabr/
+__pycache__/
+*.pyc
+artigo/Michel-Manuscrito*.docx
