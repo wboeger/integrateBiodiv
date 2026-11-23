@@ -76,3 +76,11 @@ flowchart LR
 Dados publicados no IPT, não o acervo físico. Um snapshot não mede a velocidade da
 retroalimentação. Outlier e "fora da UF" são sinais, não prova de erro. 153 IPTs candidatos
 (71 zoológicos) em `dados/ipts_candidatos.csv` aguardam aprovação.
+
+## Correções após revisão (22/11/2026)
+
+- **Autoria divergente não é homonímia.** O validator devolve "Divergência de autoria / homonímia" quando a string de autor da coleção difere da do CTFB (formato, codificação ou autor diferente). Esses nomes são reavaliados sem autoria; se resta um único conceito no CTFB, valem a categoria válido ou sinônimo e a coluna `autoria_divergente`. "Homônimo/ambíguo" ficou só para homonímia real (9.254 registros, antes 90.777).
+- **Prefixo de família no gênero.** A `mzusp_ornitologia_01` traz "Família Gênero" em `genus` e `scientificName` (76.784 registros). O prefixo é removido antes da validação. Aves passaram de 45% para 87,8% de nomes válidos; a coleção, de quase 0% para 96,2%.
+- **Reino inválido.** Lagartos do MZUSP (`kingdom` com lixo de deslocamento de coluna) e Hemiptera da UFPR (`Animallia`) ficavam fora do universo. O reino agora é normalizado e, se inválido, vem do nome ou do gênero no CTFB (só quando o gênero tem um único reino).
+- **Categorias zeradas.** Variante ortográfica, duvidoso e mal-aplicado não ocorrem porque o CTFB só traz `accepted` e `synonym`.
+- **C1.** Spearman entre cobertura e alinhamento: -0,23 (P = 0,46, 13 classes). Resultado exploratório.

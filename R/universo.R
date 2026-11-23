@@ -28,9 +28,17 @@ construir_universo <- function(db, dir_saida = "dados/intermediarios", ctfb_db =
     WITH k AS (
       SELECT lower(\"canonicalName\") AS nome, any_value(kingdom) AS kingdom
       FROM (SELECT \"canonicalName\", kingdom FROM ctfb.taxon UNION ALL SELECT \"canonicalName\", kingdom FROM main.taxon)
-      WHERE kingdom IS NOT NULL GROUP BY 1)
+      WHERE kingdom IS NOT NULL GROUP BY 1),
+    kg AS (
+      SELECT lower(genus) AS genero, any_value(kingdom) AS kingdom
+      FROM (SELECT genus, kingdom FROM ctfb.taxon UNION ALL SELECT genus, kingdom FROM main.taxon)
+      WHERE kingdom IS NOT NULL AND genus IS NOT NULL GROUP BY 1 HAVING count(DISTINCT kingdom) = 1)
     SELECT coalesce(r.source, o.\"datasetID\", 'desconhecida') AS colecao, %s,
-      coalesce(nullif(trim(o.kingdom), ''), k.kingdom) AS kingdom_final,
+      coalesce(
+        CASE WHEN lower(trim(o.kingdom)) LIKE 'anim%%' THEN 'Animalia'
+             WHEN lower(trim(o.kingdom)) IN ('plantae', 'fungi', 'protozoa', 'chromista', 'bacteria', 'archaea', 'viruses')
+               THEN trim(o.kingdom) END,
+        k.kingdom, kg.kingdom) AS kingdom_final,
       regexp_replace(lower(coalesce(o.\"basisOfRecord\", '')), '[^a-z]', '', 'g') AS basis,
       (upper(trim(coalesce(o.\"countryCode\", ''))) IN ('BR', 'BRA')
         OR regexp_replace(lower(strip_accents(coalesce(o.country, ''))), '[^a-z]', '', 'g')
@@ -41,6 +49,7 @@ construir_universo <- function(db, dir_saida = "dados/intermediarios", ctfb_db =
     FROM occurrence o
     LEFT JOIN ingest_runs r ON r.id = o.\"ingestRunId\"
     LEFT JOIN k ON k.nome = lower(trim(coalesce(o.genus, '') || ' ' || coalesce(o.\"specificEpithet\", '')))
+    LEFT JOIN kg ON kg.genero = lower(trim(coalesce(o.genus, '')))
   ", cols))
 
   contagem <- DBI::dbGetQuery(con, "

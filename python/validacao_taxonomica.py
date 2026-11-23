@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "vendor" / "validator"))
 
+import re
 import duckdb  # noqa: E402
 from ctfb_validator.dwca import CollectionName, CtfbIndex, CtfbTaxon  # noqa: E402
 from ctfb_validator.match import (  # noqa: E402
@@ -48,6 +49,15 @@ def indexar_ctfb(con):
 # Epítetos que não são nomes de espécie (identificação em aberto).
 EPITETOS_ABERTOS = {"sp", "spp", "cf", "aff", "indet", "indeterminado", "nsp", "gen", "morfoespecie",
                     "undetermined", "unidentified", "sp1", "sp2", "sp3"}
+
+
+FAMILIA = re.compile(r"^[A-Z][a-z]+(idae|inae|ini|oidea|idea)\s+(?=[A-Z])")
+
+
+def sem_familia(txt):
+    """Remove prefixo de família/subfamília colado ao gênero ou ao nome (erro de origem, p.ex.
+    'Pipridae Chiroxiphia caudata' na mzusp_ornitologia_01)."""
+    return FAMILIA.sub("", txt.strip()) if txt else txt
 
 
 def nome_especifico(can):
@@ -89,21 +99,32 @@ def rodar(db, universo, saida):
     res = {}
     for sn, au, g, sp, inf, rk in nomes:
         chave = (sn, au, g, sp, inf, rk)
+        sn, g = sem_familia(sn), sem_familia(g)
         can = (canonicalize(scientific_name=sn, genus=g, specific_epithet=sp,
                             infraspecific_epithet=inf, rank=rk)
                if is_species_or_subspecies(rk) else None)
         if can is None or not nome_especifico(can):
-            res[chave] = ("so_genero_ou_acima", "", None, None)
+            res[chave] = ("so_genero_ou_acima", "", None, None, False)
             continue
         au = (au or "").strip()
         r = matcher.match(CollectionName(raw_name=sn or can.canonical, authorship=au,
                                          auth_key=normalize_authorship(au), canonical=can))
+        div_autor = r.status_label.startswith("Diverg")
+        if div_autor:
+            # O nome existe no CTFB; só a string de autoria difere (formato, codificação ou autor
+            # diferente). Reavalia sem autoria: se resta um único conceito, usa-o e marca a divergência.
+            r2 = matcher.match(CollectionName(raw_name=sn or can.canonical, authorship="",
+                                              auth_key="", canonical=can))
+            if not r2.status_label.startswith(("Homon", "Diverg", "Ausente")):
+                r, div_autor = r2, True
+            else:
+                div_autor = False  # homonímia real: vários conceitos com autores distintos
         cat = categoria(r.status_label, r.valid)
         if cat in ("valido", "sinonimo", "variante_ortografica", "mal_aplicado") and r.name_ctfb:
             nome, tid = taxon_aceito(idx, r.name_ctfb)
         else:
             nome, tid = None, None
-        res[chave] = (cat, r.status_label, nome or can.canonical, tid)
+        res[chave] = (cat, r.status_label, nome or can.canonical, tid, div_autor)
     print(f"{len(res)} nomes distintos validados")
 
     import pandas as pd
@@ -111,10 +132,10 @@ def rodar(db, universo, saida):
         [(*k, *v) for k, v in res.items()],
         columns=["scientificName", "scientificNameAuthorship", "genus", "specificEpithet",
                  "infraspecificEpithet", "taxonRank", "categoria_taxonomica", "rotulo_validator",
-                 "nome_validado", "taxonID_ctfb"])
+                 "nome_validado", "taxonID_ctfb", "autoria_divergente"])
     con.register("tab_nomes", tab)
     con.execute(f"""COPY (
-        SELECT u."occurrenceID", t.categoria_taxonomica, t.rotulo_validator, t.nome_validado, t."taxonID_ctfb"
+        SELECT u."occurrenceID", t.categoria_taxonomica, t.rotulo_validator, t.nome_validado, t."taxonID_ctfb", t.autoria_divergente
         FROM read_parquet('{universo}') u
         JOIN tab_nomes t ON u."scientificName" IS NOT DISTINCT FROM t."scientificName"
           AND u."scientificNameAuthorship" IS NOT DISTINCT FROM t."scientificNameAuthorship"
