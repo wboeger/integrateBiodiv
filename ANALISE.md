@@ -45,7 +45,8 @@ flowchart LR
 ## Geografia
 - "Dentro do Brasil" = terra (IBGE) + mar territorial de 12 mn (Marine Regions); a ZEE é
   sensibilidade. Círculo de incerteza que toca o Brasil não conta como fora.
-- Erros típicos: CoordinateCleaner e centroides de UF e município a 1 km.
+- Desfecho geográfico = país declarado Brasil × coordenadas fora de Brasil + mar territorial (ver seção de 23/11/2026).
+- Erros típicos (diagnóstico separado): CoordinateCleaner e centroides de UF e município a 1 km.
 - **Outlier**: unidade = localidade única da espécie a 0,01° (evita pseudorreplicação por lotes),
   mínimo de 7 localidades, `cc_outl` por quantil com múltiplo 5, só registros dentro do Brasil e sem
   erro típico, com nome validado.

@@ -54,7 +54,7 @@ ramos afetados por mudanças no código ou nos dados.
 
 - A análise avalia os dados publicados no IPT, não o acervo físico.
 - O CTFB é a única referência. "Ausente no CTFB" pode ser lacuna da lista.
-- Outlier e "fora da UF do CTFB" são sinais, não prova de erro.
+- O desfecho geográfico é só presença no Brasil (país declarado × coordenadas, com `verbatim*` na falta do par decimal). Outlier, erro típico e "fora da UF do CTFB" são diagnósticos separados; a lista de UFs do CTFB é incompleta, então UF não listada indica lacuna do CTFB.
 - Um único snapshot não mede a velocidade da retroalimentação.
 - A conformidade com o Darwin Core é medida nos pacotes publicados hoje (re-download de cada DwC-A) e a saúde dos IPTs
   por consultas públicas somente de leitura; ambas dependem da rede e do estado dos servidores no dia.

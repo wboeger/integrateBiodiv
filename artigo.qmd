@@ -72,7 +72,7 @@ au <- function(cat, col) aus[[col]][aus$categoria == cat]
 
 **Background.** Species checklists keep scientific names current through the continued work of taxonomists, but they hold few primary evidence records. Natural history collections hold the evidence (specimens, types and collecting coordinates) but their names and coordinates age and accumulate errors. In most biodiversity systems the two do not talk to each other.
 
-**Methods.** We used the *Catálogo Taxonômico da Fauna do Brasil* (CTFB, version `r cf$versao_ctfb`) as the only reference and evaluated `r n_(N)` preserved-specimen records of Brazilian animals, published through IPT by `r n_col` collection datasets (snapshot `r substr(si$data_snapshot, 1, 10)`). We classified each name against the CTFB, validated coordinates against Brazilian territory (land and 12 nautical miles), tested for typical coordinate errors and species-level outliers, and checked each record's state against the distribution listed in the CTFB. Following Zizka et al. (2020), we separate strict errors from records that are merely unfit for a given use.
+**Methods.** We used the *Catálogo Taxonômico da Fauna do Brasil* (CTFB, version `r cf$versao_ctfb`) as the only reference and evaluated `r n_(N)` preserved-specimen records of Brazilian animals, published through IPT by `r n_col` collection datasets (snapshot `r substr(si$data_snapshot, 1, 10)`). We classified each name against the CTFB, compared the declared country with the coordinates (Brazilian land and 12 nautical miles), and reported typical coordinate errors, species-level outliers and each record's state against the distribution listed in the CTFB as separate diagnostics. Following Zizka et al. (2020), we separate strict errors from records that are merely unfit for a given use.
 
 **Results.** Only `r p_(pc("valido"))` of all records carry a valid CTFB species name, and `r p_(pc("so_genero_ou_acima"))` are identified only to genus or above. Among species-level records, `r p_(100 * t$n_inadequado_antes / t$n)` do not carry the valid CTFB name; by distinct name the figure is `r p_(100 - pct_valid_nome_sl)`. Of the `r n_(g$n)` records with coordinates, `r p_(100 * g$n_erro_estrito / g$n)` contain a strict error and `r p_(100 * g$n_inadequado / g$n)` are flagged as potentially unfit. Collections differ strongly (random-effect SD of `r round(mods$prob_comb$sd_colecao, 2)` on the log-odds scale). In the opposite direction, the collections point to `r n_(au("candidato_omissao_forte", "n_nomes"))` well-formed names used by two or more collections that are absent from the CTFB, and to `r n_(n_nova_forte_pares)` species–state pairs (`r n_(n_nova_forte_sp)` species) with consistent validated evidence outside the distribution listed in the checklist. Only `r p_(100 * n_conf / n_listados)` of the species–state pairs listed in the CTFB have a validated specimen in the published collections. All `r cm$n_colecoes` archives are valid Darwin Core Archives that use only Darwin Core terms, but authorship is filled in only `r p_(vv("scientificNameAuthorship filled"))` of the records, and `r n_ipt("RES-STALE")` resources were last published more than a year before the check.
 
@@ -171,6 +171,23 @@ full_join(transmute(nd$registros, Category = cats[categoria], Records = n_(n), `
 ```
 
 Counting distinct names (`r n_(n_nomes)`), `r p_(pct_valid_nome)` are valid; among species-level names, `r p_(pct_valid_nome_sl)` are valid and `r p_(pct_resolvido_sl)` resolve to a valid or synonym name. Only `r n_(nm$n[nm$categoria == "sinonimo"])` names are synonyms (`r p_(nm$pct[nm$categoria == "sinonimo"])` of names). Spelling variants of CTFB names were detected within the absent names: `r n_(au("variante_grafia", "n_nomes"))` names (`r n_(au("variante_grafia", "n_registros"))` records).
+
+## Presence in Brazil and the state lists of the CTFB
+
+```{r}
+#| label: pais-coord
+ev <- filter(d, tem_coord, !(invalida %in% TRUE))
+n_fora <- sum(ev$fora_brasil); n_inv <- sum(ev$fora_brasil & !is.na(ev$inversao))
+top_fora <- ev |> filter(fora_brasil) |> count(colecao, sort = TRUE) |> slice_head(n = 1)
+uf_av <- d |> filter(uf_ctfb_status %in% c("dentro_uf_ctfb", "fora_uf_ctfb"))
+n_uf_fora <- sum(uf_av$uf_ctfb_status == "fora_uf_ctfb")
+n_sem_dist <- sum(d$uf_ctfb_status == "sem_distribuicao_ctfb")
+n_verb <- arrow::open_dataset("dados/intermediarios/universo.parquet") |> filter(coord_origem == "verbatim") |> count() |> collect() |> pull(n)
+```
+
+All records analysed declare Brazil as the country. Of the `r n_(nrow(ev))` with valid coordinates, `r n_(n_fora)` (`r p_(100 * n_fora / nrow(ev))`) fall outside Brazil and its territorial sea; `r p_(100 * mean(d$prob_geo_zee, na.rm = TRUE))` do so if the exclusive economic zone is counted as Brazil. A sign inversion or a latitude–longitude swap would place `r n_(n_inv)` of them (`r p_(100 * n_inv / n_fora)`) inside Brazil. The largest contribution comes from `r top_fora$colecao` (`r n_(top_fora$n)` records). Coordinates that came from the verbatim fields, because the decimal pair was empty, were `r n_(n_verb)` records.
+
+Comparing the state of a record with the CTFB is limited by the checklist itself. For `r n_(n_sem_dist)` records the CTFB lists no state distribution for the species, and the state could be compared for only `r n_(nrow(uf_av))` records; `r n_(n_uf_fora)` of these (`r p_(100 * n_uf_fora / nrow(uf_av))`) lie in a state that the CTFB does not list. Because the state lists are incomplete, we read this as a gap of the checklist to be examined (see *Distribution* below), not as an error of the collections, and it is not part of the geographic outcome.
 
 ## Strict error and unfit for use
 
