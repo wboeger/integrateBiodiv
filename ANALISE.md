@@ -94,3 +94,11 @@ retroalimentação. Outlier e "fora da UF" são sinais, não prova de erro. 153 
 - **Proveniência.** Lida no EML (criador, contato, data de publicação, métodos, citação, identificador de versão), no sentido de quem, quando e como do W3C PROV. Não gera PROV.
 - **IPT.** `ipt_health.py check`, só leitura, sem credenciais, em cada servidor que publica uma coleção do universo. A ação `publish` da skill nunca é usada.
 - **Associação com os problemas.** Spearman entre a pontuação de validade e os problemas por coleção (≥1.000 registros). Exploratório.
+
+## Desfecho geográfico só como presença no Brasil (23/11/2026)
+
+O desfecho geográfico compara apenas o país declarado (BR, BRA, Brasil, Brazil) com as coordenadas: o registro é problema geográfico se as coordenadas caem fora do Brasil e do mar territorial de 12 mn (e fora do raio de incerteza). Coordenadas fora do intervalo válido não entram. Erro típico, outlier por espécie e UF fora do CTFB continuam calculados, mas como diagnósticos separados: a distribuição por UF do CTFB é incompleta ou ausente, então registro em UF não listada indica lacuna do CTFB, não erro do registro.
+
+As coordenadas passaram a ler `verbatimLatitude/Longitude` quando o par decimal falta (número simples, vírgula decimal ou graus-minutos-segundos com S/W/O). No universo, 32.364 registros ganharam coordenadas assim. UTM e formatos sem símbolo de grau não são lidos.
+
+Resultado após a reexecução: 7,7% dos 1.718.289 registros com coordenadas avaliáveis têm problema geográfico (4,2% se a ZEE for incluída). Registros com UF avaliada: 645.870 dentro e 101.280 fora das UFs do CTFB.

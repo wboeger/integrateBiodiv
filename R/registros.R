@@ -95,10 +95,11 @@ carregar_registros <- function(registros) {
   d <- arrow::read_parquet(registros) |> dplyr::as_tibble()
   d |> dplyr::mutate(
     prob_tax = dplyr::if_else(categoria_taxonomica == "so_genero_ou_acima", NA, prob_tax_bruto),
-    prob_geo = dplyr::if_else(!tem_coord, NA,
-                              fora_brasil | erro_tipico | outlier_f | uf_ctfb_status == "fora_uf_ctfb"),
-    prob_geo_zee = dplyr::if_else(!tem_coord, NA,
-                                  fora_zee | erro_tipico | outlier_f | uf_ctfb_status == "fora_uf_ctfb"),
+    # Desfecho geográfico = só presença no Brasil: o registro declara o país como Brasil (universo) e as
+    # coordenadas caem fora do Brasil + mar territorial. Erro típico, outlier e UF fora do CTFB seguem
+    # como diagnósticos separados: a lista de UFs do CTFB é incompleta e não pode definir erro do registro.
+    prob_geo = dplyr::if_else(!tem_coord | invalida %in% TRUE, NA, fora_brasil),
+    prob_geo_zee = dplyr::if_else(!tem_coord | invalida %in% TRUE, NA, fora_zee),
     prob_comb = dplyr::case_when(
       prob_tax %in% TRUE | prob_geo %in% TRUE ~ TRUE,
       is.na(prob_tax) & is.na(prob_geo) ~ NA,

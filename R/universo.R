@@ -10,7 +10,7 @@ COLS_UNIVERSO <- c(
   "infraspecificEpithet", "taxonRank", "class", "order", "family",
   "decimalLatitude", "decimalLongitude", "coordinateUncertaintyInMeters",
   "geodeticDatum", "year", "stateProvince", "municipality", "country",
-  "countryCode", "hasSuspectCoordinates"
+  "countryCode", "hasSuspectCoordinates", "coord_origem"
 )
 
 # arquitetura.md: 2.1-2.4
@@ -20,6 +20,29 @@ construir_universo <- function(db, dir_saida = "dados/intermediarios", ctfb_db =
   # CTFB (fauna) fica em banco próprio: os taxonID dele colidem com os da Flora no banco principal
   DBI::dbExecute(con, sprintf("ATTACH '%s' AS ctfb (READ_ONLY)", ctfb_db))
   cols <- paste0('o."', setdiff(COLS_UNIVERSO, "colecao"), '"', collapse = ", ")
+
+  # Coordenadas: decimalLatitude/Longitude; na falta do par, verbatimLatitude/Longitude quando for um
+  # número simples (aceita vírgula decimal) ou graus-minutos-segundos com hemisfério (S/W/O). UTM e formatos sem símbolo de grau não são lidos.
+  num <- function(v) gsub("@V@", v, fixed = TRUE, r"(CASE
+      WHEN regexp_matches(trim(@V@), '^-?[0-9]+([.,][0-9]+)?$') THEN try_cast(replace(trim(@V@), ',', '.') AS DOUBLE)
+      WHEN regexp_matches(trim(@V@), '^-?\s*[0-9]+([.,][0-9]+)?\s*[°º]') THEN
+        (CASE WHEN regexp_matches(upper(trim(@V@)), '(^-)|([SWO]\s*$)') THEN -1 ELSE 1 END) *
+        (try_cast(regexp_extract_all(replace(trim(@V@), ',', '.'), '[0-9]+(\.[0-9]+)?', 0)[1] AS DOUBLE)
+         + coalesce(try_cast(regexp_extract_all(replace(trim(@V@), ',', '.'), '[0-9]+(\.[0-9]+)?', 0)[2] AS DOUBLE), 0) / 60
+         + coalesce(try_cast(regexp_extract_all(replace(trim(@V@), ',', '.'), '[0-9]+(\.[0-9]+)?', 0)[3] AS DOUBLE), 0) / 3600) END)")
+  DBI::dbExecute(con, sprintf("
+    CREATE TEMP VIEW occ AS
+    WITH p AS (SELECT *, %s AS v_lat0, %s AS v_lon0 FROM occurrence),
+    q AS (SELECT *, CASE WHEN abs(v_lat0) <= 90 AND abs(v_lon0) <= 180 THEN v_lat0 END AS v_lat,
+                    CASE WHEN abs(v_lat0) <= 90 AND abs(v_lon0) <= 180 THEN v_lon0 END AS v_lon FROM p)
+    SELECT * EXCLUDE (\"decimalLatitude\", \"decimalLongitude\", v_lat0, v_lon0, v_lat, v_lon),
+      CASE WHEN \"decimalLatitude\" IS NOT NULL AND \"decimalLongitude\" IS NOT NULL THEN \"decimalLatitude\"
+           WHEN v_lat IS NOT NULL AND v_lon IS NOT NULL THEN v_lat END AS \"decimalLatitude\",
+      CASE WHEN \"decimalLatitude\" IS NOT NULL AND \"decimalLongitude\" IS NOT NULL THEN \"decimalLongitude\"
+           WHEN v_lat IS NOT NULL AND v_lon IS NOT NULL THEN v_lon END AS \"decimalLongitude\",
+      CASE WHEN \"decimalLatitude\" IS NOT NULL AND \"decimalLongitude\" IS NOT NULL THEN 'decimal'
+           WHEN v_lat IS NOT NULL AND v_lon IS NOT NULL THEN 'verbatim' END AS coord_origem
+    FROM q", num('"verbatimLatitude"'), num('"verbatimLongitude"')))
 
   # 2.1 kingdom: campo do registro; na falta, kingdom do nome (taxon/CTFB)
   # 2.2 basisOfRecord normalizado; 2.3 country harmonizado (Brasil/Brazil/BR/BRA)
@@ -46,7 +69,7 @@ construir_universo <- function(db, dir_saida = "dados/intermediarios", ctfb_db =
         OR regexp_matches(lower(strip_accents(coalesce(o.country, ''))), 'brasil|brazil')) AS is_br,
       (coalesce(trim(o.country), '') = '' AND coalesce(trim(o.\"countryCode\"), '') = '') AS sem_pais,
       (o.\"decimalLatitude\" IS NOT NULL AND o.\"decimalLongitude\" IS NOT NULL) AS tem_coord
-    FROM occurrence o
+    FROM occ o
     LEFT JOIN ingest_runs r ON r.id = o.\"ingestRunId\"
     LEFT JOIN k ON k.nome = lower(trim(coalesce(o.genus, '') || ' ' || coalesce(o.\"specificEpithet\", '')))
     LEFT JOIN kg ON kg.genero = lower(trim(coalesce(o.genus, '')))

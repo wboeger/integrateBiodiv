@@ -139,12 +139,21 @@ homônimo/ambíguo, ausente no CTFB, identificado só até gênero ou acima. Ep�
 ### 4. Validação geográfica (implementada)
 4.1. Dentro do Brasil: terra (IBGE) + mar territorial 12 mn (Marine Regions); ZEE é
      análise de sensibilidade. Incerteza de coordenada considerada.
+     **O desfecho geográfico (`prob_geo`) compara só a presença no Brasil**: o registro declara
+     o país como Brasil (BR, BRA, Brasil, Brazil) e as coordenadas caem fora de Brasil + mar
+     territorial (e fora do raio de incerteza). Coordenadas fora do intervalo válido não são
+     avaliadas. Coordenadas: `decimalLatitude/Longitude`; na falta do par, `verbatimLatitude/
+     Longitude` (número simples, vírgula decimal ou graus-minutos-segundos com S/W/O;
+     UTM não é lido). A origem fica em `coord_origem`.
 4.2. Erros típicos: CoordinateCleaner (`cc_val`, `cc_zero`, `cc_equ`, `cc_cen`, `cc_cap`,
      `cc_inst`) e centroides de UF/município (IBGE, 1 km); sinal invertido e lat/lon
      trocadas.
 4.3. Outlier por espécie (nome validado; só registros dentro do Brasil e sem erro típico;
      localidades únicas a 0,01°; mínimo de 7; `cc_outl`, quantil, múltiplo 5).
-4.4. Coerência com a distribuição do CTFB por UF (mesma restrição do 4.3). A distribuição e a versão
+     Os itens 4.2 a 4.4 são diagnósticos separados e não entram no desfecho geográfico.
+4.4. Coerência com a distribuição do CTFB por UF (mesma restrição do 4.3). A lista de UFs do
+     CTFB é incompleta ou ausente para muitas espécies; um registro numa UF não listada é
+     lacuna do CTFB (candidata a inclusão, ver 6.4), não erro do registro. A distribuição e a versão
      do CTFB vêm do pacote `{faunabr}` (CRAN); a `taxon_distribution` do BiodiversidadeDB só confere.
 
 ### 5. Comparação entre coleções (implementada)
@@ -238,7 +247,9 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
 7. Unidade de comparação: coleção (recurso IPT), GLMM; instituição como análise secundária.
 8. Coleções identificadas pelo nome no artigo (decidir antes da submissão).
 9. Outlier e UF-CTFB: nome validado, só dentro do Brasil e sem erro típico.
-10. Três desfechos: taxonômico, geográfico, combinado.
+10. Três desfechos: taxonômico, geográfico, combinado. (23/11/2026) O geográfico é só
+    presença no Brasil (país declarado × coordenadas); erro típico, outlier e UF-CTFB são
+    diagnósticos separados, porque a distribuição do CTFB é incompleta.
 11. Ambiente instalado como etapa 0.
 12. (22/11/2026) O artigo trata a retroalimentação lista ↔ coleção; o CTFB é a única
     referência; só coleções com espécimes do Brasil e só registros de espécimes do
