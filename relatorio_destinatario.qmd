@@ -1,0 +1,92 @@
+---
+title: "Recomendações coleções ↔ CTFB"
+params:
+  dados: ""
+format:
+  html:
+    toc: true
+    embed-resources: true
+lang: pt
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+# recomendacoes.md: relatório curto por destinatário (lê o .rds gravado por saidas_destinatarios())
+library(dplyr)
+x <- readRDS(params$dados)
+r <- x$recs; p <- x$pessoa; si <- x$snapshot
+fmt <- function(n) format(n, big.mark = ".", decimal.mark = ",")
+eh_ctfb <- any(p$papel == "coordenador_ctfb")
+conta <- function(est) sum(r$estado %in% est)
+prioridade <- r |> filter(confianca %in% c("alta", "media"), !(codigo %in% c("COL-09", "COL-10")),
+                          estado %in% c("nova", "persistente", "reaberta"))
+```
+
+**`r x$titulo`**
+
+Prezado(a) `r p$nome[1]`,
+
+Este relatório compara os dados que `r if (eh_ctfb) "as coleções publicam nos IPTs" else "a sua coleção publica no IPT"` com o
+Catálogo Taxonômico da Fauna do Brasil (CTFB), versão `r si$ctfb_versao`. As recomendações são **sugestões, não exigências**:
+quem conhece o grupo pode ter outra opinião taxonômica, e essa opinião é legítima. Se quiser, responda na planilha anexa
+(coluna `resposta`); uma sugestão marcada como não adotada deixa de ser reenviada, a menos que a evidência mude.
+Não responder também está tudo bem.
+
+## O que mudou desde o último relatório
+
+```{r}
+tibble::tibble(
+  Situação = c("Novas", "Ainda em aberto", "Resolvidas desde o último relatório", "Reabertas (a evidência mudou)"),
+  Itens = fmt(c(conta("nova"), conta("persistente"), conta("resolvida"), conta("reaberta")))) |>
+  knitr::kable()
+```
+
+## Resumo por tipo de recomendação
+
+```{r}
+r |> filter(estado != "resolvida") |>
+  count(codigo, confianca) |>
+  tidyr::pivot_wider(names_from = confianca, values_from = n, values_fill = 0) |>
+  mutate(Recomendação = x$rotulo[codigo], .after = codigo) |>
+  rename(Código = codigo) |>
+  knitr::kable()
+```
+
+## Destaques (confiança alta e média)
+
+```{r}
+#| results: asis
+if (!nrow(prioridade)) {
+  cat("Nenhuma recomendação de confiança alta ou média nesta rodada.\n")
+} else {
+  for (cod in sort(unique(prioridade$codigo))) {
+    d <- prioridade[prioridade$codigo == cod, ]
+    cat(sprintf("\n### %s: %s (%s itens)\n\n%s.\n\n", cod, x$rotulo[cod], fmt(nrow(d)), d$detalhe[1]))
+    ex <- head(d, 10)
+    if (eh_ctfb) {
+      print(knitr::kable(ex |> transmute(Táxon = taxon, UF = uf, Coleções = n_colecoes, Localidades = n_localidades,
+                                         `Espécimes independentes no GBIF (conjuntos)` = if ("gbif_outros_conjuntos" %in% names(ex)) gbif_outros_conjuntos else NA)))
+    } else {
+      print(knitr::kable(ex |> transmute(Catálogo = coalesce(catalogNumber, occurrenceID), `Nome publicado` = nome_publicado,
+                                         `Nome no CTFB` = nome_ctfb, UF = uf)))
+    }
+    if (nrow(d) > 10) cat(sprintf("\n*… e mais %s na planilha.*\n", fmt(nrow(d) - 10)))
+  }
+}
+```
+
+## Como as recomendações foram feitas
+
+- **Referência:** CTFB (`r si$ctfb_versao`, `r si$ctfb_pubdate`). Nenhuma outra lista decide se um nome ou uma UF está certo.
+- **Dados:** registros de espécimes preservados de animais com país Brasil, publicados nos IPTs (snapshot de `r si$data_snapshot`).
+- **GBIF:** usado só para conferir se o registro ainda está publicado, se os indicadores de qualidade do GBIF apontam o mesmo
+  problema e se há espécimes de outros conjuntos de dados que corroboram a sugestão.
+- **Confiança:** alta = regra direta sobre o CTFB ou sinal confirmado pelo GBIF; média = sinal acima do limiar de evidência;
+  baixa = sinal isolado (só na planilha). Ampliação de distribuição exige registros validados de ≥ 2 coleções e ≥ 3 localidades.
+- Outliers e ocorrências fora da UF listada podem ser **novas ocorrências**, não erros.
+
+Para cadastrar outra coleção, corrigir o endereço do IPT ou mudar a frequência destes relatórios, use o formulário
+(link a definir).

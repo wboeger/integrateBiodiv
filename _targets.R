@@ -100,6 +100,19 @@ list(
   tar_target(conf, conformidade_dwc(conf_dwc_arq, conf_dwc_termos, ipt_saude, resumo)),
   tar_target(fig_conf, salvar_fig(fig_conformidade(conf), "conformidade_dwc", 7, 5), format = "file"),
 
+  # 9. Sistema de recomendações coleções <-> CTFB (recomendacoes.md) ---------------------------------
+  tar_target(sis_destinatarios, file.path(SIS, "destinatarios.csv"), format = "file"),
+  tar_target(sis_grupos, file.path(SIS, "grupos_ctfb.csv"), format = "file"),
+  tar_target(sis_respostas, file.path(SIS, "respostas.csv"), format = "file"),
+  tar_target(recs_col, {ipt_saude; recs_colecoes(registros, universo$universo, nomes_ausentes, distribuicao,
+                                                 snapshot_duckdb, conf, prob_ipt)}),
+  tar_target(recs_ctf, {cobertura; sis_grupos; recs_ctfb(registros, universo$universo, nomes_ausentes, distribuicao)}),
+  tar_target(recs_gbif_in, {sis_destinatarios; recs_para_gbif(recs_col, recs_ctf)}, format = "file"),
+  # rede (api.gbif.org); respostas em cache por 25 dias em dados/sistema/cache_gbif/
+  tar_target(recs_gbif, rodar_python("python/conferencia_gbif.py", recs_gbif_in, f("gbif_conferencia.parquet")), format = "file"),
+  tar_target(recs, {sis_respostas; sis_grupos; recomendacoes_rodada(recs_col, recs_ctf, ler_gbif(recs_gbif))}),
+  tar_target(saidas_dest, {sis_destinatarios; saidas_destinatarios(recs, snapshot_info)}, format = "file"),
+
   # Relatório -----------------------------------------------------------------
   tar_quarto(relatorio, "relatorio.qmd", quiet = FALSE),
   tar_quarto(artigo, "artigo.qmd", quiet = FALSE)
