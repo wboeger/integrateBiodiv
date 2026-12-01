@@ -128,7 +128,7 @@ IPT dela.
 ## Piloto (escolhido pelo Walter em 01/12/2026)
 
 Curadores conferidos nos metadados (EML) publicados no GBIF em 01/12/2026. Os e-mails
-ficam fora deste arquivo e vão para `destinatarios.csv`.
+ficam fora deste arquivo, em `dados/sistema/destinatarios.csv`.
 
 | Coleção | IPT | Espécimes | Curador(es) no EML | Situação |
 |---|---|---|---|---|
@@ -136,23 +136,21 @@ ficam fora deste arquivo e vão para `destinatarios.csv`.
 | MPEG – Ophidia (`museu_paraense_emilio_goeldi_ophidia_collection`) | SiBBr | 27.108 | Ana Prudente | Pronta |
 | MPEG – Lacertilia (`museu_paraense_emilio_goeldi-lacertilia_collection`) | SiBBr | 32.840 | Ana Prudente | Pronta |
 | DZUP – Coleoptera (`ufpr_dzup_coleoptera_01`) | SiBBr | 181.091 | John Lattke (curador geral da DZUP) e Lúcia Massutti de Almeida (professora, a coleopterista) | Pronta; falta definir o destinatário principal |
+| MCTP – Aranhas, Arachnida e Myriapoda (`mctp-aranhas`) | CRIA | 46.270 | Renato Augusto Teixeira | Pronta; acrescentada para testar um segundo servidor IPT |
 | Arachnida do Instituto Butantan (IBSP; Brescovit) | — | — | — | **Não publicada** no GBIF nem nos IPTs da lista (há ~4,8 mil registros com `institutionCode` IBSP, espalhados em conjuntos de outros publicadores) |
 
 Grupos do CTFB envolvidos: Peixes (Actinopterygii), Serpentes, "Lagartos" (Squamata),
 Coleoptera e Arachnida.
 
 Observações:
-- As quatro coleções publicadas estão no mesmo IPT (SiBBr). Para testar também outro
-  servidor, dá para manter uma das propostas anteriores: MCTP–Aranhas (IPT do CRIA, que
-  também cobre Arachnida enquanto o IBSP não publica) ou COLFLEB (IPT da Fiocruz).
+- MCTP–Aranhas (IPT do CRIA) entrou para testar um segundo servidor IPT e cobrir Arachnida
+  enquanto o IBSP não publica. Na DZUP, o relatório vai para os dois curadores.
 - O IBSP é um bom primeiro caso para o **cadastro pelo curador**: o Brescovit cadastraria
   a coleção pelo formulário assim que houver um IPT, e o sistema passa a incluí-la.
 
 ## Pendências para o Walter
 
-1. ~~Coleções do piloto~~: escolhidas. Falta decidir: (a) acrescentar MCTP–Aranhas ou
-   COLFLEB para variar o servidor IPT; (b) na DZUP, enviar para o Lattke, para a Lúcia
-   ou para os dois.
+1. ~~Coleções do piloto~~: decidido (tabela acima, em `dados/sistema/destinatarios.csv`).
 2. **Limiares**: manter ≥ 2 coleções independentes (CTFB-01, CTFB-02) e ≥ 3 localidades
    (CTFB-02), como em `arquitetura.md`?
 3. **COL-09 e COL-10** (Darwin Core e IPT) entram já no piloto, ou ficam para depois para
