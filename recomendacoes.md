@@ -101,9 +101,9 @@ IPT dela.
 - **Verificação do e-mail**: o contato informado é comparado com o contato do EML do
   recurso. Se forem diferentes, o item fica marcado para o Walter conferir, para evitar
   que alguém se cadastre como curador de uma coleção que não é sua.
-- **Onde fica o formulário** (a decidir): Google Forms gravando numa planilha do Drive
-  (simples, o curador não precisa de conta) ou uma página própria do projeto. Formulário de
-  issue do GitHub foi descartado, porque exige conta no GitHub.
+- **Onde fica o formulário** (decidido em 01/12/2026): Google Forms gravando numa planilha
+  na pasta "colecoes e ctfb" do Drive. O curador não precisa de conta. O GitHub Actions lê
+  a planilha a cada rodada.
 
 ## Piloto proposto (5 coleções)
 
@@ -131,7 +131,7 @@ Mammalia, Arachnida/Myriapoda e Diptera (Psychodidae).
    não sobrecarregar o primeiro contato?
 4. **Idioma**: relatórios em português para todos? (Coleções brasileiras, coordenadores do CTFB.)
 5. **Rascunhos de e-mail**: no seu Gmail (rascunhos) ou como arquivos no projeto?
-6. **Formulário de cadastro**: Google Forms + planilha no Drive (recomendado) ou página própria?
+6. ~~Formulário de cadastro~~: decidido, Google Forms + planilha no Drive.
 
 ## Nota técnica
 
