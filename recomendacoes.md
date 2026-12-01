@@ -125,26 +125,34 @@ IPT dela.
   na pasta "colecoes e ctfb" do Drive. O curador não precisa de conta. O GitHub Actions lê
   a planilha a cada rodada.
 
-## Piloto proposto (5 coleções)
+## Piloto (escolhido pelo Walter em 01/12/2026)
 
-Escolhidas para variar grupo, tamanho, região e servidor IPT, e para cobrir cinco grupos
-diferentes de coordenadores do CTFB. Contagens de espécimes vêm de `dados/ipts_candidatos.csv`.
+Curadores conferidos nos metadados (EML) publicados no GBIF em 01/12/2026. Os e-mails
+ficam fora deste arquivo e vão para `destinatarios.csv`.
 
-| Coleção | Instituição | IPT | Espécimes | Por que entra |
+| Coleção | IPT | Espécimes | Curador(es) no EML | Situação |
 |---|---|---|---|---|
-| DZUP – Coleoptera | UFPR | SiBBr | ~181 mil | Inseto megadiverso; maior coleção zoológica da lista; próxima do grupo |
-| Ictiologia do MZUSP | MZUSP | SiBBr | ~123 mil | Vertebrado, água doce e marinho; muitas mudanças taxonômicas recentes |
-| Mastozoologia do MPEG | MPEG | SiBBr | ~45 mil | Amazônia; grupo com CTFB bem revisado (bom controle) |
-| MCTP – Arachnida e Myriapoda | PUCRS | CRIA | ~46 mil | Outro servidor IPT; Sul; grupo com CTFB menos completo |
-| COLFLEB – Flebotomíneos | Fiocruz | Fiocruz | ~74 mil | Terceiro servidor IPT; relevância em saúde; táxon restrito (Psychodidae) |
+| Coleção de Peixes do Depto. de Zoologia da UFRGS (`colecao_ictio_ufrgs_01`) | SiBBr | 29.943 | Luiz Malabarba e André Netto-Ferreira (curadores); Juliano Ferrer (técnico) | Pronta |
+| MPEG – Ophidia (`museu_paraense_emilio_goeldi_ophidia_collection`) | SiBBr | 27.108 | Ana Prudente | Pronta |
+| MPEG – Lacertilia (`museu_paraense_emilio_goeldi-lacertilia_collection`) | SiBBr | 32.840 | Ana Prudente | Pronta |
+| DZUP – Coleoptera (`ufpr_dzup_coleoptera_01`) | SiBBr | 181.091 | John Lattke (curador geral da DZUP) e Lúcia Massutti de Almeida (professora, a coleopterista) | Pronta; falta definir o destinatário principal |
+| Arachnida do Instituto Butantan (IBSP; Brescovit) | — | — | — | **Não publicada** no GBIF nem nos IPTs da lista (há ~4,8 mil registros com `institutionCode` IBSP, espalhados em conjuntos de outros publicadores) |
 
-Os coordenadores do CTFB envolvidos seriam os de Coleoptera, Peixes (Actinopterygii),
-Mammalia, Arachnida/Myriapoda e Diptera (Psychodidae).
+Grupos do CTFB envolvidos: Peixes (Actinopterygii), Serpentes, "Lagartos" (Squamata),
+Coleoptera e Arachnida.
+
+Observações:
+- As quatro coleções publicadas estão no mesmo IPT (SiBBr). Para testar também outro
+  servidor, dá para manter uma das propostas anteriores: MCTP–Aranhas (IPT do CRIA, que
+  também cobre Arachnida enquanto o IBSP não publica) ou COLFLEB (IPT da Fiocruz).
+- O IBSP é um bom primeiro caso para o **cadastro pelo curador**: o Brescovit cadastraria
+  a coleção pelo formulário assim que houver um IPT, e o sistema passa a incluí-la.
 
 ## Pendências para o Walter
 
-1. **Aprovar ou trocar as coleções do piloto.** Se houver curadores que você saiba que vão
-   receber bem o experimento, eles valem mais que a diversidade.
+1. ~~Coleções do piloto~~: escolhidas. Falta decidir: (a) acrescentar MCTP–Aranhas ou
+   COLFLEB para variar o servidor IPT; (b) na DZUP, enviar para o Lattke, para a Lúcia
+   ou para os dois.
 2. **Limiares**: manter ≥ 2 coleções independentes (CTFB-01, CTFB-02) e ≥ 3 localidades
    (CTFB-02), como em `arquitetura.md`?
 3. **COL-09 e COL-10** (Darwin Core e IPT) entram já no piloto, ou ficam para depois para
