@@ -208,21 +208,21 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
      do padrão, coordenadas com vírgula decimal (recuperáveis), pontuações por coleção e
      relação com os problemas de A1 (Spearman). Figura `conformidade_dwc`.
 
-### 9. Sistema de recomendações coleções ↔ CTFB (em implementação; detalhes em `recomendacoes.md`)
+### 10. Sistema de recomendações coleções ↔ CTFB (em implementação; detalhes em `recomendacoes.md`)
 Usa os resultados das etapas 3, 4, 6 e 8 para gerar, a cada rodada mensal, recomendações
 específicas para cada coleção (COL-01 a COL-10) e para cada grupo do CTFB (CTFB-01 a
 CTFB-07). As recomendações são **sugestões, nunca exigências**: o curador ou o coordenador
 pode ter outra opinião taxonômica.
-9.1. Recomendações para as coleções (sinônimo, nome ambíguo, grafia, nome ausente, país ×
+10.1. Recomendações para as coleções (sinônimo, nome ambíguo, grafia, nome ausente, país ×
      coordenada, erro típico, fora da distribuição, coordenada verbatim, Darwin Core, IPT).
-9.2. Recomendações para o CTFB (inclusão de espécie, ampliação de UF, distribuição ausente,
+10.2. Recomendações para o CTFB (inclusão de espécie, ampliação de UF, distribuição ausente,
      sinonímia pouco adotada, lacunas de acervo, discordâncias de curadores).
-9.3. Conferência no GBIF (`python/conferencia_gbif.py`): atualidade do registro, issues do
+10.3. Conferência no GBIF (`python/conferencia_gbif.py`): atualidade do registro, issues do
      GBIF e espécimes de conjuntos independentes. O GBIF corrobora; o CTFB é a referência.
-9.4. Estado (nova, persistente, resolvida, reaberta) por chave estável; respostas opcionais
+10.4. Estado (nova, persistente, resolvida, reaberta) por chave estável; respostas opcionais
      em `dados/sistema/respostas.csv`; "não adotada" encerra o item até a evidência mudar.
-9.5. Periodicidade escolhida por cada destinatário (`dados/sistema/destinatarios.csv`).
-9.6. Saídas por destinatário: planilha `.xlsx` e relatório HTML em `output/destinatarios/`.
+10.5. Periodicidade escolhida por cada destinatário (`dados/sistema/destinatarios.csv`).
+10.6. Saídas por destinatário: planilha `.xlsx` e relatório HTML em `output/destinatarios/`.
 Piloto: UFRGS Peixes, MPEG Ophidia e Lacertilia, DZUP Coleoptera, MCTP Aranhas (IBSP
 Arachnida aguarda publicação). Rascunhos de e-mail no Gmail do Walter; nada é enviado
 automaticamente. Rodada mensal no GitHub Actions (etapa futura).
@@ -286,7 +286,7 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
     `accepted` e `synonym`, então variante ortográfica, duvidoso e mal-aplicado não ocorrem
     como categorias.
 
-16. (01/12/2026) Etapa 9 acrescentada com autorização do Walter: sistema de recomendações
+16. (01/12/2026) Etapa 10 (numerada 9 no primeiro rascunho) acrescentada com autorização do Walter: sistema de recomendações
     para coleções e CTFB (`recomendacoes.md`), com as decisões dele registradas lá.
 
 ## Decisões em aberto

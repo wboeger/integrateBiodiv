@@ -1,4 +1,4 @@
-# arquitetura.md: 9. Sistema de recomendações coleções <-> CTFB (detalhes em recomendacoes.md).
+# arquitetura.md: 10. Sistema de recomendações coleções <-> CTFB (detalhes em recomendacoes.md).
 # Transforma os resultados da análise (etapas 3, 4, 6 e 8 de arquitetura.md) em
 # recomendações com chave estável, conferidas no GBIF, com estado (nova/persistente/
 # resolvida) e resposta opcional do destinatário. As recomendações são sugestões:
@@ -16,7 +16,7 @@ ler_csv_sis <- function(nome, ...) {
 chave_rec <- function(codigo, ...) paste(codigo, ..., sep = "|")
 
 # recomendacoes.md: A. Recomendações para as coleções (COL-01 a COL-10)
-# arquitetura.md: 9.1 Recomendações para as coleções
+# arquitetura.md: 10.1 Recomendações para as coleções
 recs_colecoes <- function(registros, universo, nomes_ausentes, distribuicao, snapshot_db, conf = NULL, prob_ipt = NULL) {
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   DBI::dbExecute(con, sprintf("ATTACH '%s' AS snap (READ_ONLY)", snapshot_db))
@@ -127,7 +127,7 @@ atribuir_grupo <- function(d) {
 }
 
 # recomendacoes.md: B. Recomendações para o CTFB (CTFB-01 a CTFB-05, CTFB-07)
-# arquitetura.md: 9.2 Recomendações para o CTFB
+# arquitetura.md: 10.2 Recomendações para o CTFB
 recs_ctfb <- function(registros, universo, nomes_ausentes, distribuicao, cobertura_arq = file.path(OUT, "tabelas", "cobertura_especies_ctfb.csv")) {
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   gen <- DBI::dbGetQuery(con, sprintf("SELECT trim(genus) AS genero, any_value(class) AS classe, any_value(\"order\") AS ordem
@@ -206,7 +206,7 @@ recs_discordancias <- function(col, resp) {
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
 # Confiança final: base + conferência no GBIF (recomendacoes.md, "Níveis de confiança")
-# arquitetura.md: 9.3 Conferência no GBIF
+# arquitetura.md: 10.3 Conferência no GBIF
 aplicar_gbif <- function(recs, gbif) {
   if (is.null(gbif) || !nrow(gbif)) {
     recs$gbif_conferido <- FALSE
@@ -226,7 +226,7 @@ aplicar_gbif <- function(recs, gbif) {
 }
 
 # Estado (nova / persistente / resolvida) e respostas dos destinatários
-# arquitetura.md: 9.4 Estado e respostas
+# arquitetura.md: 10.4 Estado e respostas
 aplicar_historico <- function(recs, data_rodada = Sys.Date()) {
   dir_h <- file.path(SIS, "historico"); dir.create(dir_h, showWarnings = FALSE, recursive = TRUE)
   ant_arq <- sort(list.files(dir_h, pattern = "^recs_.*\\.parquet$", full.names = TRUE))
@@ -264,7 +264,7 @@ aplicar_historico <- function(recs, data_rodada = Sys.Date()) {
 
 # Quem recebe relatório nesta rodada (periodicidade escolhida por cada destinatário)
 MESES_PERIODO <- c(mensal = 1, trimestral = 3, semestral = 6, anual = 12)
-# arquitetura.md: 9.5 Periodicidade por destinatário
+# arquitetura.md: 10.5 Periodicidade por destinatário
 destinatarios_devidos <- function(dest, recs, data_rodada = Sys.Date()) {
   dest <- dplyr::filter(dest, !is.na(email), email != "")
   ult <- suppressWarnings(as.Date(dest$ultimo_relatorio))
@@ -362,7 +362,7 @@ planilha_destinatario <- function(r, arq, titulo) {
 }
 
 # Uma pasta por destinatário devido: planilha .xlsx + relatório HTML (+ dados .rds)
-# arquitetura.md: 9.6 Saídas por destinatário
+# arquitetura.md: 10.6 Saídas por destinatário
 saidas_destinatarios <- function(recs, snapshot_info, data_rodada = Sys.Date(), dir = file.path(OUT, "destinatarios"),
                                  qmd = "relatorio_destinatario.qmd") {
   dest <- ler_csv_sis("destinatarios.csv")

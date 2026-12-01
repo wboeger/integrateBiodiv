@@ -100,7 +100,7 @@ list(
   tar_target(conf, conformidade_dwc(conf_dwc_arq, conf_dwc_termos, ipt_saude, resumo)),
   tar_target(fig_conf, salvar_fig(fig_conformidade(conf), "conformidade_dwc", 7, 5), format = "file"),
 
-  # 9. Sistema de recomendações coleções <-> CTFB (recomendacoes.md) ---------------------------------
+  # 10. Sistema de recomendações coleções <-> CTFB (recomendacoes.md) ---------------------------------
   tar_target(sis_destinatarios, file.path(SIS, "destinatarios.csv"), format = "file"),
   tar_target(sis_grupos, file.path(SIS, "grupos_ctfb.csv"), format = "file"),
   tar_target(sis_respostas, file.path(SIS, "respostas.csv"), format = "file"),
