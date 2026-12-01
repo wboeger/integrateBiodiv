@@ -148,19 +148,15 @@ Observações:
 - O IBSP é um bom primeiro caso para o **cadastro pelo curador**: o Brescovit cadastraria
   a coleção pelo formulário assim que houver um IPT, e o sistema passa a incluí-la.
 
-## Pendências para o Walter
+## Decisões do Walter (01/12/2026)
 
-1. ~~Coleções do piloto~~: decidido (tabela acima, em `dados/sistema/destinatarios.csv`).
-2. **Limiares**: manter ≥ 2 coleções independentes (CTFB-01, CTFB-02) e ≥ 3 localidades
-   (CTFB-02), como em `arquitetura.md`?
-3. **COL-09 e COL-10** (Darwin Core e IPT) entram já no piloto, ou ficam para depois para
-   não sobrecarregar o primeiro contato?
-4. **Idioma**: relatórios em português para todos? (Coleções brasileiras, coordenadores do CTFB.)
-5. **Rascunhos de e-mail**: no seu Gmail (rascunhos) ou como arquivos no projeto?
-6. ~~Formulário de cadastro~~: decidido, Google Forms + planilha no Drive.
-7. **Identificação nas discordâncias (CTFB-07)**: o coordenador vê o nome da coleção que
-   discordou, ou só a contagem e as justificativas, de forma anônima? Sugiro mostrar a
-   coleção, porque a discussão taxonômica é mais útil com o contexto, mas a escolha é sua.
+1. Piloto: tabela acima; na DZUP, os dois curadores; MCTP–Aranhas incluída.
+2. Limiares: ≥ 2 coleções independentes (CTFB-01, CTFB-02) e ≥ 3 localidades (CTFB-02).
+3. COL-09 e COL-10 (Darwin Core e IPT) só na planilha, fora do texto do e-mail.
+4. Idioma: português.
+5. Rascunhos de e-mail no Gmail do Walter.
+6. Formulário de cadastro e de periodicidade: Google Forms + planilha no Drive.
+7. CTFB-07 mostra a coleção que discordou.
 
 ## Nota técnica
 
