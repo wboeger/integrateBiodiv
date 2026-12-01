@@ -81,6 +81,30 @@ O CTFB **nunca** recebe recomendação de retirar uma UF ou um nome: falta de re
   e uma nota de método com as versões do CTFB e do snapshot.
 - **Rascunho de e-mail** com os dois anexos (ver plano, etapa 3).
 
+## Cadastro pelos curadores (nova coleção e endereço de IPT)
+
+Pedido do Walter (01/12/2026): o curador pode cadastrar uma coleção nova e o endereço do
+IPT dela.
+
+- **Formulário único**, com link no rodapé de todo e-mail e relatório. Campos: nome da
+  coleção, instituição, URL do IPT (ou do recurso), nome e e-mail do curador,
+  periodicidade desejada dos relatórios e observações. O mesmo formulário serve para
+  **atualizar** um endereço de IPT que mudou ou trocar o curador responsável.
+- **Validação automática** na rodada seguinte (scripts que já existem em
+  `descobrir_ipts.py` e `saude_ipt.py`): o IPT responde, o recurso tem DwC-A, o núcleo é
+  `Occurrence`, há espécimes preservados de animais com país Brasil, e o conjunto está (ou
+  não) no GBIF. O resultado vai para `ipts_candidatos.csv` com a origem `curador`.
+- **Aprovação humana**, como já previsto na decisão 4 de `arquitetura.md`: o Walter aprova
+  antes de a coleção entrar em `ipt_sources.csv` e em `destinatarios.csv`. O curador recebe
+  uma resposta (rascunho) dizendo se a coleção entrou ou o que falta, por exemplo "o
+  recurso não tem registros do Brasil".
+- **Verificação do e-mail**: o contato informado é comparado com o contato do EML do
+  recurso. Se forem diferentes, o item fica marcado para o Walter conferir, para evitar
+  que alguém se cadastre como curador de uma coleção que não é sua.
+- **Onde fica o formulário** (a decidir): Google Forms gravando numa planilha do Drive
+  (simples, o curador não precisa de conta) ou uma página própria do projeto. Formulário de
+  issue do GitHub foi descartado, porque exige conta no GitHub.
+
 ## Piloto proposto (5 coleções)
 
 Escolhidas para variar grupo, tamanho, região e servidor IPT, e para cobrir cinco grupos
@@ -107,6 +131,7 @@ Mammalia, Arachnida/Myriapoda e Diptera (Psychodidae).
    não sobrecarregar o primeiro contato?
 4. **Idioma**: relatórios em português para todos? (Coleções brasileiras, coordenadores do CTFB.)
 5. **Rascunhos de e-mail**: no seu Gmail (rascunhos) ou como arquivos no projeto?
+6. **Formulário de cadastro**: Google Forms + planilha no Drive (recomendado) ou página própria?
 
 ## Nota técnica
 
