@@ -21,7 +21,26 @@
    táxon–UF). Com ela, o sistema compara uma rodada com a outra e marca cada item como
    `nova`, `persistente` ou `resolvida`. Isso permite que cada destinatário escolha a
    própria periodicidade e receba tudo o que mudou desde o último relatório.
-4. **Nada é enviado automaticamente.** O sistema gera rascunhos de e-mail com o relatório
+4. **Recomendações são sugestões, nunca exigências.** (Pedido do Walter, 01/12/2026.) O
+   curador ou o coordenador pode ter outra opinião sobre a taxonomia da espécie ou do grupo,
+   e essa opinião é legítima. O CTFB é a referência *de comparação*, não uma autoridade que
+   obriga. Por isso:
+   - o texto usa "considerar", "avaliar", "verificar", nunca "corrigir" ou "atualizar"
+     como ordem;
+   - cada item da planilha tem uma coluna de **resposta** com as opções `adotada`,
+     `não adotada (opinião taxonômica diferente)`, `já corrigida na base interna`,
+     `a verificar` e um campo livre de justificativa, todos opcionais;
+   - um item marcado `não adotada` **deixa de ser reenviado** e sai das contagens de
+     pendências. Volta só se a evidência mudar (por exemplo, nova versão do CTFB ou nova
+     coleção com o mesmo sinal);
+   - não responder também é uma resposta aceitável: o item aparece como `sem resposta`,
+     nunca como "atrasado" ou "descumprido";
+   - as discordâncias de curadores sobre nomes são, elas mesmas, informação útil para o
+     CTFB e voltam ao coordenador do grupo como item informativo (CTFB-07), sem juízo de
+     quem está certo;
+   - no artigo e nos relatórios, uma recomendação não adotada não é contada como erro da
+     coleção nem do CTFB.
+5. **Nada é enviado automaticamente.** O sistema gera rascunhos de e-mail com o relatório
    e a planilha anexos, e o Walter revisa antes do envio.
 
 ## Níveis de confiança
@@ -38,11 +57,11 @@ Uma linha da planilha por **registro** (`occurrenceID`/`catalogNumber`), agrupad
 
 | Código | Recomendação | Gatilho (análise) | Conferência no GBIF | Confiança |
 |---|---|---|---|---|
-| **COL-01** | Atualizar nome: sinônimo → nome válido do CTFB | Etapa 3: `sinônimo` com um único nome aceito | Registro ainda publicado com o mesmo `scientificName` | Alta |
+| **COL-01** | Considerar o nome válido do CTFB (o nome publicado é sinônimo no CTFB) | Etapa 3: `sinônimo` com um único nome aceito | Registro ainda publicado com o mesmo `scientificName` | Alta |
 | **COL-02** | Revisar identificação: nome ambíguo ou homônimo | Etapa 3: `homônimo/ambíguo` ou sinônimo *pro parte* (vários aceitos) | Registro ainda publicado | Média |
-| **COL-03** | Corrigir grafia do nome | Etapa 6.3: nome ausente a distância pequena de um nome do CTFB | Issue `TAXON_MATCH_FUZZY` corrobora | Alta |
+| **COL-03** | Verificar a grafia do nome | Etapa 6.3: nome ausente a distância pequena de um nome do CTFB | Issue `TAXON_MATCH_FUZZY` corrobora | Alta |
 | **COL-04** | Verificar nome ausente do CTFB (só nesta coleção) | Etapa 6.3: nome bem formado, ausente, em uma só coleção | Ocorrências do nome em outros conjuntos do GBIF (contagem, informativa) | Baixa a média |
-| **COL-05** | Corrigir país ou coordenada | Etapa 4.1: país declarado Brasil, coordenada fora de Brasil + mar territorial | Issue `COUNTRY_COORDINATE_MISMATCH` | Alta |
+| **COL-05** | Verificar país ou coordenada | Etapa 4.1: país declarado Brasil, coordenada fora de Brasil + mar territorial | Issue `COUNTRY_COORDINATE_MISMATCH` | Alta |
 | **COL-06** | Revisar georreferência (erro típico) | Etapa 4.2: zero, equador, centroide de UF/município/país, capital, instituição, sinal invertido, lat/lon trocadas | Issues `ZERO_COORDINATE`, `PRESUMED_NEGATED_*`, `PRESUMED_SWAPPED_COORDINATE`, `COORDINATE_INVALID` | Alta se corroborado; senão média |
 | **COL-07** | Verificar ocorrência fora da UF do CTFB ou outlier | Etapas 4.3 e 6.4: `nova_fraca` ou outlier da espécie | Outros espécimes preservados da espécie na mesma UF no GBIF (se houver, o item vira candidato para o CTFB e é dito à coleção) | Baixa a média |
 | **COL-08** | Publicar coordenadas recuperáveis em `decimalLatitude/Longitude` | Etapa 8.3 / 4.1: coordenadas só em `verbatim*` ou com vírgula decimal | Registro sem coordenadas interpretadas no GBIF (`hasCoordinate=false`) | Alta |
@@ -65,6 +84,7 @@ do CTFB, para que cada coordenador receba só o seu grupo.
 | **CTFB-04** | Revisar a divulgação de sinonímia pouco adotada | Etapas 6.1 e 6.2: espécie visível só por sinônimo, ou com sinônimo usado em ≥ 2 coleções | Não se aplica | Média (informativa) |
 | **CTFB-05** | Lacunas de acervo (informativo) | Etapa 6.1 / 7.3: espécies válidas sem nenhum espécime publicado, por grupo | Não se aplica | Informativa |
 | **CTFB-06** | Tipos citados não localizados | Etapa 6.5 (B3) | Busca por `catalogNumber` + `collectionCode` no GBIF | **Suspenso**: a tabela de tipos do CTFB veio vazia |
+| **CTFB-07** | Discordâncias de curadores (informativo) | Respostas `não adotada` dos curadores a COL-01 a COL-04, com a justificativa | Não se aplica | Informativa |
 
 O CTFB **nunca** recebe recomendação de retirar uma UF ou um nome: falta de registro não
 é prova de ausência (`ctfb_sem_registro` só aparece como contexto).
@@ -72,7 +92,7 @@ O CTFB **nunca** recebe recomendação de retirar uma UF ou um nome: falta de re
 ## Formato das saídas
 
 - **Planilha** (`.xlsx`), uma por destinatário: aba `Resumo`; uma aba por código de
-  recomendação; colunas comuns `chave`, `codigo`, `confianca`, `estado`
+  recomendação; colunas comuns `chave`, `codigo`, `confianca`, `estado`, `resposta`, `justificativa`
   (nova/persistente/resolvida), `primeira_vez` (data da rodada), mais as colunas
   específicas (nome publicado, nome válido do CTFB, UF, coordenadas, link para o
   registro no GBIF e no IPT).
@@ -132,6 +152,9 @@ Mammalia, Arachnida/Myriapoda e Diptera (Psychodidae).
 4. **Idioma**: relatórios em português para todos? (Coleções brasileiras, coordenadores do CTFB.)
 5. **Rascunhos de e-mail**: no seu Gmail (rascunhos) ou como arquivos no projeto?
 6. ~~Formulário de cadastro~~: decidido, Google Forms + planilha no Drive.
+7. **Identificação nas discordâncias (CTFB-07)**: o coordenador vê o nome da coleção que
+   discordou, ou só a contagem e as justificativas, de forma anônima? Sugiro mostrar a
+   coleção, porque a discussão taxonômica é mais útil com o contexto, mas a escolha é sua.
 
 ## Nota técnica
 
