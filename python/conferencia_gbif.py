@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pandas as pd
 import requests
+from concurrent.futures import ThreadPoolExecutor
+import threading
 
 GBIF = "https://api.gbif.org/v1"
 CACHE = Path(os.environ.get("SISTEMA_DIR", "dados/sistema")) / "cache_gbif"
@@ -52,7 +54,9 @@ def get(caminho, **params):
                 continue
             r.raise_for_status()
             d = r.json()
-            arq.write_text(json.dumps(d))
+            tmp = arq.with_suffix(f".{threading.get_ident()}.tmp")  # escrita atômica (várias threads)
+            tmp.write_text(json.dumps(d))
+            tmp.replace(arq)
             time.sleep(0.15)
             return d
         except (requests.RequestException, ValueError):
@@ -117,8 +121,7 @@ def main(entrada, saida):
     recs = pd.read_parquet(entrada)
     recs = recs.astype(object).where(recs.notna(), None)
     gids = gid_por_uf() if recs["uf"].notna().any() else {}
-    linhas = []
-    for i, r in enumerate(recs.itertuples(index=False)):
+    def conferir(r):
         excluir = set(filter(None, (r.gbif_keys_evidencia or "").split(";")))
         out = {"chave": r.chave}
         if r.codigo.startswith("COL-"):
@@ -132,9 +135,15 @@ def main(entrada, saida):
                 out["gbif_backbone"] = f'{m.get("matchType")}: {m.get("scientificName", "")}'
         elif r.codigo in ("CTFB-02", "CTFB-03"):
             out.update(outros_conjuntos(r.taxon, excluir, gids.get(r.uf)))
-        linhas.append(out)
-        if (i + 1) % 500 == 0:
-            print(f"{i + 1}/{len(recs)}", file=sys.stderr)
+        return out
+
+    # ponytail: 6 conexões simultâneas (~6x mais rápido que em série); reduzir se o GBIF devolver 429 com frequência
+    linhas = []
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for i, out in enumerate(ex.map(conferir, recs.itertuples(index=False))):
+            linhas.append(out)
+            if (i + 1) % 500 == 0:
+                print(f"{i + 1}/{len(recs)}", file=sys.stderr, flush=True)
     df = pd.DataFrame(linhas)
     for c in ["gbif_consultado", "gbif_publicado", "gbif_id", "gbif_issues", "gbif_nome_publicado",
               "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone"]:

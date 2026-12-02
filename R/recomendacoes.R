@@ -99,7 +99,9 @@ recs_dwc_ipt <- function(conf, prob_ipt) {
                                   confianca_base = "alta", evidencia = "")
     }
   }
-  if (!is.null(prob_ipt) && nrow(prob_ipt)) {
+  # prob_ipt (etapa 1) é uma lista; as falhas por coleção estão em $falhas
+  if (is.list(prob_ipt) && !is.data.frame(prob_ipt)) prob_ipt <- prob_ipt$falhas
+  if (is.data.frame(prob_ipt) && nrow(prob_ipt)) {
     out$ipt <- dplyr::transmute(prob_ipt, chave = chave_rec("COL-10", colecao, problema), codigo = "COL-10", destino = colecao,
                                 detalhe = paste("Publicação no IPT:", problema), confianca_base = "alta", evidencia = "")
   }
@@ -349,6 +351,7 @@ planilha_destinatario <- function(r, arq, titulo) {
     d <- r[r$codigo == cod, intersect(COLS_PLANILHA, names(r))]
     d <- d[, colSums(!is.na(d)) > 0 | names(d) %in% c("resposta", "justificativa"), drop = FALSE]
     openxlsx::addWorksheet(wb, aba)
+    aba <- length(names(wb))  # índice da aba: o nome com acento falha fora de locale UTF-8
     openxlsx::writeDataTable(wb, aba, d, tableStyle = "TableStyleLight9")
     ic <- match("resposta", names(d))
     if (!is.na(ic) && nrow(d))
@@ -375,7 +378,7 @@ saidas_destinatarios <- function(recs, snapshot_info, data_rodada = Sys.Date(), 
   arqs <- character()
   for (p in pessoas) {
     r <- dplyr::filter(recs, destino %in% p$destino_chave, !(estado %in% "nao_adotada"))
-    id <- gsub("[^a-z0-9]+", "_", tolower(iconv(p$nome[1], to = "ASCII//TRANSLIT")))
+    id <- gsub("[^a-z0-9]+", "_", gsub("['`^~\"]", "", tolower(iconv(p$nome[1], "UTF-8", "ASCII//TRANSLIT"))))  # macOS: é -> 'e
     pasta <- file.path(dir, format(data_rodada, "%Y-%m"), id); dir.create(pasta, showWarnings = FALSE, recursive = TRUE)
     titulo <- sprintf("Recomendações coleções ↔ CTFB, %s, para %s (%s)", format(data_rodada, "%m/%Y"),
                       p$nome[1], paste(unique(p$destino), collapse = "; "))
