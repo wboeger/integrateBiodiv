@@ -30,7 +30,7 @@ O texto `arquitetura.md` descreve o que a análise faz; o código decide como.
 3. Pacotes R adicionais: `faunabr` (CRAN) e `R.utils`.
    Clone das skills de referência: `git clone --depth 1 https://github.com/edalcin/biodiversityDataSkills vendor/biodiversityDataSkills`.
 4. Ambiente Python: `python3 -m venv .venv && .venv/bin/pip install duckdb pandas pyarrow rapidfuzz dwca-reader requests`
-   (ainda não há `requirements.txt`; confira os pacotes importados em `python/`).
+   (ou `.venv/bin/pip install -r requirements.txt`).
 5. Go, para compilar o BiodiversidadeDB. `scripts/atualizar_dados.sh` compila o programa
    em `vendor/BiodiversidadeDB/bin/` quando ele não existe.
 
@@ -65,3 +65,19 @@ ramos afetados por mudanças no código ou nos dados.
 
 Seed 2026. O relatório traz `sessionInfo()` e a data do snapshot. As versões do CTFB e das
 fontes ficam em `ingest_runs` no DuckDB.
+
+## Sistema de recomendações (etapa 10)
+
+Rodada mensal, no computador do Walter (precisa de rede para o GBIF):
+
+```bash
+scripts/rodar_recomendacoes.sh            # testes + tar_make(saidas_dest)
+scripts/rodar_recomendacoes.sh --testes   # só os testes (sem rede, sem dados reais)
+Rscript tests/rodar_exemplo.R             # saídas de exemplo com dados fictícios em output_teste/
+Rscript scripts/importar_respostas.R      # lê planilhas devolvidas em dados/sistema/respostas_recebidas/
+Rscript scripts/marcar_enviados.R AAAA-MM # depois de enviar os e-mails
+```
+
+Saídas em `output/destinatarios/AAAA-MM/<pessoa>_<curador|ctfb>/`: planilha `.xlsx`, relatório HTML e `resumo.json`
+(números para o texto do e-mail), mais o manifesto `destinatarios_da_rodada.csv`. Nada é enviado automaticamente.
+Destinatários em `dados/sistema/destinatarios.csv`; ligação de famílias a superfamílias em `dados/sistema/hierarquia_extra.csv`.

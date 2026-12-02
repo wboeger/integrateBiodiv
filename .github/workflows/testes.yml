@@ -1,0 +1,31 @@
+# Testes automáticos do sistema de recomendações (arquitetura.md, etapa 10): dados fictícios, sem rede.
+name: testes
+on:
+  push:
+    paths: ["R/**", "python/**", "tests/**", "relatorio_destinatario.qmd", "dados/sistema/**", ".github/workflows/testes.yml"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  testes:
+    runs-on: ubuntu-24.04
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+      - name: R e pacotes (Ubuntu)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q r-base-core r-cran-dplyr r-cran-tidyr r-cran-readr r-cran-openxlsx \
+            r-cran-testthat r-cran-tibble r-cran-knitr r-cran-rmarkdown r-cran-jsonlite
+      - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: 1.6.42
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas pyarrow requests pytest
+      - name: Testes R (regras, estado, roteamento, saídas)
+        run: Rscript -e 'testthat::test_dir("tests/testthat", reporter = "summary", stop_on_failure = TRUE)'
+      - name: Testes Python (conferência no GBIF simulada)
+        run: python -m pytest -q tests/python

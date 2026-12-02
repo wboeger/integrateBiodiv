@@ -1,14 +1,30 @@
-nome,email,papel,destino,tag_ipt,gbif_key,periodicidade,ultimo_relatorio,fonte_contato,observacao
-Luiz Malabarba,malabarb@ufrgs.br,curador,Coleção de Peixes do Depto. de Zoologia da UFRGS,colecao_ictio_ufrgs_01,2e5f3b87-3ec1-47f4-996f-a502bf859965,a_definir,,EML via GBIF 2026-12-01,
-André Netto-Ferreira,alnferreira@gmail.com,curador,Coleção de Peixes do Depto. de Zoologia da UFRGS,colecao_ictio_ufrgs_01,2e5f3b87-3ec1-47f4-996f-a502bf859965,a_definir,,EML via GBIF 2026-12-01,
-Juliano Ferrer,juliano.ferrer@ufrgs.br,tecnico_copia,Coleção de Peixes do Depto. de Zoologia da UFRGS,colecao_ictio_ufrgs_01,2e5f3b87-3ec1-47f4-996f-a502bf859965,a_definir,,EML via GBIF 2026-12-01,cópia; confirmar com o Walter
-Ana Prudente,prudente@museu-goeldi.br,curador,MPEG – Ophidia,museu_paraense_emilio_goeldi_ophidia_collection,85bce05a-fce5-4918-a8f0-ab4b82718c25,a_definir,,EML via GBIF 2026-12-01,
-Ana Prudente,prudente@museu-goeldi.br,curador,MPEG – Lacertilia,museu_paraense_emilio_goeldi-lacertilia_collection,96355268-9d5d-47ff-9148-a7c6083beb12,a_definir,,EML via GBIF 2026-12-01,mesmo relatório que Ophidia? agrupar por pessoa
-John Lattke,lattke@ufpr.br,curador,DZUP – Coleoptera,ufpr_dzup_coleoptera_01,7e592ff2-ea33-473e-9ff1-959968ac649f,a_definir,,EML via GBIF 2026-12-01,curador geral da DZUP
-Lúcia Massutti de Almeida,lalmeida@ufpr.br,curador,DZUP – Coleoptera,ufpr_dzup_coleoptera_01,7e592ff2-ea33-473e-9ff1-959968ac649f,a_definir,,EML via GBIF 2026-12-01,
-Renato Augusto Teixeira,renato.teixeira@pucrs.br,curador,MCTP – Aranhas (Arachnida e Myriapoda),mctp-aranhas,e7c83476-5e6b-4222-9063-2fccd97c99f1,a_definir,,EML via GBIF 2026-12-01,
-Antonio Brescovit,,curador,Arachnida do Instituto Butantan (IBSP),,,a_definir,,indicado pelo Walter,coleção não publicada; aguarda cadastro
-a definir,,coordenador_ctfb,Peixes (Actinopterygii),,,a_definir,,,coordenador do grupo no CTFB: a definir
-a definir,,coordenador_ctfb,Squamata (serpentes e lagartos),,,a_definir,,,coordenador do grupo no CTFB: a definir
-a definir,,coordenador_ctfb,Coleoptera,,,a_definir,,,coordenador do grupo no CTFB: a definir
-a definir,,coordenador_ctfb,Arachnida,,,a_definir,,,coordenador do grupo no CTFB: a definir
+nome,email,papel,colecao,tag_ipt,gbif_key,taxa,periodicidade,ultimo_relatorio,fonte_contato,observacao
+Luiz Roberto Malabarba,malabarb@ufrgs.br,curador,Coleção de Peixes do Depto. de Zoologia da UFRGS,colecao_ictio_ufrgs_01,2e5f3b87-3ec1-47f4-996f-a502bf859965,,a_definir,,EML do recurso (GBIF 2026-12-01),"lista CTFB 2024 diz ""pode remover malabarb@ufrgs.br""; usar luiz.malabarba@gmail.com?"
+André Netto-Ferreira,alnferreira@gmail.com,curador,Coleção de Peixes do Depto. de Zoologia da UFRGS,colecao_ictio_ufrgs_01,2e5f3b87-3ec1-47f4-996f-a502bf859965,,a_definir,,EML do recurso,
+Juliano Ferrer,juliano.ferrer@ufrgs.br,tecnico_copia,Coleção de Peixes do Depto. de Zoologia da UFRGS,colecao_ictio_ufrgs_01,2e5f3b87-3ec1-47f4-996f-a502bf859965,,a_definir,,EML do recurso,não está na lista de e-mails do CTFB; usar o do EML
+Juliano Ferrer,juliano.ferrer@ufrgs.br,coordenador_ctfb,Coleção de Peixes UFRGS; CTFB Actinopterygii,,,"Actinopterygii, Siluriformes",a_definir,,EML do recurso,não está na lista de e-mails do CTFB; usar o do EML
+Ana Lúcia da Costa Prudente,prudente@museu-goeldi.br,curador,MPEG – Ophidia,museu_paraense_emilio_goeldi_ophidia_collection,85bce05a-fce5-4918-a8f0-ab4b82718c25,,a_definir,,EML dos recursos,não está na lista de e-mails do CTFB; usar o do EML
+Ana Lúcia da Costa Prudente,prudente@museu-goeldi.br,curador,MPEG – Lacertilia,museu_paraense_emilio_goeldi-lacertilia_collection,96355268-9d5d-47ff-9148-a7c6083beb12,,a_definir,,EML dos recursos,não está na lista de e-mails do CTFB; usar o do EML
+Ana Lúcia da Costa Prudente,prudente@museu-goeldi.br,coordenador_ctfb,MPEG Ophidia e Lacertilia; CTFB Reptilia,,,Reptilia,a_definir,,EML dos recursos,não está na lista de e-mails do CTFB; usar o do EML
+John Lattke,lattke@ufpr.br,curador,DZUP – Coleoptera,ufpr_dzup_coleoptera_01,7e592ff2-ea33-473e-9ff1-959968ac649f,,a_definir,,EML do recurso,curador geral da DZUP
+Lúcia Massutti de Almeida,lalmeida@ufpr.br,curador,DZUP – Coleoptera,ufpr_dzup_coleoptera_01,7e592ff2-ea33-473e-9ff1-959968ac649f,,a_definir,,EML do recurso,lista CTFB 2024 tem lalmeida51@gmail.com
+Lúcia Massutti de Almeida,lalmeida@ufpr.br,coordenador_ctfb,DZUP Coleoptera; CTFB Coccinelloidea,,,Coccinelloidea,a_definir,,EML do recurso,lista CTFB 2024 tem lalmeida51@gmail.com
+Renato Augusto Teixeira,renato.teixeira@pucrs.br,curador,MCTP – Aranhas (Arachnida e Myriapoda),mctp-aranhas,e7c83476-5e6b-4222-9063-2fccd97c99f1,,a_definir,,EML do recurso,
+Luiz Roberto Malabarba,luiz.malabarba@gmail.com,coordenador_ctfb,CTFB Actinopterygii,,,Actinopterygii,a_definir,,lista CTFB-coordenadores 2024,mesma pessoa do curador UFRGS
+Marcelo Roberto Souto de Melo,melomar@usp.br,coordenador_ctfb,CTFB Peixes,,,"Actinopterygii, Chondrichthyes, Dipnoi, Leptocardii, Myxini",a_definir,,lista CTFB-coordenadores 2024 (e-mail corrigido pelo próprio),
+Naercio Aquino Menezes,naercio@usp.br,coordenador_ctfb,CTFB Actinopterygii,,,Actinopterygii,a_definir,,lista CTFB-coordenadores 2024 (observação: e-mail correto),
+Paulo Henrique Franco Lucinda,lucinda@mail.uft.edu.br,coordenador_ctfb,CTFB Actinopterygii,,,Actinopterygii,a_definir,,lista CTFB-coordenadores 2024,
+Rodrigo Antunes Caires,,coordenador_ctfb,CTFB Actinopterygii,,,Actinopterygii,a_definir,,site do CTFB (aba Coordenadores),E-MAIL FALTANDO
+Edilson Caron,edilsoncaron@gmail.com,coordenador_ctfb,CTFB Coleoptera,,,"Coleoptera, Staphylinoidea",a_definir,,lista CTFB-coordenadores 2024,
+Marcela Laura Monné,mlmonne2@gmail.com,coordenador_ctfb,CTFB Coleoptera,,,Coleoptera,a_definir,,lista CTFB-coordenadores 2024,
+Antonio Brescovit,antonio.brescovit@butantan.gov.br,coordenador_ctfb,CTFB Araneae,,,Araneae,a_definir,,lista CTFB-coordenadores 2024,
+Adriano Brilhante Kury,adrianok@gmail.com,coordenador_ctfb,CTFB Opiliones,,,Opiliones,a_definir,,lista CTFB-coordenadores 2024,
+Amanda Cruz Mendes,,coordenador_ctfb,CTFB Opiliones e Pseudoscorpiones,,,"Opiliones, Pseudoscorpiones",a_definir,,site do CTFB,E-MAIL FALTANDO
+Leonardo Sousa Carvalho,,coordenador_ctfb,CTFB Scorpiones,,,Scorpiones,a_definir,,site do CTFB,E-MAIL FALTANDO
+Alessandro Ponce de Leão Giupponi,,coordenador_ctfb,CTFB Amblypygi etc.,,,"Amblypygi, Palpigradi, Schizomida, Solifugae, Thelyphonida",a_definir,,site do CTFB,E-MAIL FALTANDO
+Gustavo S. de Miranda,,coordenador_ctfb,CTFB Amblypygi etc.,,,"Amblypygi, Palpigradi, Schizomida, Solifugae, Thelyphonida",a_definir,,site do CTFB,E-MAIL FALTANDO
+Ana Lúcia Tourinho,,coordenador_ctfb,CTFB Ricinulei,,,Ricinulei,a_definir,,site do CTFB,E-MAIL FALTANDO
+Fernando de Castro Jacinavicius,fcjacinavicius@gmail.com,coordenador_ctfb,CTFB Acari,,,"Ixodida, Mesostigmata, Sarcoptiformes, Trombidiformes",a_definir,,lista CTFB-coordenadores 2024,
+Michel P. Valim,mpvalim@gmail.com,coordenador_ctfb,CTFB Acari,,,"Acari, Phthiraptera, Siphonaptera",a_definir,,lista CTFB-coordenadores 2024,
+Leopoldo F. O. Bernardi,leopoldobernardi@yahoo.com.br,coordenador_ctfb,CTFB Acari,,,Acari,a_definir,,lista CTFB-coordenadores 2024,"status ""banned"" no grupo; confirmar"
+Ricardo Bassini-Silva,,coordenador_ctfb,CTFB Acari,,,Acari,a_definir,,site do CTFB,E-MAIL FALTANDO

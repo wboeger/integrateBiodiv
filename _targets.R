@@ -101,17 +101,20 @@ list(
   tar_target(fig_conf, salvar_fig(fig_conformidade(conf), "conformidade_dwc", 7, 5), format = "file"),
 
   # 10. Sistema de recomendações coleções <-> CTFB (recomendacoes.md) ---------------------------------
+  # data da rodada: reavaliada sempre, para que histórico e periodicidade avancem mês a mês
+  tar_target(data_rodada, Sys.Date(), cue = tar_cue(mode = "always")),
   tar_target(sis_destinatarios, file.path(SIS, "destinatarios.csv"), format = "file"),
-  tar_target(sis_grupos, file.path(SIS, "grupos_ctfb.csv"), format = "file"),
+  tar_target(sis_hierarquia, file.path(SIS, "hierarquia_extra.csv"), format = "file"),
   tar_target(sis_respostas, file.path(SIS, "respostas.csv"), format = "file"),
-  tar_target(recs_col, {ipt_saude; recs_colecoes(registros, universo$universo, nomes_ausentes, distribuicao,
-                                                 snapshot_duckdb, conf, prob_ipt)}),
-  tar_target(recs_ctf, {cobertura; sis_grupos; recs_ctfb(registros, universo$universo, nomes_ausentes, distribuicao)}),
-  tar_target(recs_gbif_in, {sis_destinatarios; recs_para_gbif(recs_col, recs_ctf)}, format = "file"),
-  # rede (api.gbif.org); respostas em cache por 25 dias em dados/sistema/cache_gbif/
+  tar_target(recs_col, {ipt_saude; conf_dwc_arq; recs_colecoes(registros, universo$universo, nomes_ausentes, distribuicao,
+                                                               snapshot_duckdb, conf, prob_ipt)}),
+  tar_target(recs_ctf, {cobertura; recs_ctfb(registros, universo$universo, nomes_ausentes, distribuicao, ctfb_duckdb)}),
+  tar_target(recs_gbif_in, {sis_destinatarios; sis_hierarquia; recs_para_gbif(recs_col, recs_ctf)}, format = "file"),
+  # rede (api.gbif.org): roda no computador do Walter; respostas em cache por 25 dias em dados/sistema/cache_gbif/
   tar_target(recs_gbif, rodar_python("python/conferencia_gbif.py", recs_gbif_in, f("gbif_conferencia.parquet")), format = "file"),
-  tar_target(recs, {sis_respostas; sis_grupos; recomendacoes_rodada(recs_col, recs_ctf, ler_gbif(recs_gbif))}),
-  tar_target(saidas_dest, {sis_destinatarios; saidas_destinatarios(recs, snapshot_info)}, format = "file"),
+  tar_target(recs, {sis_respostas; sis_destinatarios; recomendacoes_rodada(recs_col, recs_ctf, ler_gbif(recs_gbif), data_rodada)}),
+  tar_target(saidas_dest, {sis_destinatarios; sis_hierarquia; saidas_destinatarios(recs, snapshot_info, data_rodada)},
+             format = "file"),
 
   # Relatório -----------------------------------------------------------------
   tar_quarto(relatorio, "relatorio.qmd", quiet = FALSE),

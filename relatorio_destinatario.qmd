@@ -14,15 +14,20 @@ execute:
 ---
 
 ```{r}
-# recomendacoes.md: relatório curto por destinatário (lê o .rds gravado por saidas_destinatarios())
+# arquitetura.md: 10.6 Saídas por destinatário (relatório curto; lê o .rds gravado por saidas_destinatarios())
 library(dplyr)
+`%||%` <- function(a, b) if (is.null(a) || (length(a) == 1 && is.na(a))) b else a
 x <- readRDS(params$dados)
-r <- x$recs; p <- x$pessoa; si <- x$snapshot
+r <- x$recs; p <- x$pessoa; si <- x$snapshot; res <- x$resumo
 fmt <- function(n) format(n, big.mark = ".", decimal.mark = ",")
-eh_ctfb <- any(p$papel == "coordenador_ctfb")
-conta <- function(est) sum(r$estado %in% est)
-prioridade <- r |> filter(confianca %in% c("alta", "media"), !(codigo %in% c("COL-09", "COL-10")),
-                          estado %in% c("nova", "persistente", "reaberta"))
+options(knitr.kable.NA = "—")
+itens <- function(n) paste(fmt(n), ifelse(n == 1, "item", "itens"))
+NIVEL <- c(alta = "Alta", media = "Média", baixa = "Baixa", informativa = "Informativa")
+eh_ctfb <- p$papel[1] == "coordenador_ctfb"
+conta <- function(est) sum(r$estado_dest %in% est)
+texto <- r |> filter(!(codigo %in% x$so_planilha))                  # COL-09 e COL-10 só na planilha
+prioridade <- texto |> filter(confianca %in% c("alta", "media"), estado_dest %in% c("nova", "persistente", "reaberta"))
+n_planilha <- sum(r$codigo %in% x$so_planilha & r$estado_dest != "resolvida")
 ```
 
 **`r x$titulo`**
@@ -30,10 +35,11 @@ prioridade <- r |> filter(confianca %in% c("alta", "media"), !(codigo %in% c("CO
 Prezado(a) `r p$nome[1]`,
 
 Este relatório compara os dados que `r if (eh_ctfb) "as coleções publicam nos IPTs" else "a sua coleção publica no IPT"` com o
-Catálogo Taxonômico da Fauna do Brasil (CTFB), versão `r si$ctfb_versao`. As recomendações são **sugestões, não exigências**:
-quem conhece o grupo pode ter outra opinião taxonômica, e essa opinião é legítima. Se quiser, responda na planilha anexa
-(coluna `resposta`); uma sugestão marcada como não adotada deixa de ser reenviada, a menos que a evidência mude.
-Não responder também está tudo bem.
+Catálogo Taxonômico da Fauna do Brasil (CTFB), versão `r si$ctfb_versao %||% "(sem versão)"`.
+`r if (eh_ctfb) paste0("Ele está restrito aos táxons que você coordena no CTFB: ", paste(res$taxa, collapse = ", "), ".") else ""`
+As recomendações são **sugestões, não exigências**: quem conhece o grupo pode ter outra opinião taxonômica, e essa opinião é
+legítima. Se quiser, responda na planilha anexa (coluna `resposta`); uma sugestão marcada como não adotada deixa de ser
+reenviada, a menos que a evidência mude. Não responder também está tudo bem.
 
 ## O que mudou desde o último relatório
 
@@ -47,12 +53,20 @@ tibble::tibble(
 ## Resumo por tipo de recomendação
 
 ```{r}
-r |> filter(estado != "resolvida") |>
-  count(codigo, confianca) |>
-  tidyr::pivot_wider(names_from = confianca, values_from = n, values_fill = 0) |>
-  mutate(Recomendação = x$rotulo[codigo], .after = codigo) |>
-  rename(Código = codigo) |>
-  knitr::kable()
+#| results: asis
+ab <- texto |> filter(estado_dest != "resolvida")
+if (!nrow(ab)) {
+  cat("Nenhuma recomendação em aberto nesta rodada.\n")
+} else {
+  ab |> count(codigo, confianca) |>
+    mutate(confianca = factor(NIVEL[confianca], levels = NIVEL)) |> arrange(confianca) |>
+    tidyr::pivot_wider(names_from = confianca, values_from = n, values_fill = 0) |> arrange(codigo) |>
+    mutate(Recomendação = x$rotulo[codigo], .after = codigo) |>
+    rename(Código = codigo) |>
+    knitr::kable() |> print()
+}
+if (!eh_ctfb && n_planilha > 0)
+  cat(sprintf("\nAlém disso, a planilha traz %s itens sobre o padrão Darwin Core e a publicação no IPT, que não entram neste texto.\n", fmt(n_planilha)))
 ```
 
 ## Destaques (confiança alta e média)
@@ -64,14 +78,15 @@ if (!nrow(prioridade)) {
 } else {
   for (cod in sort(unique(prioridade$codigo))) {
     d <- prioridade[prioridade$codigo == cod, ]
-    cat(sprintf("\n### %s: %s (%s itens)\n\n%s.\n\n", cod, x$rotulo[cod], fmt(nrow(d)), d$detalhe[1]))
+    cat(sprintf("\n### %s: %s (%s)\n\n%s.\n\n", cod, x$rotulo[cod], itens(nrow(d)), d$detalhe[1]))
     ex <- head(d, 10)
     if (eh_ctfb) {
-      print(knitr::kable(ex |> transmute(Táxon = taxon, UF = uf, Coleções = n_colecoes, Localidades = n_localidades,
-                                         `Espécimes independentes no GBIF (conjuntos)` = if ("gbif_outros_conjuntos" %in% names(ex)) gbif_outros_conjuntos else NA)))
+      print(knitr::kable(ex |> transmute(Táxon = taxon, UF = uf, Coleções = coalesce(colecoes, as.character(n_colecoes)),
+                                         Localidades = n_localidades,
+                                         `Outros conjuntos no GBIF` = gbif_outros_conjuntos)))
     } else {
       print(knitr::kable(ex |> transmute(Catálogo = coalesce(catalogNumber, occurrenceID), `Nome publicado` = nome_publicado,
-                                         `Nome no CTFB` = nome_ctfb, UF = uf)))
+                                         `Nome no CTFB` = nome_ctfb, UF = uf, GBIF = atualidade)))
     }
     if (nrow(d) > 10) cat(sprintf("\n*… e mais %s na planilha.*\n", fmt(nrow(d) - 10)))
   }
@@ -80,13 +95,15 @@ if (!nrow(prioridade)) {
 
 ## Como as recomendações foram feitas
 
-- **Referência:** CTFB (`r si$ctfb_versao`, `r si$ctfb_pubdate`). Nenhuma outra lista decide se um nome ou uma UF está certo.
-- **Dados:** registros de espécimes preservados de animais com país Brasil, publicados nos IPTs (snapshot de `r si$data_snapshot`).
+- **Referência:** CTFB (`r si$ctfb_versao %||% "?"`, `r si$ctfb_pubdate %||% "?"`). Nenhuma outra lista decide se um nome ou uma UF está certo.
+- **Dados:** registros de espécimes preservados de animais com país Brasil, publicados nos IPTs (snapshot de `r si$data_snapshot %||% "?"`).
 - **GBIF:** usado só para conferir se o registro ainda está publicado, se os indicadores de qualidade do GBIF apontam o mesmo
   problema e se há espécimes de outros conjuntos de dados que corroboram a sugestão.
 - **Confiança:** alta = regra direta sobre o CTFB ou sinal confirmado pelo GBIF; média = sinal acima do limiar de evidência;
-  baixa = sinal isolado (só na planilha). Ampliação de distribuição exige registros validados de ≥ 2 coleções e ≥ 3 localidades.
-- Outliers e ocorrências fora da UF listada podem ser **novas ocorrências**, não erros.
+  baixa = sinal isolado (só na planilha). Inclusão de espécie exige ≥ 2 coleções independentes; ampliação de distribuição
+  exige registros validados de ≥ 2 coleções e ≥ 3 localidades.
+- Outliers e ocorrências fora da UF listada podem ser **novas ocorrências**, não erros. O sistema nunca sugere retirar um
+  nome ou uma UF do CTFB: falta de registro não é prova de ausência.
 
 Para cadastrar outra coleção, corrigir o endereço do IPT ou mudar a frequência destes relatórios, use o formulário
 (link a definir).
