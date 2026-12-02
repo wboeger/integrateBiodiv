@@ -49,3 +49,13 @@ test_that("saídas por pessoa-papel: pastas, planilhas, resumo.json e manifesto"
     expect_false(grepl("Calosoma", hc, fixed = TRUE))                 # Carabidae não é da Ana
   }
 })
+
+test_that("a versão do CTFB nos relatórios vem do faunabr, não do dwcaVersion antigo", {
+  skip_if_not_installed("arrow")
+  d <- file.path(tempdir(), "fb"); dir.create(file.path(d, "1.58"), recursive = TRUE, showWarnings = FALSE)
+  pq <- file.path(tempdir(), "ctfb_uf.parquet")
+  arrow::write_parquet(data.frame(taxonid = "1", versao_ctfb = c("1.57", "1.58")), pq)
+  si <- info_ctfb_relatorio(list(ctfb_versao = "2015-08-10T11:33:16.996-03:00"), pq, d)
+  expect_equal(si$ctfb_versao, "1.58"); expect_match(si$ctfb_pubdate, "^obtida em")
+  expect_equal(info_ctfb_relatorio(list(ctfb_versao = "x"), NULL)$ctfb_versao, "x")
+})

@@ -657,6 +657,21 @@ planilha_destinatario <- function(r, arq, titulo) {
   arq
 }
 
+# Versão do CTFB citada nos relatórios: a do {faunabr} (ex.: 1.58), que é a fonte da distribuição e a versão
+# publicada do catálogo. O dwcaVersion do ctfb.duckdb guarda uma data antiga do EML (2015) e não serve como versão.
+info_ctfb_relatorio <- function(snapshot_info, ctfb_uf = NULL, dir_faunabr = "dados/ctfb/faunabr") {
+  si <- snapshot_info
+  v <- NA_character_
+  if (!is.null(ctfb_uf) && file.exists(ctfb_uf))
+    v <- utils::tail(sort(unique(arrow::read_parquet(ctfb_uf, col_select = "versao_ctfb")$versao_ctfb)), 1)
+  if (!is.na(v)) {
+    si$ctfb_versao <- v
+    pasta <- file.path(dir_faunabr, v)
+    si$ctfb_pubdate <- if (dir.exists(pasta)) paste("obtida em", format(file.mtime(pasta), "%d/%m/%Y")) else NA_character_
+  }
+  si
+}
+
 # Uma pasta por pessoa-papel devida: planilha .xlsx + relatório HTML + resumo.json (+ dados .rds)
 # Nada é enviado: os rascunhos de e-mail são montados a partir destas pastas e revisados pelo Walter.
 # arquitetura.md: 10.6 Saídas por destinatário
