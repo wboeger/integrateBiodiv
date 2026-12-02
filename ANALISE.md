@@ -173,3 +173,13 @@ Regras e textos em `recomendacoes.md` (projeto). Escolhas do código:
   (conferência no GBIF com a API simulada) rodam sem rede e sem dados reais; o GitHub Actions roda os dois a cada push.
 - **Ainda não rodado com os dados reais**: o contêiner em nuvem não alcança IPTs nem o GBIF; a rodada real é
   `scripts/rodar_recomendacoes.sh` no computador do Walter.
+
+### Problemas de publicação que impedem a carga (02/12/2026)
+
+Na rodada real, DZUP Coleoptera (coordenadas com vírgula decimal) e MPEG Ophidia (sem occurrenceID/id; aspas soltas na
+linha 18.349) não carregaram. Walter decidiu **não** tornar o carregador do BiodiversidadeDB tolerante: o curador corrige
+na fonte. Os diagnósticos ficam em `dados/sistema/problemas_publicacao.csv` (tag_ipt, problema, como_corrigir,
+detectado_em) e viram itens COL-10 (alta, `impede_carga = TRUE`). Exceção à regra "DwC/IPT só na planilha": quando há
+um problema que impede a carga, o relatório do curador abre com uma seção curta explicando o que corrigir, porque sem isso
+as demais sugestões ficam incompletas. Os itens somem sozinhos quando a fonte volta a carregar sem falha (a tag deixa de
+aparecer em `prob_ipt$falhas`). `resumo.json` ganha `problemas_carga` para a thread dos rascunhos.

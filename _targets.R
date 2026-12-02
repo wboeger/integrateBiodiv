@@ -108,12 +108,13 @@ list(
   tar_target(data_rodada, Sys.Date(), cue = tar_cue(mode = "always")),
   tar_target(sis_destinatarios, file.path(SIS, "destinatarios.csv"), format = "file"),
   tar_target(sis_hierarquia, file.path(SIS, "hierarquia_extra.csv"), format = "file"),
+  tar_target(sis_problemas_pub, file.path(SIS, "problemas_publicacao.csv"), format = "file"),
   tar_target(sis_respostas, file.path(SIS, "respostas.csv"), format = "file"),
   # COL-05 usa o recorte territorial quando ele existir (dados/intermediarios/recorte_registros.parquet; etapa 9);
   # sem ele, terra + ZEE. O md5 faz recs_col rodar de novo quando o arquivo aparece ou muda.
   tar_target(recorte_md5, {p <- f("recorte_registros.parquet"); if (file.exists(p)) unname(tools::md5sum(p)) else NA_character_},
              cue = tar_cue(mode = "always")),
-  tar_target(recs_col, {ipt_saude; conf_dwc_arq; recorte_md5; recs_colecoes(registros, universo$universo, nomes_ausentes, distribuicao,
+  tar_target(recs_col, {ipt_saude; conf_dwc_arq; recorte_md5; sis_problemas_pub; recs_colecoes(registros, universo$universo, nomes_ausentes, distribuicao,
                                                                snapshot_duckdb, conf, prob_ipt,
                                                                recorte_registros = f("recorte_registros.parquet"))}),
   tar_target(recs_ctf, {cobertura; recs_ctfb(registros, universo$universo, nomes_ausentes, distribuicao, ctfb_duckdb, instituicoes)}),

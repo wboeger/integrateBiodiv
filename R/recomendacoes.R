@@ -110,7 +110,8 @@ limite_col05 <- function(r) {
 
 # COL-09 / COL-10: uma linha por coleção e critério não atendido (só planilha)
 recs_dwc_ipt <- function(conf_arq = file.path(OUT, "tabelas", "conformidade_dwc_colecoes.csv"), prob_ipt = NULL,
-                         saude_arq = file.path(OUT, "tabelas", "ipt_saude_achados.csv")) {
+                         saude_arq = file.path(OUT, "tabelas", "ipt_saude_achados.csv"),
+                         diag = ler_csv_sis("problemas_publicacao.csv")) {
   out <- list()
   if (!is.null(conf_arq) && file.exists(conf_arq)) {
     d <- readr::read_csv(conf_arq, show_col_types = FALSE)
@@ -125,6 +126,16 @@ recs_dwc_ipt <- function(conf_arq = file.path(OUT, "tabelas", "conformidade_dwc_
   }
   # prob_ipt (etapa 1) é uma lista; as falhas por coleção estão em $falhas (achado na rodada de teste de 02/12/2026)
   if (is.list(prob_ipt) && !is.data.frame(prob_ipt)) prob_ipt <- prob_ipt$falhas
+  # Diagnósticos manuais (dados/sistema/problemas_publicacao.csv): o que impede a carga, em termos que o curador
+  # possa corrigir. Decisão do Walter (02/12/2026): não tornar o carregador tolerante; o curador corrige na fonte.
+  # Somem sozinhos quando a fonte volta a carregar sem falha (prob_ipt informado e sem a tag).
+  if (is.data.frame(diag) && nrow(diag)) {
+    if (is.data.frame(prob_ipt)) diag <- diag[diag$tag_ipt %in% prob_ipt$colecao, , drop = FALSE]
+    if (nrow(diag))
+      out$diag <- dplyr::transmute(diag, chave = chave_rec("COL-10", tag_ipt, problema), codigo = "COL-10", destino = tag_ipt,
+                                   detalhe = paste0("Arquivo publicado: ", problema, ". Sugestão: ", como_corrigir),
+                                   confianca_base = "alta", evidencia = "", impede_carga = TRUE)
+  }
   if (is.data.frame(prob_ipt) && nrow(prob_ipt)) {
     out$ipt <- dplyr::transmute(prob_ipt, chave = chave_rec("COL-10", colecao, problema), codigo = "COL-10", destino = colecao,
                                 detalhe = paste("Publicação no IPT:", problema), confianca_base = "alta", evidencia = "")
@@ -614,6 +625,8 @@ resumo_destinatario <- function(r, p, snapshot_info = list()) {
        n_total = nrow(ab), n_alta = sum(ab$confianca == "alta"), n_media = sum(ab$confianca == "media"),
        n_baixa = sum(ab$confianca == "baixa"), n_informativa = sum(ab$confianca == "informativa"),
        n_so_planilha = sum(r$codigo %in% SO_PLANILHA & r$estado_dest != "resolvida"),
+       problemas_carga = if ("impede_carga" %in% names(r))
+         r$detalhe[r$impede_carga %in% TRUE & r$estado_dest != "resolvida"] else character(0),
        n_novas = sum(r$estado_dest == "nova"), n_persistentes = sum(r$estado_dest == "persistente"),
        n_resolvidas = sum(r$estado_dest == "resolvida"), n_reabertas = sum(r$estado_dest == "reaberta"),
        exemplo_principal = exemplo,

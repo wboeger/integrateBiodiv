@@ -41,6 +41,18 @@ As recomendações são **sugestões, não exigências**: quem conhece o grupo p
 legítima. Se quiser, responda na planilha anexa (coluna `resposta`); uma sugestão marcada como não adotada deixa de ser
 reenviada, a menos que a evidência mude. Não responder também está tudo bem.
 
+```{r}
+#| results: asis
+carga <- if ("impede_carga" %in% names(r)) r[r$impede_carga %in% TRUE & r$estado_dest != "resolvida", , drop = FALSE] else r[0, ]
+if (!eh_ctfb && nrow(carga)) {
+  cat("## Antes de tudo: problemas no arquivo publicado\n\n")
+  cat("Nesta rodada, parte ou todos os registros da coleção não puderam ser lidos por causa do formato do arquivo publicado no IPT.",
+      "Enquanto isso não for corrigido, as demais sugestões ficam incompletas. São ajustes simples na publicação:\n\n")
+  cat(paste0("- ", sub("\\. Sugestão: ", ". **Sugestão:** ", carga$detalhe), "\n"), sep = "")
+  cat("\nDepois de republicar no IPT, a próxima rodada lê os dados de novo, e estes itens somem sozinhos.\n\n")
+}
+```
+
 ## O que mudou desde o último relatório
 
 ```{r}
