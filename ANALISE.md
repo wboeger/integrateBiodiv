@@ -36,6 +36,11 @@ flowchart LR
 - **Linhas malformadas** (arquivos do INPA têm colunas deslocadas na origem): a ingestão rejeita e
   conta; uma fonte com dois lotes 100% rejeitados é abandonada.
 
+- **SiBBr como nó de infraestrutura** (02/12/2026, `arquitetura.md`, decisão 18): o IPT do SiBBr é
+  lido como qualquer outro IPT; registros vistos no SiBBr e no GBIF são os mesmos da coleção e não
+  contam como evidência independente. Coleções de outros IPTs entram igualmente; a coluna
+  `repositorio` de `ipts_candidatos.csv` registra a origem. Nenhuma mudança no código.
+
 ## Taxonomia
 - Epítetos abertos (sp., cf., aff., indet.) contam como gênero e saem do numerador de problema.
 - "Ausente no CTFB" mistura grafia errada, espécie que falta na lista e morfoespécie; a etapa 6.3
