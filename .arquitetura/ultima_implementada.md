@@ -174,7 +174,7 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
      Brasil em terra, sem erro típico, sem outlier, nome válido ou sinônimo). Por espécie
      e UF, contar registros, coleções e localidades distintas (0,01°) e classificar:
      - `confirmada`: a UF está no CTFB e tem registro validado;
-     - `nova_forte`: a UF não está no CTFB e tem ≥2 coleções e ≥3 localidades (proposta
+     - `nova_forte`: a UF não está no CTFB e tem ≥2 instituições e ≥3 localidades (proposta
        de inclusão no CTFB);
      - `nova_fraca`: a UF não está no CTFB e a evidência é menor (só reportada);
      - `ctfb_sem_registro`: a UF está no CTFB sem registro validado (mantida; falta de
@@ -289,7 +289,11 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
 16. (01/12/2026) Etapa 10 (numerada 9 no primeiro rascunho) acrescentada com autorização do Walter: sistema de recomendações
     para coleções e CTFB (`recomendacoes.md`), com as decisões dele registradas lá.
 
+17. (02/12/2026) Decidido pelo Walter: "coleções independentes" = **instituições distintas**. Dois
+    recursos IPT da mesma instituição (ex.: MPEG Ophidia e MPEG Lacertilia) contam como uma só fonte de
+    evidência. Critério mínimo para B1 (candidato a omissão forte) e B2 (`nova_forte`): ≥2 instituições;
+    B2 também ≥3 localidades. Vale também para as recomendações da etapa 10 (CTFB-01, CTFB-02, CTFB-04).
+    A unidade de análise das etapas 5 (comparação entre coleções) continua sendo o recurso IPT.
+
 ## Decisões em aberto
-- Critério mínimo de "coleções independentes" e de registros para B1 e B2 (proposto: ≥2
-  coleções; B2 também ≥3 localidades). Vale o proposto até o usuário dizer o contrário.
 - B3 (tipos) não foi feito: a tabela `taxon_types_and_specimen` do CTFB veio vazia na ingestão. Reavaliar se uma nova versão do CTFB trouxer os tipos.
