@@ -1,0 +1,717 @@
+# arquitetura.md: 10. Sistema de recomendações coleções <-> CTFB (detalhes em recomendacoes.md).
+# Transforma os resultados da análise (etapas 3, 4, 6 e 8 de arquitetura.md) em
+# recomendações com chave estável, conferidas no GBIF, com estado (nova/persistente/
+# resolvida/reaberta) e resposta opcional do destinatário. As recomendações são sugestões:
+# uma resposta "nao_adotada" encerra o item até a evidência mudar.
+#
+# Organização: as funções `regras_*`, `aplicar_*`, `estado_*`, `recs_do_destinatario` e
+# `resumo_destinatario` são puras (só data frames) e são testadas em tests/testthat com
+# dados fictícios. As funções sem prefixo (`recs_colecoes`, `recs_ctfb`, `saidas_destinatarios`)
+# leem os arquivos do pipeline e chamam as puras.
+
+SIS <- Sys.getenv("SISTEMA_DIR", "dados/sistema")
+sis_dir <- function() Sys.getenv("SISTEMA_DIR", "dados/sistema")
+
+ler_csv_sis <- function(nome, dir = sis_dir(), ...) {
+  p <- file.path(dir, nome)
+  if (!file.exists(p)) return(NULL)
+  readr::read_csv(p, show_col_types = FALSE, col_types = readr::cols(.default = "c"), na = c(""), ...)
+}
+
+`%||%` <- function(a, b) if (is.null(a)) b else a
+
+# "cycloneda sanguinea" -> "Cycloneda sanguinea" (nome_validado pode vir em minúsculas)
+cap1 <- function(x) ifelse(is.na(x), NA_character_, paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x))))
+
+# chave estável: código + identificador (registro ou táxon-UF)
+chave_rec <- function(codigo, ...) paste(codigo, ..., sep = "|")
+
+# Transliteração explícita (não depende do locale nem do iconv, que no macOS gera é -> 'e)
+slug <- function(x) {
+  x <- chartr("\u00e1\u00e0\u00e2\u00e3\u00e4\u00e9\u00e8\u00ea\u00eb\u00ed\u00ec\u00ee\u00ef\u00f3\u00f2\u00f4\u00f5\u00f6\u00fa\u00f9\u00fb\u00fc\u00e7\u00f1\u00fd\u00c1\u00c0\u00c2\u00c3\u00c4\u00c9\u00c8\u00ca\u00cb\u00cd\u00cc\u00ce\u00cf\u00d3\u00d2\u00d4\u00d5\u00d6\u00da\u00d9\u00db\u00dc\u00c7\u00d1\u00dd",
+              "aaaaaeeeeiiiiooooouuuucnyaaaaaeeeeiiiiooooouuuucny", enc2utf8(x))
+  gsub("^_|_$", "", gsub("[^a-z0-9]+", "_", tolower(x)))
+}
+
+# Códigos que ficam só na planilha (decisão 3 do Walter, 01/12/2026)
+SO_PLANILHA <- c("COL-09", "COL-10")
+ESTADOS_ABERTOS <- c("nova", "persistente", "reaberta")
+
+# ===========================================================================
+# 10.1 Recomendações para as coleções
+# ===========================================================================
+
+# recomendacoes.md: A. Recomendações para as coleções (COL-01 a COL-08)
+# arquitetura.md: 10.1 Recomendações para as coleções
+# r   : um registro por linha (registros.parquet + colunas do universo; ver recs_colecoes)
+# aus : nomes ausentes do CTFB (etapa 6.3) com genus, epiteto, cat_ausente, sugestao_ctfb
+# ufw : registros validados em UF que o CTFB não lista, com evidência fraca (occurrenceID, colecao)
+regras_colecoes <- function(r, aus, ufw) {
+  r <- tibble::as_tibble(r)
+  for (v in c("familia", "genus", "catalogNumber", "coord_origem")) if (!v %in% names(r)) r[[v]] <- NA_character_
+  # COL-05: limite do Brasil = recorte territorial do Walter (terra, mar e plataforma estendida; decisão de 02/12/2026).
+  # Enquanto o recorte não estiver no pipeline, usa terra + ZEE (fora_zee); sem ela, terra + 12 mn (fora_brasil).
+  lim <- limite_col05(r)
+  r$fora_lim <- lim$fora; txt_lim <- lim$texto
+  base <- function(d, codigo, detalhe, confianca, evidencia = "") {
+    if (is.null(d) || !nrow(d)) return(NULL)
+    d$detalhe <- detalhe; d$evidencia <- evidencia
+    dplyr::transmute(d, chave = chave_rec(codigo, colecao, occurrenceID), codigo = codigo, destino = colecao,
+                     occurrenceID, catalogNumber, nome_publicado, nome_ctfb = cap1(nome_validado), classe, ordem, familia,
+                     genero = genus, uf, lat, lon, detalhe, confianca_base = confianca, evidencia = as.character(evidencia))
+  }
+  ra <- dplyr::inner_join(dplyr::filter(r, categoria_taxonomica == "ausente_ctfb"), aus, by = c("genus", "epiteto"))
+  em <- function(d, ids) paste(d$occurrenceID, d$colecao) %in% paste(ids$occurrenceID, ids$colecao)
+  geo_det <- function(d) {
+    tipos <- c(zero = "coordenada zero", lat_igual_lon = "latitude = longitude", centroide_pais_uf = "centroide de país/UF",
+               capital = "capital", instituicao = "sede de instituição", centroide_uf_mun = "centroide de município",
+               invalida = "coordenada inválida")
+    for (t in names(tipos)) if (!t %in% names(d)) d[[t]] <- FALSE
+    apply(as.data.frame(d[, names(tipos)]), 1, function(x) paste(tipos[which(x %in% TRUE)], collapse = "; "))
+  }
+  col01 <- dplyr::filter(r, categoria_taxonomica == "sinonimo")
+  col03 <- dplyr::filter(ra, cat_ausente %in% c("variante_grafia", "genero_variante")) |> dplyr::mutate(nome_validado = sugestao_ctfb)
+  col04 <- dplyr::filter(ra, cat_ausente %in% c("candidato_omissao_fraco", "epiteto_em_outro_genero", "genero_fora_ctfb"))
+  col06 <- dplyr::filter(r, erro_tipico %in% TRUE | inversao %in% TRUE)
+  det06 <- if (nrow(col06)) {
+    det <- geo_det(col06)
+    det <- ifelse(col06$inversao %in% TRUE, paste0(det, ifelse(det == "", "", "; "), "sinal invertido ou lat/lon trocadas"), det)
+    paste("Possível erro típico de georreferência:", det)
+  } else character()
+  dplyr::bind_rows(
+    # a evidência de COL-01..04 é o nome sugerido: se o CTFB mudar a sugestão, um "não adotada" é reaberto
+    base(col01, "COL-01", "Nome publicado é sinônimo no CTFB; considerar o nome válido indicado", "alta", col01$nome_validado),
+    base(dplyr::filter(r, categoria_taxonomica == "homonimo_ambiguo"), "COL-02",
+         "Nome ambíguo ou homônimo no CTFB; verificar a identificação", "media"),
+    base(col03, "COL-03", "Grafia próxima de um nome do CTFB; verificar a grafia", "alta", col03$nome_validado),
+    base(col04, "COL-04", "Nome ausente do CTFB (nem como sinônimo); verificar a identificação ou informar o CTFB", "baixa",
+         col04$n_colecoes_nome),
+    base(dplyr::filter(r, fora_lim %in% TRUE, !(invalida %in% TRUE)), "COL-05",
+         paste0("País declarado Brasil, mas a coordenada cai fora ", txt_lim, "; verificar país ou coordenada"), "alta"),
+    base(col06, "COL-06", det06, "media"),
+    # COL-07: UF que o CTFB não lista, com evidência fraca (só planilha); COL-11: outlier da espécie, à parte
+    # (decisão do Walter, 02/12/2026), em confiança média
+    base(dplyr::filter(r, em(r, ufw)), "COL-07",
+         "Ocorrência numa UF que o CTFB não lista para a espécie, sem evidência consistente; verificar. Pode ser nova ocorrência",
+         "baixa"),
+    base(dplyr::filter(r, outlier_f %in% TRUE), "COL-11",
+         "Ocorrência muito distante das demais localidades da espécie (outlier); verificar; pode ser nova ocorrência", "media"),
+    base(dplyr::filter(r, coord_origem %in% "verbatim"), "COL-08",
+         "Coordenadas só em verbatimLatitude/Longitude; considerar publicá-las em decimalLatitude/Longitude", "alta")
+  )
+}
+
+limite_col05 <- function(r) {
+  tem <- function(v) v %in% names(r) && any(!is.na(r[[v]]))
+  if (tem("fora_recorte")) return(list(fora = r$fora_recorte, texto = "do território brasileiro (terra, mar territorial, ZEE e plataforma continental estendida)", limite = "recorte"))
+  if (tem("fora_zee")) return(list(fora = r$fora_zee, texto = "do Brasil e da sua zona econômica exclusiva", limite = "zee"))
+  list(fora = r$fora_brasil, texto = "do Brasil e do mar territorial", limite = "mar_territorial")
+}
+
+# COL-09 / COL-10: uma linha por coleção e critério não atendido (só planilha)
+recs_dwc_ipt <- function(conf_arq = file.path(OUT, "tabelas", "conformidade_dwc_colecoes.csv"), prob_ipt = NULL,
+                         saude_arq = file.path(OUT, "tabelas", "ipt_saude_achados.csv")) {
+  out <- list()
+  if (!is.null(conf_arq) && file.exists(conf_arq)) {
+    d <- readr::read_csv(conf_arq, show_col_types = FALSE)
+    lg <- names(d)[vapply(d, is.logical, TRUE)]
+    if (length(lg)) {
+      l <- tidyr::pivot_longer(d[, c("colecao", lg)], -colecao, names_to = "criterio", values_to = "ok") |>
+        dplyr::filter(ok %in% FALSE)
+      out$dwc <- dplyr::transmute(l, chave = chave_rec("COL-09", colecao, criterio), codigo = "COL-09", destino = colecao,
+                                  detalhe = paste("Darwin Core / EML: critério não atendido:", criterio),
+                                  confianca_base = "alta", evidencia = "")
+    }
+  }
+  # prob_ipt (etapa 1) é uma lista; as falhas por coleção estão em $falhas (achado na rodada de teste de 02/12/2026)
+  if (is.list(prob_ipt) && !is.data.frame(prob_ipt)) prob_ipt <- prob_ipt$falhas
+  if (is.data.frame(prob_ipt) && nrow(prob_ipt)) {
+    out$ipt <- dplyr::transmute(prob_ipt, chave = chave_rec("COL-10", colecao, problema), codigo = "COL-10", destino = colecao,
+                                detalhe = paste("Publicação no IPT:", problema), confianca_base = "alta", evidencia = "")
+  }
+  if (!is.null(saude_arq) && file.exists(saude_arq)) {
+    a <- readr::read_csv(saude_arq, show_col_types = FALSE) |> dplyr::filter(!is.na(colecao))
+    if (all(c("id", "severidade") %in% names(a)))
+      out$saude <- dplyr::transmute(a, chave = chave_rec("COL-10", colecao, id), codigo = "COL-10", destino = colecao,
+                                    detalhe = paste0("Saúde do recurso IPT (", severidade, "): ", id),
+                                    confianca_base = "alta", evidencia = "")
+  }
+  dplyr::bind_rows(out)
+}
+
+# Leitura dos resultados da análise -> regras_colecoes()
+recs_colecoes <- function(registros, universo, nomes_ausentes, distribuicao, snapshot_db, conf = NULL, prob_ipt = NULL,
+                          recorte_registros = NULL) {
+  con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
+  DBI::dbExecute(con, sprintf("ATTACH '%s' AS snap (READ_ONLY)", snapshot_db))
+  # catalogNumber não está no universo: vem do snapshot, pelo occurrenceID (normalmente um URN único)
+  DBI::dbExecute(con, sprintf("
+    CREATE TEMP TABLE cat AS SELECT o.\"occurrenceID\", any_value(o.\"catalogNumber\") AS \"catalogNumber\"
+    FROM snap.occurrence o SEMI JOIN read_parquet('%s') u ON u.\"occurrenceID\" = o.\"occurrenceID\" GROUP BY 1", universo))
+  r <- DBI::dbGetQuery(con, sprintf("
+    SELECT r.\"occurrenceID\", r.colecao, r.classe, r.ordem, r.categoria_taxonomica, r.nome_validado,
+           CAST(r.taxonid_ctfb AS VARCHAR) AS taxonid, r.uf, r.lat, r.lon, r.tem_coord, r.dentro_br, r.toca_br,
+           r.fora_brasil, r.fora_zee, r.erro_tipico, r.zero, r.lat_igual_lon, r.centroide_pais_uf, r.capital, r.instituicao,
+           r.centroide_uf_mun, r.invalida, r.inversao, r.outlier_f, r.uf_ctfb_status,
+           u.\"scientificName\" AS nome_publicado, c.\"catalogNumber\" AS catalogNumber, u.\"collectionCode\" AS collectionCode,
+           trim(u.genus) AS genus, u.family AS familia, lower(trim(u.\"specificEpithet\")) AS epiteto, u.coord_origem
+    FROM read_parquet('%s') r LEFT JOIN read_parquet('%s') u USING (\"occurrenceID\", colecao)
+    LEFT JOIN cat c ON c.\"occurrenceID\" = r.\"occurrenceID\"",
+    registros, universo))
+  # recorte territorial (opcional): parquet com occurrenceID, colecao, dentro_recorte
+  if (!is.null(recorte_registros) && file.exists(recorte_registros)) {
+    rc <- tibble::as_tibble(arrow::read_parquet(recorte_registros, col_select = c("occurrenceID", "colecao", "dentro_recorte")))
+    r <- dplyr::left_join(r, rc, by = c("occurrenceID", "colecao"))
+    r$fora_recorte <- r$tem_coord %in% TRUE & r$dentro_recorte %in% FALSE
+    r$fora_recorte[is.na(r$dentro_recorte)] <- NA
+  }
+  aus <- readr::read_csv(nomes_ausentes, show_col_types = FALSE) |>
+    dplyr::transmute(genus = genero, epiteto, cat_ausente = categoria, sugestao_ctfb, n_colecoes_nome = n_colecoes)
+  ufw <- dplyr::filter(distribuicao$flag, status_uf == "nova_fraca") |> dplyr::distinct(occurrenceID, colecao)
+  col <- dplyr::bind_rows(regras_colecoes(r, aus, ufw), recs_dwc_ipt(prob_ipt = prob_ipt))
+  col$tipo_destino <- "colecao"
+  col
+}
+
+# ===========================================================================
+# 10.2 Recomendações para o CTFB
+# ===========================================================================
+
+# recomendacoes.md: B. Recomendações para o CTFB (CTFB-01 a CTFB-05)
+# arquitetura.md: 10.2 Recomendações para o CTFB
+# aus : nomes ausentes (categoria, nome, n_registros, n_colecoes, n_localidades, colecoes, classe, ordem, familia)
+# dist: distribuição corrigida (taxonid, especie, classe, ordem, familia, uf, status, n_*, colecoes)
+# sin : espécies com sinônimo usado (taxonid, taxon, classe, ordem, familia, n_registros, n_colecoes, colecoes, algum_valido)
+# cob : cobertura do CTFB (taxonid, especie, classe, ordem, familia, coberta)
+# Os limiares (>= 2 coleções; >= 3 localidades para UF) já vêm aplicados das etapas 6.3 e 6.4
+# (candidato_omissao_forte e nova_forte).
+regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL) {
+  completa <- function(d) {
+    if (is.null(d)) return(NULL)
+    for (v in c("classe", "ordem", "familia", "colecoes")) if (!v %in% names(d)) d[[v]] <- NA_character_
+    if ("n_colecoes" %in% names(d) && !"n_instituicoes" %in% names(d)) d$n_instituicoes <- d$n_colecoes
+    d
+  }
+  aus <- completa(aus); dist <- completa(dist); sin <- completa(sin); cob <- completa(cob)
+  out <- list()
+  if (!is.null(aus) && nrow(aus)) {
+    out$c1 <- dplyr::filter(aus, categoria == "candidato_omissao_forte") |>
+      dplyr::transmute(chave = chave_rec("CTFB-01", nome), codigo = "CTFB-01", taxon = nome, classe, ordem, familia,
+                       uf = NA_character_, n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
+                       detalhe = "Nome bem formado, ausente do CTFB, usado por coleções de pelo menos duas instituições; avaliar inclusão",
+                       confianca_base = "media", evidencia = paste(n_instituicoes, n_localidades))
+  }
+  if (!is.null(dist) && nrow(dist)) {
+    tem <- dist |> dplyr::group_by(taxonid) |>
+      dplyr::summarise(tem_uf_ctfb = any(status %in% c("confirmada", "ctfb_sem_registro")), .groups = "drop")
+    dist <- dplyr::left_join(dist, tem, by = "taxonid")
+    out$c2 <- dist |> dplyr::filter(status == "nova_forte", tem_uf_ctfb) |>
+      dplyr::transmute(chave = chave_rec("CTFB-02", taxonid, uf), codigo = "CTFB-02", taxon = especie, classe, ordem, familia, uf,
+                       n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
+                       detalhe = "UF não listada no CTFB com evidência consistente (registros validados de ≥ 2 instituições e ≥ 3 localidades); avaliar ampliação da distribuição",
+                       confianca_base = "media", evidencia = paste(n_instituicoes, n_localidades))
+    # CTFB-03: sem UF nenhuma no CTFB. Com evidência fraca (nova_fraca) fica em confiança baixa (só planilha),
+    # para respeitar o limiar de >= 2 coleções e >= 3 localidades (ANALISE.md, 02/12/2026).
+    out$c3 <- dist |> dplyr::filter(status %in% c("nova_forte", "nova_fraca"), !tem_uf_ctfb) |>
+      dplyr::transmute(chave = chave_rec("CTFB-03", taxonid, uf), codigo = "CTFB-03", taxon = especie, classe, ordem, familia, uf,
+                       n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
+                       detalhe = "Espécie sem distribuição por UF no CTFB; registros validados sugerem esta UF",
+                       confianca_base = ifelse(status == "nova_forte", "media", "baixa"),
+                       evidencia = paste(n_instituicoes, n_localidades))
+  }
+  if (!is.null(sin) && nrow(sin)) {
+    out$c4 <- sin |>
+      dplyr::transmute(chave = chave_rec("CTFB-04", taxonid), codigo = "CTFB-04", taxon, classe, ordem, familia, uf = NA_character_,
+                       n_registros, n_colecoes, n_instituicoes, n_localidades = NA_real_, colecoes,
+                       detalhe = ifelse(algum_valido %in% TRUE | algum_valido %in% "TRUE",
+                                        "Sinônimo ainda usado por coleções de duas ou mais instituições; avaliar a divulgação da sinonímia",
+                                        "Espécie visível nas coleções só por sinônimo; avaliar a divulgação da sinonímia"),
+                       confianca_base = "informativa", evidencia = as.character(n_instituicoes))
+  }
+  if (!is.null(cob) && nrow(cob)) {
+    out$c5 <- cob |> dplyr::filter(!(coberta %in% TRUE | coberta %in% "TRUE")) |>
+      dplyr::transmute(chave = chave_rec("CTFB-05", taxonid), codigo = "CTFB-05", taxon = especie, classe, ordem, familia,
+                       uf = NA_character_, n_registros = 0, n_colecoes = 0, n_instituicoes = 0, n_localidades = 0, colecoes = NA_character_,
+                       detalhe = "Espécie válida sem nenhum espécime nas coleções publicadas (lacuna de acervo)",
+                       confianca_base = "informativa", evidencia = "")
+  }
+  d <- dplyr::bind_rows(out)
+  if (!nrow(d)) return(d)
+  d$genero <- sub(" .*", "", d$taxon)
+  d$destino <- "ctfb"
+  d$tipo_destino <- "ctfb"
+  d
+}
+
+# Família e gênero de cada táxon do CTFB (para rotear às coordenações por qualquer nível)
+hierarquia_ctfb <- function(ctfb_db) {
+  if (is.null(ctfb_db) || !file.exists(ctfb_db)) return(NULL)
+  con <- DBI::dbConnect(duckdb::duckdb(), dbdir = ctfb_db, read_only = TRUE); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
+  cols <- DBI::dbGetQuery(con, "SELECT column_name FROM information_schema.columns WHERE table_name = 'taxon'")$column_name
+  extra <- intersect(c("class", "order", "family", "genus"), cols)
+  if (!length(extra)) return(NULL)
+  sel <- paste(sprintf("any_value(\"%s\") AS \"%s\"", extra, extra), collapse = ", ")
+  tibble::as_tibble(DBI::dbGetQuery(con, sprintf("SELECT CAST(\"taxonID\" AS VARCHAR) AS taxonid, %s FROM taxon GROUP BY 1", sel)))
+}
+
+# Leitura dos resultados da análise -> regras_ctfb()
+recs_ctfb <- function(registros, universo, nomes_ausentes, distribuicao, ctfb_db = NULL, instituicoes = NULL,
+                      cobertura_arq = file.path(OUT, "tabelas", "cobertura_especies_ctfb.csv")) {
+  con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
+  gen <- DBI::dbGetQuery(con, sprintf("SELECT trim(genus) AS genero, any_value(class) AS classe, any_value(\"order\") AS ordem,
+                                       mode(family) AS familia
+                                       FROM read_parquet('%s') WHERE genus IS NOT NULL GROUP BY 1", universo))
+  cols_nome <- DBI::dbGetQuery(con, sprintf("
+    SELECT trim(u.genus) || ' ' || lower(trim(u.\"specificEpithet\")) AS nome, string_agg(DISTINCT r.colecao, '; ') AS colecoes
+    FROM read_parquet('%s') r JOIN read_parquet('%s') u USING (\"occurrenceID\", colecao)
+    WHERE r.categoria_taxonomica = 'ausente_ctfb' GROUP BY 1", registros, universo))
+  aus <- readr::read_csv(nomes_ausentes, show_col_types = FALSE) |>
+    dplyr::left_join(gen, by = "genero") |> dplyr::left_join(cols_nome, by = "nome")
+  cols_uf <- DBI::dbGetQuery(con, sprintf("
+    SELECT CAST(taxonid_ctfb AS VARCHAR) AS taxonid, uf, string_agg(DISTINCT colecao, '; ') AS colecoes
+    FROM read_parquet('%s') WHERE uf IS NOT NULL AND taxonid_ctfb IS NOT NULL GROUP BY 1, 2", registros))
+  dist <- dplyr::left_join(distribuicao$tabela, cols_uf, by = c("taxonid", "uf"))
+  inst_sql <- if (!is.null(instituicoes)) sprintf("read_parquet('%s')", instituicoes) else
+    "(SELECT NULL::VARCHAR AS colecao, NULL::VARCHAR AS instituicao WHERE false)"
+  # CTFB-04: sinônimo usado por coleções de >= 2 instituições
+  sin <- tibble::as_tibble(DBI::dbGetQuery(con, sprintf("
+    SELECT CAST(r.taxonid_ctfb AS VARCHAR) AS taxonid, any_value(r.nome_validado) AS taxon, any_value(r.classe) AS classe,
+           any_value(r.ordem) AS ordem, count(*) AS n_registros, count(DISTINCT r.colecao) AS n_colecoes,
+           count(DISTINCT coalesce(i.instituicao, 'RECURSO:' || r.colecao)) AS n_instituicoes,
+           string_agg(DISTINCT r.colecao, '; ') AS colecoes,
+           bool_or(r.categoria_taxonomica = 'valido') AS algum_valido
+    FROM read_parquet('%s') r LEFT JOIN %s i ON i.colecao = r.colecao
+    WHERE r.categoria_taxonomica IN ('sinonimo', 'valido')
+    GROUP BY 1 HAVING count(DISTINCT coalesce(i.instituicao, 'RECURSO:' || r.colecao)) FILTER (WHERE r.categoria_taxonomica = 'sinonimo') >= 2",
+    registros, inst_sql)))
+  cob <- if (file.exists(cobertura_arq)) readr::read_csv(cobertura_arq, show_col_types = FALSE, col_types = readr::cols(taxonid = "c"))
+  # família: do CTFB pelo taxonid quando houver; senão do universo pelo gênero
+  h <- hierarquia_ctfb(ctfb_db)
+  fam <- function(d) {
+    if (is.null(d)) return(d)
+    d$genero_tmp <- sub(" .*", "", d[[intersect(c("taxon", "especie", "nome"), names(d))[1]]])
+    for (v in c("classe", "ordem")) if (!v %in% names(d)) d[[v]] <- NA_character_
+    if (!is.null(h) && "taxonid" %in% names(d) && "family" %in% names(h)) {
+      d <- dplyr::left_join(d, dplyr::select(h, taxonid, familia_ctfb = family,
+                                             dplyr::any_of(c(classe_ctfb = "class", ordem_ctfb = "order"))), by = "taxonid")
+      # espécies sem UF no CTFB (CTFB-03) chegam sem classe e ordem: completa pelo CTFB, para rotear ao coordenador
+      if ("classe_ctfb" %in% names(d)) d$classe <- dplyr::coalesce(d$classe, d$classe_ctfb)
+      if ("ordem_ctfb" %in% names(d)) d$ordem <- dplyr::coalesce(d$ordem, d$ordem_ctfb)
+      d <- dplyr::select(d, -dplyr::any_of(c("classe_ctfb", "ordem_ctfb")))
+    } else d$familia_ctfb <- NA_character_
+    d <- dplyr::left_join(d, dplyr::select(gen, genero_tmp = genero, familia_univ = familia), by = "genero_tmp")
+    d$familia <- dplyr::coalesce(d$familia_ctfb, if ("familia" %in% names(d)) d$familia else NA_character_, d$familia_univ)
+    dplyr::select(d, -genero_tmp, -familia_ctfb, -familia_univ)
+  }
+  regras_ctfb(aus, fam(dist), fam(sin), fam(cob))
+}
+
+# ===========================================================================
+# Roteamento por táxon (coordenadores do CTFB podem ser de classe, ordem, superfamília, família ou gênero)
+# ===========================================================================
+
+# Tabela opcional dados/sistema/hierarquia_extra.csv (taxon, superior): liga famílias a superfamílias
+# e grupos informais (ex.: Coccinellidae -> Coccinelloidea; Araneae -> Arachnida).
+hierarquia_tokens <- function(d, extra = ler_csv_sis("hierarquia_extra.csv")) {
+  cols <- intersect(c("classe", "ordem", "familia", "genero"), names(d))
+  if (!nrow(d)) return(character())
+  tok <- lapply(seq_len(nrow(d)), function(i) {
+    t <- unique(stats::na.omit(trimws(unlist(d[i, cols, drop = TRUE]))))
+    t <- t[nzchar(t)]
+    if (!is.null(extra) && nrow(extra)) {
+      repeat {                                    # sobe a hierarquia extra até não haver novidade
+        novo <- setdiff(extra$superior[extra$taxon %in% t], t)
+        if (!length(novo)) break
+        t <- c(t, novo)
+      }
+    }
+    t
+  })
+  vapply(tok, function(t) paste0(";", paste(t, collapse = ";"), ";"), "")
+}
+
+taxa_lista <- function(x) {
+  t <- trimws(unlist(strsplit(dplyr::coalesce(x, ""), "[,;]")))
+  unique(t[nzchar(t)])
+}
+
+# TRUE para cada linha cuja hierarquia contém algum dos táxons do coordenador
+casa_taxa <- function(hier, taxa) {
+  if (!length(taxa)) return(rep(FALSE, length(hier)))
+  Reduce(`|`, lapply(taxa, function(t) grepl(paste0(";", t, ";"), hier, fixed = TRUE)))
+}
+
+# CTFB-07: discordâncias registradas pelos curadores (respostas "nao_adotada" a COL-01..04)
+# A coleção que discordou aparece pelo nome (decisão 7 do Walter, 01/12/2026).
+recs_discordancias <- function(col, resp, nomes_colecao = NULL) {
+  if (is.null(resp) || !nrow(resp) || is.null(col) || !nrow(col)) return(NULL)
+  resp <- resp |> dplyr::arrange(data_resposta) |> dplyr::group_by(chave) |> dplyr::slice_tail(n = 1) |> dplyr::ungroup()
+  x <- dplyr::inner_join(dplyr::filter(resp, resposta == "nao_adotada") |> dplyr::select(chave, justificativa),
+                         dplyr::filter(col, codigo %in% c("COL-01", "COL-02", "COL-03", "COL-04")), by = "chave")
+  if (!nrow(x)) return(NULL)
+  nome_col <- if (!is.null(nomes_colecao)) nomes_colecao[x$destino] else NULL
+  x$colecao_nome <- dplyr::coalesce(unname(nome_col), x$destino)
+  dplyr::transmute(x, chave = chave_rec("CTFB-07", chave), codigo = "CTFB-07", taxon = dplyr::coalesce(nome_ctfb, nome_publicado),
+                   classe, ordem, familia = if ("familia" %in% names(x)) familia else NA_character_,
+                   genero = sub(" .*", "", dplyr::coalesce(nome_ctfb, nome_publicado)), uf = NA_character_,
+                   colecoes = colecao_nome, n_registros = 1,
+                   detalhe = paste0(colecao_nome, " não adotou a sugestão (", nome_publicado, " -> ",
+                                    dplyr::coalesce(nome_ctfb, "?"), "). Justificativa: ",
+                                    dplyr::coalesce(justificativa, "não informada")),
+                   confianca_base = "informativa", evidencia = "", destino = "ctfb", tipo_destino = "ctfb")
+}
+
+# ===========================================================================
+# 10.3 Conferência no GBIF
+# ===========================================================================
+
+# Confiança final: base + conferência no GBIF (recomendacoes.md, "Níveis de confiança")
+# e atualidade do registro (ainda publicado? o nome já mudou?).
+# arquitetura.md: 10.3 Conferência no GBIF
+aplicar_gbif <- function(recs, gbif) {
+  cols <- c("gbif_consultado", "gbif_publicado", "gbif_id", "gbif_issues", "gbif_nome_publicado",
+            "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone")
+  recs <- recs[, setdiff(names(recs), cols), drop = FALSE]
+  if (!is.null(gbif) && nrow(gbif)) recs <- dplyr::left_join(recs, gbif, by = "chave")
+  for (v in cols) if (!v %in% names(recs)) recs[[v]] <- NA
+  lg <- function(x) as.logical(x) %in% TRUE
+  recs$gbif_conferido <- lg(recs$gbif_consultado)
+  iss <- dplyr::coalesce(as.character(recs$gbif_issues), "")
+  outros <- dplyr::coalesce(suppressWarnings(as.numeric(recs$gbif_outros_conjuntos)), 0)
+  recs$confianca <- dplyr::case_when(
+    recs$codigo == "COL-03" & grepl("TAXON_MATCH_FUZZY", iss) ~ "alta",
+    recs$codigo == "COL-05" ~ "alta",
+    recs$codigo == "COL-06" & grepl("ZERO_COORDINATE|PRESUMED_|COORDINATE_INVALID|COORDINATE_OUT_OF_RANGE", iss) ~ "alta",
+    recs$codigo %in% c("COL-04", "COL-07") & outros > 0 ~ "media",
+    recs$codigo == "COL-11" & outros > 0 ~ "media",
+    recs$codigo %in% c("CTFB-01", "CTFB-02") & outros > 0 ~ "alta",
+    recs$codigo == "CTFB-03" & recs$confianca_base == "media" & outros > 0 ~ "alta",
+    TRUE ~ recs$confianca_base)
+  pub <- as.logical(recs$gbif_publicado)
+  nome_mudou <- recs$codigo %in% c("COL-01", "COL-02", "COL-03", "COL-04") & lg(recs$gbif_publicado) &
+    !is.na(recs$gbif_nome_publicado) & !is.na(recs$nome_publicado) &
+    trimws(recs$gbif_nome_publicado) != trimws(recs$nome_publicado)
+  recs$atualidade <- dplyr::case_when(
+    recs$gbif_conferido & pub %in% FALSE ~ "registro não encontrado no GBIF (pode ter sido removido ou já corrigido)",
+    nome_mudou ~ paste0("o GBIF já mostra outro nome (", recs$gbif_nome_publicado, "); a sugestão pode já ter sido considerada"),
+    recs$gbif_conferido ~ "conferido no GBIF",
+    TRUE ~ NA_character_)
+  recs
+}
+
+# Subconjunto que vai à conferência no GBIF: só o que pode chegar a algum destinatário do piloto
+recs_para_gbif <- function(col, ctfb, saida = file.path(INT, "recs_para_gbif.parquet"),
+                           dest = ler_csv_sis("destinatarios.csv"), ipts_cand = "dados/ipts_candidatos.csv") {
+  alvo_col <- unique(stats::na.omit(dest$tag_ipt[dest$papel %in% c("curador", "tecnico_copia")]))
+  taxa <- taxa_lista(dest$taxa[dest$papel == "coordenador_ctfb"])
+  chaves <- dplyr::distinct(dplyr::filter(dest, !is.na(tag_ipt), !is.na(gbif_key)), tag = tag_ipt, gbif_key)
+  if (file.exists(ipts_cand)) {
+    cand <- readr::read_csv(ipts_cand, show_col_types = FALSE, col_types = readr::cols(.default = "c"))
+    chaves <- dplyr::distinct(dplyr::bind_rows(chaves, dplyr::filter(dplyr::select(cand, tag, gbif_key), !is.na(gbif_key))), tag, .keep_all = TRUE)
+  }
+  a <- col |> dplyr::filter(destino %in% alvo_col, codigo %in% c("COL-01", "COL-03", "COL-04", "COL-05", "COL-06", "COL-07", "COL-08", "COL-11")) |>
+    dplyr::left_join(chaves, by = c("destino" = "tag")) |>
+    dplyr::transmute(chave, codigo, gbif_key, occurrenceID, catalogNumber, taxon = dplyr::coalesce(nome_ctfb, nome_publicado), uf,
+                     gbif_keys_evidencia = gbif_key)
+  b <- ctfb |> dplyr::filter(codigo %in% c("CTFB-01", "CTFB-02", "CTFB-03"), confianca_base != "baixa")
+  b <- b[casa_taxa(hierarquia_tokens(b), taxa) | colecoes_tem(b$colecoes, alvo_col), , drop = FALSE]
+  # chaves GBIF das coleções que já são evidência (para contar só conjuntos independentes)
+  b$gbif_keys_evidencia <- vapply(strsplit(dplyr::coalesce(b$colecoes, ""), "; "), function(t)
+    paste(stats::na.omit(chaves$gbif_key[match(t, chaves$tag)]), collapse = ";"), "")
+  b <- dplyr::transmute(b, chave, codigo, gbif_key = NA_character_, occurrenceID = NA_character_, catalogNumber = NA_character_,
+                        taxon, uf, gbif_keys_evidencia)
+  x <- dplyr::bind_rows(a, b)
+  dir.create(dirname(saida), showWarnings = FALSE, recursive = TRUE)
+  arrow::write_parquet(x, saida)
+  saida
+}
+colecoes_tem <- function(colecoes, alvo) vapply(strsplit(dplyr::coalesce(colecoes, ""), "; "), function(t) any(t %in% alvo), TRUE)
+
+ler_gbif <- function(arq) if (file.exists(arq)) tibble::as_tibble(arrow::read_parquet(arq)) else NULL
+
+# ===========================================================================
+# 10.4 Estado e respostas
+# ===========================================================================
+
+# Estado em relação à rodada anterior, com um "livro" cumulativo em dados/sistema/historico/recs_AAAA-MM.rds.
+# Itens resolvidos ficam no livro por 12 meses, para que um destinatário trimestral ou semestral
+# também veja o que se resolveu desde o último relatório dele.
+# arquitetura.md: 10.4 Estado e respostas
+aplicar_historico <- function(recs, data_rodada = Sys.Date(), dir_h = file.path(sis_dir(), "historico"),
+                              guardar = TRUE, meses_resolvidas = 12) {
+  data_rodada <- as.Date(data_rodada)
+  dir.create(dir_h, showWarnings = FALSE, recursive = TRUE)
+  ant_arq <- sort(list.files(dir_h, pattern = "^recs_\\d{4}-\\d{2}\\.rds$", full.names = TRUE))
+  ant_arq <- ant_arq[basename(ant_arq) < sprintf("recs_%s.rds", format(data_rodada, "%Y-%m"))]
+  recs$primeira_vez <- as.character(data_rodada)
+  recs$resolvida_em <- NA_character_
+  recs$estado <- "nova"
+  if (length(ant_arq)) {
+    ant <- readRDS(utils::tail(ant_arq, 1))
+    aberto_ant <- ant[ant$estado != "resolvida", ]
+    m <- match(recs$chave, aberto_ant$chave)
+    recs$estado[!is.na(m)] <- "persistente"
+    recs$primeira_vez[!is.na(m)] <- aberto_ant$primeira_vez[m[!is.na(m)]]
+    # resolvidas agora: estavam abertas e sumiram
+    res <- aberto_ant[!(aberto_ant$chave %in% recs$chave), ]
+    if (nrow(res)) { res$estado <- "resolvida"; res$resolvida_em <- as.character(data_rodada) }
+    # resolvidas antes: ficam no livro por `meses_resolvidas`, se não reapareceram
+    lim <- seq(data_rodada, by = sprintf("-%d months", meses_resolvidas), length.out = 2)[2]
+    velhas <- ant[ant$estado == "resolvida" & !(ant$chave %in% recs$chave) & as.Date(ant$resolvida_em) >= lim, ]
+    recs <- dplyr::bind_rows(recs, res, velhas)
+  }
+  # nova rodada no mesmo mês (reprocessamento): mantém a data da primeira vez já gravada
+  atual <- file.path(dir_h, sprintf("recs_%s.rds", format(data_rodada, "%Y-%m")))
+  if (file.exists(atual)) {
+    a <- readRDS(atual)
+    m <- match(recs$chave, a$chave)
+    so_agora <- !is.na(m) & recs$estado == "nova"
+    recs$primeira_vez[so_agora] <- a$primeira_vez[m[so_agora]]
+    agora_res <- !is.na(m) & recs$estado == "resolvida" & a$estado[m] %in% "resolvida"
+    recs$resolvida_em[agora_res] <- a$resolvida_em[m[agora_res]]
+  }
+  if (guardar) saveRDS(recs, file.path(dir_h, sprintf("recs_%s.rds", format(data_rodada, "%Y-%m"))))
+  recs
+}
+
+# Respostas opcionais (dados/sistema/respostas.csv). "nao_adotada" encerra o item até a evidência mudar;
+# "ja_corrigida_base_interna" também sai das pendências. Sem resposta = "sem resposta", nunca "atrasado".
+aplicar_respostas <- function(recs, resp) {
+  recs$resposta <- NA_character_; recs$justificativa <- NA_character_
+  if (is.null(resp) || !nrow(resp)) return(recs)
+  resp <- resp |> dplyr::arrange(data_resposta) |> dplyr::group_by(chave) |> dplyr::slice_tail(n = 1) |> dplyr::ungroup()
+  m <- match(recs$chave, resp$chave)
+  tem <- !is.na(m)
+  recs$resposta[tem] <- resp$resposta[m[tem]]
+  recs$justificativa[tem] <- resp$justificativa[m[tem]]
+  ev_resp <- dplyr::coalesce(resp$evidencia[m], "")
+  ev_rec <- dplyr::coalesce(as.character(recs$evidencia), "")
+  aberto <- recs$estado != "resolvida"
+  encerra <- tem & aberto & recs$resposta %in% c("nao_adotada", "ja_corrigida_base_interna")
+  reaberto <- encerra & recs$resposta %in% "nao_adotada" & ev_resp != "" & ev_resp != ev_rec
+  recs$estado[encerra & !reaberto] <- recs$resposta[encerra & !reaberto]
+  recs$estado[reaberto] <- "reaberta"
+  recs
+}
+
+# Estado visto por um destinatário: o que mudou desde o último relatório DELE (periodicidade própria).
+estado_destinatario <- function(r, ultimo = NA) {
+  ultimo <- suppressWarnings(as.Date(ultimo))
+  if (is.na(ultimo)) {
+    r <- r[r$estado != "resolvida", , drop = FALSE]      # primeiro relatório: só o que está em aberto
+    r$estado_dest <- ifelse(r$estado %in% c("persistente", "reaberta"), "nova", r$estado)
+    return(r)
+  }
+  pv <- as.Date(r$primeira_vez); re <- suppressWarnings(as.Date(r$resolvida_em))
+  r <- r[!(r$estado == "resolvida" & !(re > ultimo)), , drop = FALSE]
+  pv <- as.Date(r$primeira_vez)
+  r$estado_dest <- dplyr::case_when(
+    r$estado == "resolvida" ~ "resolvida",
+    r$estado == "reaberta" ~ "reaberta",
+    r$estado %in% c("nova", "persistente") & pv > ultimo ~ "nova",
+    r$estado %in% c("nova", "persistente") ~ "persistente",
+    TRUE ~ r$estado)
+  r
+}
+
+# ===========================================================================
+# 10.5 Periodicidade por destinatário
+# ===========================================================================
+
+MESES_PERIODO <- c(mensal = 1, trimestral = 3, semestral = 6, anual = 12)
+# arquitetura.md: 10.5 Periodicidade por destinatário
+# "a_definir" vale como mensal até o destinatário escolher; "nunca" não recebe.
+destinatarios_devidos <- function(dest, data_rodada = Sys.Date()) {
+  data_rodada <- as.Date(data_rodada)
+  ult <- suppressWarnings(as.Date(dest$ultimo_relatorio))
+  meses <- (as.numeric(format(data_rodada, "%Y")) - as.numeric(format(ult, "%Y"))) * 12 +
+    as.numeric(format(data_rodada, "%m")) - as.numeric(format(ult, "%m"))
+  per <- dplyr::coalesce(dest$periodicidade, "a_definir")
+  per[per == "a_definir"] <- "mensal"
+  dest$devido <- dplyr::case_when(
+    per == "nunca" ~ FALSE,
+    is.na(ult) ~ TRUE,                                   # primeiro relatório
+    per %in% names(MESES_PERIODO) ~ meses >= unname(MESES_PERIODO[per]),
+    TRUE ~ FALSE)
+  dest
+}
+
+# ===========================================================================
+# Junta tudo
+# ===========================================================================
+
+recomendacoes_rodada <- function(col, ctfb, gbif, data_rodada = Sys.Date(), resp = ler_csv_sis("respostas.csv"),
+                                 dest = ler_csv_sis("destinatarios.csv"), dir_h = file.path(sis_dir(), "historico"),
+                                 resumo_csv = file.path(OUT, "tabelas", "recomendacoes_resumo.csv")) {
+  nomes_colecao <- if (!is.null(dest)) { d <- dplyr::distinct(dplyr::filter(dest, !is.na(tag_ipt)), tag_ipt, .keep_all = TRUE)
+                                         stats::setNames(d$colecao, d$tag_ipt) }
+  recs <- dplyr::bind_rows(col, ctfb, recs_discordancias(col, resp, nomes_colecao))
+  recs <- aplicar_gbif(recs, gbif)
+  recs <- aplicar_historico(recs, data_rodada, dir_h)
+  recs <- aplicar_respostas(recs, resp)
+  if (!is.null(resumo_csv)) {
+    dir.create(dirname(resumo_csv), showWarnings = FALSE, recursive = TRUE)
+    readr::write_csv(dplyr::count(recs, tipo_destino, codigo, estado, confianca), resumo_csv)
+  }
+  recs
+}
+
+# ===========================================================================
+# 10.6 Saídas por destinatário
+# ===========================================================================
+
+ROTULO <- c(
+  "COL-01" = "Nome válido do CTFB", "COL-02" = "Nome ambíguo", "COL-03" = "Grafia do nome",
+  "COL-04" = "Nome ausente do CTFB", "COL-05" = "País x coordenada", "COL-06" = "Georreferência",
+  "COL-07" = "UF fora do CTFB", "COL-08" = "Coordenadas verbatim", "COL-09" = "Darwin Core",
+  "COL-10" = "Publicação no IPT", "COL-11" = "Outlier da espécie", "CTFB-01" = "Inclusão de espécie", "CTFB-02" = "Ampliação de UF",
+  "CTFB-03" = "Distribuição ausente", "CTFB-04" = "Sinonímia pouco adotada", "CTFB-05" = "Lacunas de acervo",
+  "CTFB-07" = "Discordâncias de curadores")
+
+# Agrupa as linhas de destinatarios.csv em pessoas-papel: cada pessoa recebe um conjunto de saídas
+# como curador(a) e outro como coordenador(a) do CTFB (ids <pessoa>_curador e <pessoa>_ctfb).
+pessoas_papel <- function(dest) {
+  dest <- dplyr::filter(dest, (papel == "curador" & !is.na(tag_ipt)) | (papel == "coordenador_ctfb" & !is.na(taxa)))
+  dest$id <- paste(slug(dest$nome), ifelse(dest$papel == "curador", "curador", "ctfb"), sep = "_")
+  split(dest, dest$id)
+}
+
+# Recomendações que cabem a uma pessoa-papel
+# arquitetura.md: 10.6 Saídas por destinatário
+recs_do_destinatario <- function(recs, p, extra = ler_csv_sis("hierarquia_extra.csv")) {
+  fora <- c("nao_adotada", "ja_corrigida_base_interna")
+  if (p$papel[1] == "curador") {
+    r <- dplyr::filter(recs, tipo_destino == "colecao", destino %in% p$tag_ipt)
+  } else {
+    r <- dplyr::filter(recs, tipo_destino == "ctfb")
+    r <- r[casa_taxa(hierarquia_tokens(r, extra), taxa_lista(p$taxa)), , drop = FALSE]
+  }
+  r <- r[!(r$estado %in% fora), , drop = FALSE]
+  estado_destinatario(r, p$ultimo_relatorio[1])
+}
+
+# Números para o texto do e-mail (lidos pela thread de rascunhos: resumo.json)
+resumo_destinatario <- function(r, p, snapshot_info = list()) {
+  ab <- r[r$estado_dest != "resolvida" & !(r$codigo %in% SO_PLANILHA), , drop = FALSE]
+  n <- function(cod) sum(ab$codigo == cod)
+  top <- ab[ab$confianca == "alta", , drop = FALSE]
+  exemplo <- if (nrow(top)) {
+    cod <- names(sort(table(top$codigo), decreasing = TRUE))[1]
+    sprintf("%d registros com %s", sum(top$codigo == cod), tolower(ROTULO[[cod]]))
+  } else NA_character_
+  list(id = p$id[1], nome = p$nome[1], email = stats::na.omit(p$email)[1] %||% NA_character_, papel = p$papel[1],
+       colecao = paste(unique(stats::na.omit(p$colecao)), collapse = "; "),
+       tags_ipt = unique(stats::na.omit(p$tag_ipt)),
+       taxa = taxa_lista(p$taxa),
+       n_total = nrow(ab), n_alta = sum(ab$confianca == "alta"), n_media = sum(ab$confianca == "media"),
+       n_baixa = sum(ab$confianca == "baixa"), n_informativa = sum(ab$confianca == "informativa"),
+       n_so_planilha = sum(r$codigo %in% SO_PLANILHA & r$estado_dest != "resolvida"),
+       n_novas = sum(r$estado_dest == "nova"), n_persistentes = sum(r$estado_dest == "persistente"),
+       n_resolvidas = sum(r$estado_dest == "resolvida"), n_reabertas = sum(r$estado_dest == "reaberta"),
+       exemplo_principal = exemplo,
+       n_ctfb01 = n("CTFB-01"), n_ctfb02 = n("CTFB-02"), n_ctfb03 = n("CTFB-03"), n_ctfb04 = n("CTFB-04"),
+       n_ctfb05 = n("CTFB-05"), n_ctfb07 = n("CTFB-07"),
+       ctfb_versao = snapshot_info$ctfb_versao %||% NA_character_,
+       data_snapshot = snapshot_info$data_snapshot %||% NA_character_)
+}
+
+COLS_PLANILHA <- c("chave", "codigo", "confianca", "estado_dest", "primeira_vez", "resolvida_em", "occurrenceID", "catalogNumber",
+                   "nome_publicado", "nome_ctfb", "taxon", "classe", "ordem", "familia", "uf", "lat", "lon",
+                   "n_registros", "n_colecoes", "n_instituicoes", "n_localidades", "colecoes", "detalhe", "atualidade",
+                   "gbif_issues", "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone", "link_gbif",
+                   "resposta", "justificativa")
+
+planilha_destinatario <- function(r, arq, titulo) {
+  wb <- openxlsx::createWorkbook()
+  if (!"gbif_id" %in% names(r)) r$gbif_id <- NA_character_
+  r$link_gbif <- ifelse(!is.na(r$gbif_id), paste0("https://www.gbif.org/occurrence/", r$gbif_id), NA_character_)
+  openxlsx::addWorksheet(wb, "Resumo")
+  openxlsx::writeData(wb, "Resumo", data.frame(x = c(titulo,
+    "Estas são sugestões, não exigências: a sua opinião taxonômica pode ser diferente, e isso é legítimo.",
+    "Se quiser, preencha as colunas 'resposta' (adotada, nao_adotada, ja_corrigida_base_interna, a_verificar) e 'justificativa'. Não responder também está tudo bem.",
+    "Itens marcados nao_adotada deixam de ser reenviados, a menos que a evidência mude.")), colNames = FALSE)
+  if (nrow(r)) {
+    resumo <- r |> dplyr::count(codigo, estado_dest) |>
+      tidyr::pivot_wider(names_from = estado_dest, values_from = n, values_fill = 0)
+    resumo$recomendacao <- unname(ROTULO[resumo$codigo])
+    openxlsx::writeData(wb, "Resumo", dplyr::relocate(resumo, recomendacao, .after = codigo), startRow = 6)
+  } else {
+    openxlsx::writeData(wb, "Resumo", "Nenhuma recomendação nesta rodada.", startRow = 6)
+  }
+  for (cod in sort(unique(r$codigo))) {
+    aba <- substr(paste(cod, ROTULO[cod]), 1, 31)
+    d <- r[r$codigo == cod, intersect(COLS_PLANILHA, names(r)), drop = FALSE]
+    d <- d[, colSums(!is.na(d)) > 0 | names(d) %in% c("resposta", "justificativa"), drop = FALSE]
+    names(d)[names(d) == "estado_dest"] <- "estado"
+    openxlsx::addWorksheet(wb, aba)
+    aba <- length(names(wb))  # índice da aba: o nome com acento falha fora de locale UTF-8
+    openxlsx::writeDataTable(wb, aba, as.data.frame(d), tableStyle = "TableStyleLight9")
+    ic <- match("resposta", names(d))
+    if (!is.na(ic) && nrow(d))
+      suppressWarnings(openxlsx::dataValidation(wb, aba, cols = ic, rows = 2:(nrow(d) + 1), type = "list",
+                               value = '"adotada,nao_adotada,ja_corrigida_base_interna,a_verificar"'))
+    openxlsx::freezePane(wb, aba, firstRow = TRUE)
+    openxlsx::setColWidths(wb, aba, cols = seq_along(d), widths = "auto")
+  }
+  openxlsx::saveWorkbook(wb, arq, overwrite = TRUE)
+  arq
+}
+
+# Versão do CTFB citada nos relatórios: a do {faunabr} (ex.: 1.58), que é a fonte da distribuição e a versão
+# publicada do catálogo. O dwcaVersion do ctfb.duckdb guarda uma data antiga do EML (2015) e não serve como versão.
+info_ctfb_relatorio <- function(snapshot_info, ctfb_uf = NULL, dir_faunabr = "dados/ctfb/faunabr") {
+  si <- snapshot_info
+  v <- NA_character_
+  if (!is.null(ctfb_uf) && file.exists(ctfb_uf))
+    v <- utils::tail(sort(unique(arrow::read_parquet(ctfb_uf, col_select = "versao_ctfb")$versao_ctfb)), 1)
+  if (!is.na(v)) {
+    si$ctfb_versao <- v
+    pasta <- file.path(dir_faunabr, v)
+    si$ctfb_pubdate <- if (dir.exists(pasta)) paste("obtida em", format(file.mtime(pasta), "%d/%m/%Y")) else NA_character_
+  }
+  si
+}
+
+# Uma pasta por pessoa-papel devida: planilha .xlsx + relatório HTML + resumo.json (+ dados .rds)
+# Nada é enviado: os rascunhos de e-mail são montados a partir destas pastas e revisados pelo Walter.
+# arquitetura.md: 10.6 Saídas por destinatário
+saidas_destinatarios <- function(recs, snapshot_info, data_rodada = Sys.Date(), dir = file.path(OUT, "destinatarios"),
+                                 qmd = "relatorio_destinatario.qmd", dest = ler_csv_sis("destinatarios.csv"),
+                                 renderizar = TRUE) {
+  data_rodada <- as.Date(data_rodada)
+  dest <- destinatarios_devidos(dest, data_rodada)
+  copias <- dplyr::filter(dest, papel == "tecnico_copia", !is.na(email))
+  pessoas <- pessoas_papel(dplyr::filter(dest, devido))
+  raiz <- file.path(dir, format(data_rodada, "%Y-%m")); dir.create(raiz, showWarnings = FALSE, recursive = TRUE)
+  manifesto <- list(); arqs <- character()
+  for (p in pessoas) {
+    r <- recs_do_destinatario(recs, p)
+    id <- p$id[1]
+    pasta <- file.path(raiz, id); dir.create(pasta, showWarnings = FALSE, recursive = TRUE)
+    rotulo_dest <- if (p$papel[1] == "curador") paste(unique(p$colecao), collapse = "; ") else
+      paste("CTFB:", paste(taxa_lista(p$taxa), collapse = ", "))
+    titulo <- sprintf("Recomendações coleções ↔ CTFB, %s, para %s (%s)", format(data_rodada, "%m/%Y"), p$nome[1], rotulo_dest)
+    res <- resumo_destinatario(r, p, snapshot_info)
+    res$cc <- if (p$papel[1] == "curador") unique(copias$email[copias$tag_ipt %in% p$tag_ipt]) else character()
+    xlsx <- planilha_destinatario(r, file.path(pasta, sprintf("recomendacoes_%s.xlsx", id)), titulo)
+    jsonlite::write_json(res, file.path(pasta, "resumo.json"), auto_unbox = TRUE, pretty = TRUE, na = "null")
+    rds <- normalizePath(file.path(pasta, "dados.rds"), mustWork = FALSE)
+    saveRDS(list(pessoa = p, recs = r, titulo = titulo, data = data_rodada, snapshot = snapshot_info,
+                 rotulo = ROTULO, so_planilha = SO_PLANILHA, resumo = res), rds)
+    html <- sprintf("relatorio_%s.html", id)
+    if (renderizar) {
+      st <- system2("quarto", c("render", qmd, "--quiet", "-P", paste0("dados:", rds), "--output", html), stdout = FALSE)
+      if (st != 0) stop("Falha ao renderizar o relatório de ", p$nome[1])
+      file.rename(html, file.path(pasta, html))
+      arqs <- c(arqs, file.path(pasta, html))
+    }
+    arqs <- c(arqs, xlsx)
+    manifesto[[id]] <- tibble::tibble(id = id, nome = p$nome[1], email = res$email, cc = paste(res$cc, collapse = "; "),
+                                      papel = p$papel[1], destino = rotulo_dest, n_total = res$n_total, n_alta = res$n_alta,
+                                      pasta = normalizePath(pasta, mustWork = FALSE),
+                                      sem_email = is.na(res$email))
+  }
+  man <- dplyr::bind_rows(manifesto)
+  readr::write_csv(man, file.path(raiz, "destinatarios_da_rodada.csv"), na = "")
+  c(arqs, file.path(raiz, "destinatarios_da_rodada.csv"))
+}

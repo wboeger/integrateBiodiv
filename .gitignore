@@ -28,3 +28,7 @@ dados/ctfb/faunabr/
 __pycache__/
 *.pyc
 artigo/Michel-Manuscrito*.docx
+dados/sistema/cache_gbif/
+dados/sistema/respostas_recebidas/
+.pytest_cache/
+dados/sistema/historico/

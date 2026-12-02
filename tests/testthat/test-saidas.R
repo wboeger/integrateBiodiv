@@ -1,0 +1,61 @@
+# Teste de ponta a ponta das saídas por destinatário (planilha, resumo.json, relatório HTML)
+
+test_that("saídas por pessoa-papel: pastas, planilhas, resumo.json e manifesto", {
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("jsonlite")
+  tem_quarto <- nzchar(Sys.which("quarto"))
+  dir_sis <- file.path(tempdir(), "sis_saidas"); dir.create(dir_sis, showWarnings = FALSE)
+  readr::write_csv(fx_extra(), file.path(dir_sis, "hierarquia_extra.csv"))
+  withr_env <- Sys.getenv("SISTEMA_DIR"); Sys.setenv(SISTEMA_DIR = dir_sis); on.exit(Sys.setenv(SISTEMA_DIR = withr_env))
+  b <- fx_recs_brutas()
+  # COL-09 só na planilha
+  b$col <- dplyr::bind_rows(b$col, tibble::tibble(chave = "COL-09|ufpr_dzup_coleoptera_01|licenca", codigo = "COL-09",
+                                                  destino = "ufpr_dzup_coleoptera_01", detalhe = "Darwin Core / EML: critério não atendido: licenca",
+                                                  confianca_base = "alta", evidencia = "", tipo_destino = "colecao"))
+  dest <- fx_dest()
+  recs <- recomendacoes_rodada(b$col, b$ctfb, NULL, as.Date("2026-12-05"), resp = NULL, dest = dest,
+                               dir_h = file.path(dir_sis, "historico"), resumo_csv = NULL)
+  saida <- file.path(tempdir(), "dest_saidas")
+  old <- setwd(raiz); on.exit(setwd(old), add = TRUE)
+  arqs <- saidas_destinatarios(recs, list(ctfb_versao = "1.2.3", ctfb_pubdate = "2026-11-01", data_snapshot = "2026-11-30"),
+                               as.Date("2026-12-05"), dir = saida, dest = dest, renderizar = tem_quarto)
+  raiz_r <- file.path(saida, "2026-12")
+  man <- readr::read_csv(file.path(raiz_r, "destinatarios_da_rodada.csv"), show_col_types = FALSE)
+  # Dani pediu "nunca"; o técnico só vai em cópia
+  expect_setequal(man$id, c("ana_curadora_curador", "ana_curadora_ctfb", "bia_coleop_ctfb", "caio_aranha_ctfb"))
+  expect_equal(man$cc[man$id == "ana_curadora_curador"], "tec@x.br")
+  expect_true(man$sem_email[man$id == "caio_aranha_ctfb"])
+  for (id in man$id) {
+    expect_true(file.exists(file.path(raiz_r, id, sprintf("recomendacoes_%s.xlsx", id))))
+    expect_true(file.exists(file.path(raiz_r, id, "resumo.json")))
+    if (tem_quarto) expect_true(file.exists(file.path(raiz_r, id, sprintf("relatorio_%s.html", id))))
+  }
+  res <- jsonlite::read_json(file.path(raiz_r, "ana_curadora_curador", "resumo.json"))
+  expect_equal(res$papel, "curador"); expect_equal(res$ctfb_versao, "1.2.3")
+  expect_equal(res$n_so_planilha, 1)
+  expect_true(res$n_alta >= 3)
+  rb <- jsonlite::read_json(file.path(raiz_r, "bia_coleop_ctfb", "resumo.json"))
+  expect_equal(rb$n_ctfb01, 1); expect_equal(rb$n_ctfb02, 1)
+  # a planilha da curadora tem a aba de Darwin Core e a coluna de resposta
+  abas <- openxlsx::getSheetNames(file.path(raiz_r, "ana_curadora_curador", "recomendacoes_ana_curadora_curador.xlsx"))
+  expect_true("COL-09 Darwin Core" %in% abas); expect_true("Resumo" %in% abas)
+  a1 <- openxlsx::read.xlsx(file.path(raiz_r, "ana_curadora_curador", "recomendacoes_ana_curadora_curador.xlsx"), sheet = "COL-01 Nome válido do CTFB")
+  expect_true(all(c("chave", "resposta", "justificativa", "estado") %in% names(a1)))
+  if (tem_quarto) {
+    html <- paste(readLines(file.path(raiz_r, "ana_curadora_curador", "relatorio_ana_curadora_curador.html"), warn = FALSE), collapse = "\n")
+    expect_match(html, "sugestões, não exigências")
+    expect_false(grepl("COL-09", html, fixed = TRUE))                 # só na planilha
+    hc <- paste(readLines(file.path(raiz_r, "ana_curadora_ctfb", "relatorio_ana_curadora_ctfb.html"), warn = FALSE), collapse = "\n")
+    expect_match(hc, "Coccinelloidea")
+    expect_false(grepl("Calosoma", hc, fixed = TRUE))                 # Carabidae não é da Ana
+  }
+})
+
+test_that("a versão do CTFB nos relatórios vem do faunabr, não do dwcaVersion antigo", {
+  skip_if_not_installed("arrow")
+  d <- file.path(tempdir(), "fb"); dir.create(file.path(d, "1.58"), recursive = TRUE, showWarnings = FALSE)
+  pq <- file.path(tempdir(), "ctfb_uf.parquet")
+  arrow::write_parquet(data.frame(taxonid = "1", versao_ctfb = c("1.57", "1.58")), pq)
+  si <- info_ctfb_relatorio(list(ctfb_versao = "2015-08-10T11:33:16.996-03:00"), pq, d)
+  expect_equal(si$ctfb_versao, "1.58"); expect_match(si$ctfb_pubdate, "^obtida em")
+  expect_equal(info_ctfb_relatorio(list(ctfb_versao = "x"), NULL)$ctfb_versao, "x")
+})

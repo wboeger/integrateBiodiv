@@ -1,0 +1,166 @@
+# Recomendações coleções ↔ CTFB: catálogo e piloto
+
+> Rascunho de 01/12/2026, etapa 1 do plano do sistema de relatórios. Para aprovação.
+> Este documento define **o que** o sistema recomenda, a quem, com que evidência e
+> como cada recomendação é conferida no GBIF. As regras vêm dos blocos A, B e D de
+> `arquitetura.md` (etapas 3, 4, 6 e 8), que continuam sendo a fonte da verdade da análise.
+
+## Princípios
+
+1. **O CTFB é a única referência taxonômica e de distribuição.** O GBIF nunca decide se um
+   nome ou uma UF está certo. Ele serve para duas coisas:
+   - **atualidade**: o registro ainda está publicado, e na mesma forma? (Se não estiver,
+     a recomendação pode já ter sido resolvida ou estar obsoleta.)
+   - **corroboração**: os indicadores de qualidade do próprio GBIF (`issues`) ou registros
+     independentes de outros conjuntos de dados apontam na mesma direção?
+2. **Sinal não é prova.** Outlier, UF fora do CTFB e nome ausente podem ser erros ou
+   descobertas. O texto das recomendações diz "verificar", nunca "está errado", exceto nos
+   erros estritos (Zizka et al. 2020): coordenada impossível, fora do Brasil num registro
+   declarado do Brasil, nome malformado ou erro de grafia.
+3. **Cada recomendação tem uma chave estável** (tipo + identificador do registro ou do par
+   táxon–UF). Com ela, o sistema compara uma rodada com a outra e marca cada item como
+   `nova`, `persistente` ou `resolvida`. Isso permite que cada destinatário escolha a
+   própria periodicidade e receba tudo o que mudou desde o último relatório.
+4. **Recomendações são sugestões, nunca exigências.** (Pedido do Walter, 01/12/2026.) O
+   curador ou o coordenador pode ter outra opinião sobre a taxonomia da espécie ou do grupo,
+   e essa opinião é legítima. O CTFB é a referência *de comparação*, não uma autoridade que
+   obriga. Por isso:
+   - o texto usa "considerar", "avaliar", "verificar", nunca "corrigir" ou "atualizar"
+     como ordem;
+   - cada item da planilha tem uma coluna de **resposta** com as opções `adotada`,
+     `não adotada (opinião taxonômica diferente)`, `já corrigida na base interna`,
+     `a verificar` e um campo livre de justificativa, todos opcionais;
+   - um item marcado `não adotada` **deixa de ser reenviado** e sai das contagens de
+     pendências. Volta só se a evidência mudar (por exemplo, nova versão do CTFB ou nova
+     coleção com o mesmo sinal);
+   - não responder também é uma resposta aceitável: o item aparece como `sem resposta`,
+     nunca como "atrasado" ou "descumprido";
+   - as discordâncias de curadores sobre nomes são, elas mesmas, informação útil para o
+     CTFB e voltam ao coordenador do grupo como item informativo (CTFB-07), sem juízo de
+     quem está certo;
+   - no artigo e nos relatórios, uma recomendação não adotada não é contada como erro da
+     coleção nem do CTFB.
+5. **Nada é enviado automaticamente.** O sistema gera rascunhos de e-mail com o relatório
+   e a planilha anexos, e o Walter revisa antes do envio.
+
+## Níveis de confiança
+
+| Nível | Critério |
+|---|---|
+| **Alta** | Regra determinística sobre o CTFB (ex.: sinônimo com um único nome aceito) **ou** sinal da análise + indicador do GBIF concordante. |
+| **Média** | Sinal da análise sem corroboração do GBIF, mas acima do limiar de evidência. |
+| **Baixa** | Sinal isolado (uma coleção, poucas localidades). Entra só na planilha, não no texto do relatório. |
+
+## A. Recomendações para as coleções (curadores)
+
+Uma linha da planilha por **registro** (`occurrenceID`/`catalogNumber`), agrupada por tipo.
+
+| Código | Recomendação | Gatilho (análise) | Conferência no GBIF | Confiança |
+|---|---|---|---|---|
+| **COL-01** | Considerar o nome válido do CTFB (o nome publicado é sinônimo no CTFB) | Etapa 3: `sinônimo` com um único nome aceito | Registro ainda publicado com o mesmo `scientificName` | Alta |
+| **COL-02** | Revisar identificação: nome ambíguo ou homônimo | Etapa 3: `homônimo/ambíguo` ou sinônimo *pro parte* (vários aceitos) | Registro ainda publicado | Média |
+| **COL-03** | Verificar a grafia do nome | Etapa 6.3: nome ausente a distância pequena de um nome do CTFB | Issue `TAXON_MATCH_FUZZY` corrobora | Alta |
+| **COL-04** | Verificar nome ausente do CTFB (só nesta coleção) | Etapa 6.3: nome bem formado, ausente, em uma só coleção | Ocorrências do nome em outros conjuntos do GBIF (contagem, informativa) | Baixa a média |
+| **COL-05** | Verificar país ou coordenada | Etapa 4.1: país declarado Brasil, coordenada fora do recorte territorial do Walter (terra + mar + ZEE + plataforma estendida; decisão de 02/12/2026; enquanto o recorte não está no pipeline, terra + ZEE) | Issue `COUNTRY_COORDINATE_MISMATCH` | Alta |
+| **COL-06** | Revisar georreferência (erro típico) | Etapa 4.2: zero, equador, centroide de UF/município/país, capital, instituição, sinal invertido, lat/lon trocadas | Issues `ZERO_COORDINATE`, `PRESUMED_NEGATED_*`, `PRESUMED_SWAPPED_COORDINATE`, `COORDINATE_INVALID` | Alta se corroborado; senão média |
+| **COL-07** | Verificar ocorrência numa UF que o CTFB não lista | Etapa 6.4: `nova_fraca` | Outros espécimes preservados da espécie na mesma UF no GBIF (se houver, o item vira candidato para o CTFB e é dito à coleção) | Baixa a média |
+| **COL-08** | Publicar coordenadas recuperáveis em `decimalLatitude/Longitude` | Etapa 8.3 / 4.1: coordenadas só em `verbatim*` ou com vírgula decimal | Registro sem coordenadas interpretadas no GBIF (`hasCoordinate=false`) | Alta |
+| **COL-09** | Ajustes de Darwin Core | Etapa 8.1: termos fora do padrão, `basisOfRecord` fora do vocabulário, licença ausente, EML sem contato/criador | Não se aplica (metadado do recurso) | Alta |
+| **COL-10** | Atualizar a publicação no IPT | Etapa 8.2: recurso desatualizado ou contagem divergente da do GBIF | Contagem de registros do conjunto no GBIF | Alta |
+| **COL-11** | Verificar outlier da espécie ("verificar; pode ser nova ocorrência") | Etapa 4.3: localidade muito distante das demais da espécie (decisão do Walter, 02/12/2026: código próprio) | Outros espécimes preservados da espécie na mesma UF no GBIF | Média |
+
+Fica de fora das recomendações (só aparece como contexto no relatório): registros
+identificados só até gênero ou acima, porque não há ação clara a pedir.
+
+## B. Recomendações para o CTFB (coordenadores de grupo)
+
+Uma linha da planilha por **táxon** ou **par táxon–UF**, separada pelo grupo taxonômico
+do CTFB, para que cada coordenador receba só o seu grupo.
+
+| Código | Recomendação | Gatilho (análise) | Conferência no GBIF | Confiança |
+|---|---|---|---|---|
+| **CTFB-01** | Avaliar inclusão de espécie (candidata a omissão) | Etapa 6.3: nome bem formado, ausente do CTFB (nem como sinônimo), em **≥ 2 coleções independentes** | Nome no backbone do GBIF com autoria; nº de espécimes preservados do Brasil em outros conjuntos | Alta com GBIF concordante; senão média |
+| **CTFB-02** | Avaliar ampliação de distribuição (UF nova) | Etapa 6.4: `nova_forte` (≥ 2 coleções e ≥ 3 localidades, só registros validados) | Espécimes preservados independentes (outros conjuntos) na mesma UF | Alta com GBIF concordante; senão média |
+| **CTFB-03** | Propor distribuição para espécie sem UF no CTFB | Etapa 6.4: espécie sem nenhuma UF no CTFB e com registros validados | Igual ao CTFB-02 | Média |
+| **CTFB-04** | Revisar a divulgação de sinonímia pouco adotada | Etapas 6.1 e 6.2: espécie visível só por sinônimo, ou com sinônimo usado em ≥ 2 coleções | Não se aplica | Média (informativa) |
+| **CTFB-05** | Lacunas de acervo (informativo) | Etapa 6.1 / 7.3: espécies válidas sem nenhum espécime publicado, por grupo | Não se aplica | Informativa |
+| **CTFB-06** | Tipos citados não localizados | Etapa 6.5 (B3) | Busca por `catalogNumber` + `collectionCode` no GBIF | **Suspenso**: a tabela de tipos do CTFB veio vazia |
+| **CTFB-07** | Discordâncias de curadores (informativo) | Respostas `não adotada` dos curadores a COL-01 a COL-04, com a justificativa | Não se aplica | Informativa |
+
+O CTFB **nunca** recebe recomendação de retirar uma UF ou um nome: falta de registro não
+é prova de ausência (`ctfb_sem_registro` só aparece como contexto).
+
+## Formato das saídas
+
+- **Planilha** (`.xlsx`), uma por destinatário: aba `Resumo`; uma aba por código de
+  recomendação; colunas comuns `chave`, `codigo`, `confianca`, `estado`, `resposta`, `justificativa`
+  (nova/persistente/resolvida), `primeira_vez` (data da rodada), mais as colunas
+  específicas (nome publicado, nome válido do CTFB, UF, coordenadas, link para o
+  registro no GBIF e no IPT).
+- **Relatório curto** (Quarto → HTML e PDF), um por destinatário: o que mudou desde o
+  último relatório, as recomendações de confiança alta e média em texto, gráficos simples
+  e uma nota de método com as versões do CTFB e do snapshot.
+- **Rascunho de e-mail** com os dois anexos (ver plano, etapa 3).
+
+## Cadastro pelos curadores (nova coleção e endereço de IPT)
+
+Pedido do Walter (01/12/2026): o curador pode cadastrar uma coleção nova e o endereço do
+IPT dela.
+
+- **Formulário único**, com link no rodapé de todo e-mail e relatório. Campos: nome da
+  coleção, instituição, URL do IPT (ou do recurso), nome e e-mail do curador,
+  periodicidade desejada dos relatórios e observações. O mesmo formulário serve para
+  **atualizar** um endereço de IPT que mudou ou trocar o curador responsável.
+- **Validação automática** na rodada seguinte (scripts que já existem em
+  `descobrir_ipts.py` e `saude_ipt.py`): o IPT responde, o recurso tem DwC-A, o núcleo é
+  `Occurrence`, há espécimes preservados de animais com país Brasil, e o conjunto está (ou
+  não) no GBIF. O resultado vai para `ipts_candidatos.csv` com a origem `curador`.
+- **Aprovação humana**, como já previsto na decisão 4 de `arquitetura.md`: o Walter aprova
+  antes de a coleção entrar em `ipt_sources.csv` e em `destinatarios.csv`. O curador recebe
+  uma resposta (rascunho) dizendo se a coleção entrou ou o que falta, por exemplo "o
+  recurso não tem registros do Brasil".
+- **Verificação do e-mail**: o contato informado é comparado com o contato do EML do
+  recurso. Se forem diferentes, o item fica marcado para o Walter conferir, para evitar
+  que alguém se cadastre como curador de uma coleção que não é sua.
+- **Onde fica o formulário** (decidido em 01/12/2026): Google Forms gravando numa planilha
+  na pasta "colecoes e ctfb" do Drive. O curador não precisa de conta. O GitHub Actions lê
+  a planilha a cada rodada.
+
+## Piloto (escolhido pelo Walter em 01/12/2026)
+
+Curadores conferidos nos metadados (EML) publicados no GBIF em 01/12/2026. Os e-mails
+ficam fora deste arquivo, em `dados/sistema/destinatarios.csv`.
+
+| Coleção | IPT | Espécimes | Curador(es) no EML | Situação |
+|---|---|---|---|---|
+| Coleção de Peixes do Depto. de Zoologia da UFRGS (`colecao_ictio_ufrgs_01`) | SiBBr | 29.943 | Luiz Malabarba e André Netto-Ferreira (curadores); Juliano Ferrer (técnico) | Pronta |
+| MPEG – Ophidia (`museu_paraense_emilio_goeldi_ophidia_collection`) | SiBBr | 27.108 | Ana Prudente | Pronta |
+| MPEG – Lacertilia (`museu_paraense_emilio_goeldi-lacertilia_collection`) | SiBBr | 32.840 | Ana Prudente | Pronta |
+| DZUP – Coleoptera (`ufpr_dzup_coleoptera_01`) | SiBBr | 181.091 | John Lattke (curador geral da DZUP) e Lúcia Massutti de Almeida (professora, a coleopterista) | Pronta; falta definir o destinatário principal |
+| MCTP – Aranhas, Arachnida e Myriapoda (`mctp-aranhas`) | CRIA | 46.270 | Renato Augusto Teixeira | Pronta; acrescentada para testar um segundo servidor IPT |
+| Arachnida do Instituto Butantan (IBSP; Brescovit) | — | — | — | **Não publicada** no GBIF nem nos IPTs da lista (há ~4,8 mil registros com `institutionCode` IBSP, espalhados em conjuntos de outros publicadores) |
+
+Grupos do CTFB envolvidos: Peixes (Actinopterygii), Serpentes, "Lagartos" (Squamata),
+Coleoptera e Arachnida.
+
+Observações:
+- MCTP–Aranhas (IPT do CRIA) entrou para testar um segundo servidor IPT e cobrir Arachnida
+  enquanto o IBSP não publica. Na DZUP, o relatório vai para os dois curadores.
+- O IBSP é um bom primeiro caso para o **cadastro pelo curador**: o Brescovit cadastraria
+  a coleção pelo formulário assim que houver um IPT, e o sistema passa a incluí-la.
+
+## Decisões do Walter (01/12/2026)
+
+1. Piloto: tabela acima; na DZUP, os dois curadores; MCTP–Aranhas incluída.
+2. Limiares: ≥ 2 coleções independentes (CTFB-01, CTFB-02) e ≥ 3 localidades (CTFB-02).
+3. COL-09 e COL-10 (Darwin Core e IPT) só na planilha, fora do texto do e-mail.
+4. Idioma: português.
+5. Rascunhos de e-mail no Gmail do Walter.
+6. Formulário de cadastro e de periodicidade: Google Forms + planilha no Drive.
+7. CTFB-07 mostra a coleção que discordou.
+
+## Nota técnica
+
+O acesso à API do GBIF (`api.gbif.org`) está bloqueado no contêiner em nuvem desta sessão.
+As conferências no GBIF vão rodar no GitHub Actions (que tem acesso) ou no seu computador.
+Isso não afeta esta etapa de definição.
