@@ -5,6 +5,8 @@ test_that("regras das coleções: cada gatilho gera o código certo (COL-01 a CO
   por_id <- split(col$codigo, col$occurrenceID)
   expect_equal(por_id[["urn:occ:01"]], "COL-01")
   expect_equal(col$nome_ctfb[col$codigo == "COL-01"], "Cycloneda sanguinea")
+  expect_equal(cap1(c("cycloneda sanguinea", NA)), c("Cycloneda sanguinea", NA))
+  expect_equal(slug(c("André Netto-Ferreira", "LÚCIA Massutti")), c("andre_netto_ferreira", "lucia_massutti"))
   expect_equal(por_id[["urn:occ:08"]], "COL-02")
   expect_equal(por_id[["urn:occ:03"]], "COL-03")
   expect_equal(col$nome_ctfb[col$codigo == "COL-03"], "Eriopis connexa")

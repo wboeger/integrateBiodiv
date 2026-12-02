@@ -9,7 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/quarto/bin:$PATH"
-export LANG="${LANG:-pt_BR.UTF-8}"
+export LANG="${LANG:-en_US.UTF-8}" LC_ALL="${LC_ALL:-${LANG:-en_US.UTF-8}}"  # openxlsx e Quarto precisam de UTF-8
 
 testes() {
   Rscript -e 'testthat::test_dir("tests/testthat", reporter = "summary", stop_on_failure = TRUE)'

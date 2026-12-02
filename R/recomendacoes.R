@@ -20,10 +20,18 @@ ler_csv_sis <- function(nome, dir = sis_dir(), ...) {
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
+# "cycloneda sanguinea" -> "Cycloneda sanguinea" (nome_validado pode vir em minúsculas)
+cap1 <- function(x) ifelse(is.na(x), NA_character_, paste0(toupper(substr(x, 1, 1)), substr(x, 2, nchar(x))))
+
 # chave estável: código + identificador (registro ou táxon-UF)
 chave_rec <- function(codigo, ...) paste(codigo, ..., sep = "|")
 
-slug <- function(x) gsub("^_|_$", "", gsub("[^a-z0-9]+", "_", tolower(iconv(x, to = "ASCII//TRANSLIT"))))
+# Transliteração explícita (não depende do locale nem do iconv, que no macOS gera é -> 'e)
+slug <- function(x) {
+  x <- chartr("\u00e1\u00e0\u00e2\u00e3\u00e4\u00e9\u00e8\u00ea\u00eb\u00ed\u00ec\u00ee\u00ef\u00f3\u00f2\u00f4\u00f5\u00f6\u00fa\u00f9\u00fb\u00fc\u00e7\u00f1\u00fd\u00c1\u00c0\u00c2\u00c3\u00c4\u00c9\u00c8\u00ca\u00cb\u00cd\u00cc\u00ce\u00cf\u00d3\u00d2\u00d4\u00d5\u00d6\u00da\u00d9\u00db\u00dc\u00c7\u00d1\u00dd",
+              "aaaaaeeeeiiiiooooouuuucnyaaaaaeeeeiiiiooooouuuucny", enc2utf8(x))
+  gsub("^_|_$", "", gsub("[^a-z0-9]+", "_", tolower(x)))
+}
 
 # Códigos que ficam só na planilha (decisão 3 do Walter, 01/12/2026)
 SO_PLANILHA <- c("COL-09", "COL-10")
@@ -45,7 +53,7 @@ regras_colecoes <- function(r, aus, ufw) {
     if (is.null(d) || !nrow(d)) return(NULL)
     d$detalhe <- detalhe; d$evidencia <- evidencia
     dplyr::transmute(d, chave = chave_rec(codigo, colecao, occurrenceID), codigo = codigo, destino = colecao,
-                     occurrenceID, catalogNumber, nome_publicado, nome_ctfb = nome_validado, classe, ordem, familia,
+                     occurrenceID, catalogNumber, nome_publicado, nome_ctfb = cap1(nome_validado), classe, ordem, familia,
                      genero = genus, uf, lat, lon, detalhe, confianca_base = confianca, evidencia = as.character(evidencia))
   }
   ra <- dplyr::inner_join(dplyr::filter(r, categoria_taxonomica == "ausente_ctfb"), aus, by = c("genus", "epiteto"))
@@ -100,7 +108,9 @@ recs_dwc_ipt <- function(conf_arq = file.path(OUT, "tabelas", "conformidade_dwc_
                                   confianca_base = "alta", evidencia = "")
     }
   }
-  if (!is.null(prob_ipt) && nrow(prob_ipt)) {
+  # prob_ipt (etapa 1) é uma lista; as falhas por coleção estão em $falhas (achado na rodada de teste de 02/12/2026)
+  if (is.list(prob_ipt) && !is.data.frame(prob_ipt)) prob_ipt <- prob_ipt$falhas
+  if (is.data.frame(prob_ipt) && nrow(prob_ipt)) {
     out$ipt <- dplyr::transmute(prob_ipt, chave = chave_rec("COL-10", colecao, problema), codigo = "COL-10", destino = colecao,
                                 detalhe = paste("Publicação no IPT:", problema), confianca_base = "alta", evidencia = "")
   }
@@ -215,7 +225,7 @@ hierarquia_ctfb <- function(ctfb_db) {
   if (is.null(ctfb_db) || !file.exists(ctfb_db)) return(NULL)
   con <- DBI::dbConnect(duckdb::duckdb(), dbdir = ctfb_db, read_only = TRUE); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   cols <- DBI::dbGetQuery(con, "SELECT column_name FROM information_schema.columns WHERE table_name = 'taxon'")$column_name
-  extra <- intersect(c("family", "genus", "higherClassification"), cols)
+  extra <- intersect(c("class", "order", "family", "genus"), cols)
   if (!length(extra)) return(NULL)
   sel <- paste(sprintf("any_value(\"%s\") AS \"%s\"", extra, extra), collapse = ", ")
   tibble::as_tibble(DBI::dbGetQuery(con, sprintf("SELECT CAST(\"taxonID\" AS VARCHAR) AS taxonid, %s FROM taxon GROUP BY 1", sel)))
@@ -257,9 +267,15 @@ recs_ctfb <- function(registros, universo, nomes_ausentes, distribuicao, ctfb_db
   fam <- function(d) {
     if (is.null(d)) return(d)
     d$genero_tmp <- sub(" .*", "", d[[intersect(c("taxon", "especie", "nome"), names(d))[1]]])
-    if (!is.null(h) && "taxonid" %in% names(d) && "family" %in% names(h))
-      d <- dplyr::left_join(d, dplyr::select(h, taxonid, familia_ctfb = family), by = "taxonid")
-    else d$familia_ctfb <- NA_character_
+    for (v in c("classe", "ordem")) if (!v %in% names(d)) d[[v]] <- NA_character_
+    if (!is.null(h) && "taxonid" %in% names(d) && "family" %in% names(h)) {
+      d <- dplyr::left_join(d, dplyr::select(h, taxonid, familia_ctfb = family,
+                                             dplyr::any_of(c(classe_ctfb = "class", ordem_ctfb = "order"))), by = "taxonid")
+      # espécies sem UF no CTFB (CTFB-03) chegam sem classe e ordem: completa pelo CTFB, para rotear ao coordenador
+      if ("classe_ctfb" %in% names(d)) d$classe <- dplyr::coalesce(d$classe, d$classe_ctfb)
+      if ("ordem_ctfb" %in% names(d)) d$ordem <- dplyr::coalesce(d$ordem, d$ordem_ctfb)
+      d <- dplyr::select(d, -dplyr::any_of(c("classe_ctfb", "ordem_ctfb")))
+    } else d$familia_ctfb <- NA_character_
     d <- dplyr::left_join(d, dplyr::select(gen, genero_tmp = genero, familia_univ = familia), by = "genero_tmp")
     d$familia <- dplyr::coalesce(d$familia_ctfb, if ("familia" %in% names(d)) d$familia else NA_character_, d$familia_univ)
     dplyr::select(d, -genero_tmp, -familia_ctfb, -familia_univ)
@@ -604,6 +620,7 @@ planilha_destinatario <- function(r, arq, titulo) {
     d <- d[, colSums(!is.na(d)) > 0 | names(d) %in% c("resposta", "justificativa"), drop = FALSE]
     names(d)[names(d) == "estado_dest"] <- "estado"
     openxlsx::addWorksheet(wb, aba)
+    aba <- length(names(wb))  # índice da aba: o nome com acento falha fora de locale UTF-8
     openxlsx::writeDataTable(wb, aba, as.data.frame(d), tableStyle = "TableStyleLight9")
     ic <- match("resposta", names(d))
     if (!is.na(ic) && nrow(d))
