@@ -174,7 +174,7 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
      Brasil em terra, sem erro típico, sem outlier, nome válido ou sinônimo). Por espécie
      e UF, contar registros, coleções e localidades distintas (0,01°) e classificar:
      - `confirmada`: a UF está no CTFB e tem registro validado;
-     - `nova_forte`: a UF não está no CTFB e tem ≥2 coleções e ≥3 localidades (proposta
+     - `nova_forte`: a UF não está no CTFB e tem ≥2 instituições e ≥3 localidades (proposta
        de inclusão no CTFB);
      - `nova_fraca`: a UF não está no CTFB e a evidência é menor (só reportada);
      - `ctfb_sem_registro`: a UF está no CTFB sem registro validado (mantida; falta de
@@ -207,6 +207,25 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
 8.3. `R/conformidade.R`: resumo por critério (coleções e registros), licenças, termos fora
      do padrão, coordenadas com vírgula decimal (recuperáveis), pontuações por coleção e
      relação com os problemas de A1 (Spearman). Figura `conformidade_dwc`.
+
+### 10. Sistema de recomendações coleções ↔ CTFB (em implementação; detalhes em `recomendacoes.md`)
+Usa os resultados das etapas 3, 4, 6 e 8 para gerar, a cada rodada mensal, recomendações
+específicas para cada coleção (COL-01 a COL-10) e para cada grupo do CTFB (CTFB-01 a
+CTFB-07). As recomendações são **sugestões, nunca exigências**: o curador ou o coordenador
+pode ter outra opinião taxonômica.
+10.1. Recomendações para as coleções (sinônimo, nome ambíguo, grafia, nome ausente, país ×
+     coordenada, erro típico, fora da distribuição, coordenada verbatim, Darwin Core, IPT).
+10.2. Recomendações para o CTFB (inclusão de espécie, ampliação de UF, distribuição ausente,
+     sinonímia pouco adotada, lacunas de acervo, discordâncias de curadores).
+10.3. Conferência no GBIF (`python/conferencia_gbif.py`): atualidade do registro, issues do
+     GBIF e espécimes de conjuntos independentes. O GBIF corrobora; o CTFB é a referência.
+10.4. Estado (nova, persistente, resolvida, reaberta) por chave estável; respostas opcionais
+     em `dados/sistema/respostas.csv`; "não adotada" encerra o item até a evidência mudar.
+10.5. Periodicidade escolhida por cada destinatário (`dados/sistema/destinatarios.csv`).
+10.6. Saídas por destinatário: planilha `.xlsx` e relatório HTML em `output/destinatarios/`.
+Piloto: UFRGS Peixes, MPEG Ophidia e Lacertilia, DZUP Coleoptera, MCTP Aranhas (IBSP
+Arachnida aguarda publicação). Rascunhos de e-mail no Gmail do Walter; nada é enviado
+automaticamente. Rodada mensal no GitHub Actions (etapa futura).
 
 ## Saídas
 - **Tabelas**: universo e filtros por coleção; estado taxonômico e geográfico por coleção;
@@ -267,7 +286,14 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
     `accepted` e `synonym`, então variante ortográfica, duvidoso e mal-aplicado não ocorrem
     como categorias.
 
+16. (01/12/2026) Etapa 10 (numerada 9 no primeiro rascunho) acrescentada com autorização do Walter: sistema de recomendações
+    para coleções e CTFB (`recomendacoes.md`), com as decisões dele registradas lá.
+
+17. (02/12/2026) Decidido pelo Walter: "coleções independentes" = **instituições distintas**. Dois
+    recursos IPT da mesma instituição (ex.: MPEG Ophidia e MPEG Lacertilia) contam como uma só fonte de
+    evidência. Critério mínimo para B1 (candidato a omissão forte) e B2 (`nova_forte`): ≥2 instituições;
+    B2 também ≥3 localidades. Vale também para as recomendações da etapa 10 (CTFB-01, CTFB-02, CTFB-04).
+    A unidade de análise das etapas 5 (comparação entre coleções) continua sendo o recurso IPT.
+
 ## Decisões em aberto
-- Critério mínimo de "coleções independentes" e de registros para B1 e B2 (proposto: ≥2
-  coleções; B2 também ≥3 localidades). Vale o proposto até o usuário dizer o contrário.
 - B3 (tipos) não foi feito: a tabela `taxon_types_and_specimen` do CTFB veio vazia na ingestão. Reavaliar se uma nova versão do CTFB trouxer os tipos.

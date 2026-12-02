@@ -1,0 +1,8 @@
+# Ambiente Python (.venv) do projeto
+duckdb
+pandas
+pyarrow
+rapidfuzz
+dwca-reader
+requests
+pytest

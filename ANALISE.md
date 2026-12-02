@@ -103,3 +103,66 @@ O desfecho geográfico compara apenas o país declarado (BR, BRA, Brasil, Brazil
 As coordenadas passaram a ler `verbatimLatitude/Longitude` quando o par decimal falta (número simples, vírgula decimal ou graus-minutos-segundos com S/W/O). No universo, 32.364 registros ganharam coordenadas assim. UTM e formatos sem símbolo de grau não são lidos.
 
 Resultado após a reexecução: 7,7% dos 1.718.289 registros com coordenadas avaliáveis têm problema geográfico (4,2% se a ZEE for incluída). Registros com UF avaliada: 645.870 dentro e 101.280 fora das UFs do CTFB.
+
+## Sistema de recomendações, piloto (etapa 10; 02/12/2026)
+
+```mermaid
+flowchart LR
+  REG[registros 4.4] --> RC[recs_col: COL-01..10]
+  AUS[nomes_ausentes 6.3] --> RC
+  DIST[distribuicao 6.4] --> RC
+  CONF[conformidade e IPT, etapa 8] --> RC
+  REG --> RT[recs_ctf: CTFB-01..05]
+  AUS --> RT
+  DIST --> RT
+  COB[cobertura 6.1] --> RT
+  RC --> GIN[recs_para_gbif] --> GB[conferencia_gbif.py: rede]
+  RT --> GIN
+  RC --> R[recs: confiança, estado, CTFB-07]
+  RT --> R
+  GB --> R
+  RESP[respostas.csv] --> R
+  DR[data_rodada] --> R
+  R --> S[saidas_dest: xlsx + HTML + resumo.json por pessoa e papel]
+  DEST[destinatarios.csv + hierarquia_extra.csv] --> S
+```
+
+Regras e textos em `recomendacoes.md` (projeto). Escolhas do código:
+
+- **Limiares.** Vêm prontos das etapas 6.3 (`candidato_omissao_forte`: ≥ 2 instituições) e 6.4 (`nova_forte`: ≥ 2 instituições
+  e ≥ 3 localidades, só registros validados). CTFB-04 usa o mesmo critério (sinônimo usado por coleções de ≥ 2 instituições).
+- **Coleções independentes = instituições distintas** (decisão do Walter, 02/12/2026). Dois recursos IPT da mesma instituição
+  (ex.: MPEG Ophidia e MPEG Lacertilia) não são evidências independentes: compartilham curadoria, práticas de identificação e,
+  às vezes, duplicatas. A instituição de cada recurso (`R/instituicoes.R`) vem de `dados/instituicoes_correcoes.csv`, senão do
+  `institutionCode` majoritário (> 50% dos registros, normalizado), senão da organização publicadora no GBIF, senão o próprio
+  recurso conta como instituição. A tabela `output/tabelas/instituicoes_colecoes.csv` mostra a escolha e a fonte, para revisão.
+  Isso muda os resultados das etapas 6.3 e 6.4 no artigo (texto ajustado); a unidade de análise do GLMM continua o recurso.
+- **CTFB-03 com evidência fraca** (uma coleção ou poucas localidades) entra com confiança **baixa**, ou seja, só na planilha.
+  O catálogo não diz isso explicitamente; assim o limiar combinado vale também para espécies sem UF no CTFB.
+- **Roteamento aos coordenadores do CTFB por táxon, em qualquer nível** (decisão do Walter, 02/12/2026: cada coordenador recebe
+  só os seus táxons). `destinatarios.csv` tem a coluna `taxa`; cada recomendação tem classe, ordem, família e gênero, e
+  `dados/sistema/hierarquia_extra.csv` liga famílias a superfamílias (Coccinelloidea, Staphylinoidea) e ordens a grupos
+  informais (Acari, Myriapoda, Reptilia). Família vem do CTFB pelo `taxonID` quando há; senão, da família mais frequente do
+  gênero no universo.
+- **Uma saída por pessoa e papel** (`<pessoa>_curador`, `<pessoa>_ctfb`): quem é curador e coordenador recebe os dois
+  conjuntos. O técnico da coleção vai em cópia (`cc` no manifesto). Coordenadores sem e-mail têm saídas geradas, marcadas
+  `sem_email`.
+- **Estado por destinatário.** O livro `dados/sistema/historico/recs_AAAA-MM.rds` guarda a rodada e mantém itens resolvidos por 12
+  meses. Cada destinatário vê o que mudou desde o **seu** último relatório (`ultimo_relatorio`, atualizado por
+  `scripts/marcar_enviados.R` depois do envio). Reprocessar no mesmo mês não muda as datas.
+- **COL-05 e COL-11** (decisões do Walter, 02/12/2026). COL-05 usa o recorte territorial (terra, mar, ZEE e plataforma
+  continental estendida) lido de `dados/intermediarios/recorte_registros.parquet` (`dentro_recorte` por registro); enquanto
+  o recorte não estiver no pipeline, usa terra + ZEE (`fora_zee`), que já reduz os falsos positivos de registros marinhos.
+  O texto da recomendação diz qual limite foi usado. Outliers saíram do COL-07 e viraram COL-11, em confiança média
+  ("verificar; pode ser nova ocorrência"); COL-07 ficou só para UF não listada com evidência fraca (baixa).
+- **Periodicidade.** `a_definir` vale como mensal até o destinatário escolher; `nunca` não recebe.
+- **Respostas.** `nao_adotada` e `ja_corrigida_base_interna` saem das pendências. `nao_adotada` volta como `reaberta` se a
+  evidência mudar (para COL-01 a COL-03, o nome sugerido pelo CTFB; para COL-04 e CTFB-01..03, o número de coleções e
+  localidades). `scripts/importar_respostas.R` lê as planilhas devolvidas.
+- **GBIF.** Sobe a confiança só quando corrobora: COL-03 com `TAXON_MATCH_FUZZY`; COL-06 com issue de coordenada; COL-04/07
+  e CTFB-01/02/03 com espécimes preservados de conjuntos que não são a evidência. Registro que sumiu do GBIF ou cujo nome já
+  mudou é marcado na coluna `atualidade` ("pode já ter sido resolvido"), sem mudar a recomendação.
+- **Testes.** `tests/testthat` (regras, limiares, estado, respostas, periodicidade, roteamento, saídas) e `tests/python`
+  (conferência no GBIF com a API simulada) rodam sem rede e sem dados reais; o GitHub Actions roda os dois a cada push.
+- **Ainda não rodado com os dados reais**: o contêiner em nuvem não alcança IPTs nem o GBIF; a rodada real é
+  `scripts/rodar_recomendacoes.sh` no computador do Walter.
