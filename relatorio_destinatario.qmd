@@ -81,7 +81,7 @@ if (!nrow(prioridade)) {
     cat(sprintf("\n### %s: %s (%s)\n\n%s.\n\n", cod, x$rotulo[cod], itens(nrow(d)), d$detalhe[1]))
     ex <- head(d, 10)
     if (eh_ctfb) {
-      print(knitr::kable(ex |> transmute(Táxon = taxon, UF = uf, Coleções = coalesce(colecoes, as.character(n_colecoes)),
+      print(knitr::kable(ex |> transmute(Táxon = taxon, UF = uf, Coleções = coalesce(colecoes, as.character(n_colecoes)), Instituições = n_instituicoes,
                                          Localidades = n_localidades,
                                          `Outros conjuntos no GBIF` = gbif_outros_conjuntos)))
     } else {
@@ -100,8 +100,8 @@ if (!nrow(prioridade)) {
 - **GBIF:** usado só para conferir se o registro ainda está publicado, se os indicadores de qualidade do GBIF apontam o mesmo
   problema e se há espécimes de outros conjuntos de dados que corroboram a sugestão.
 - **Confiança:** alta = regra direta sobre o CTFB ou sinal confirmado pelo GBIF; média = sinal acima do limiar de evidência;
-  baixa = sinal isolado (só na planilha). Inclusão de espécie exige ≥ 2 coleções independentes; ampliação de distribuição
-  exige registros validados de ≥ 2 coleções e ≥ 3 localidades.
+  baixa = sinal isolado (só na planilha). Inclusão de espécie exige coleções de ≥ 2 instituições (dois recursos da mesma instituição contam
+  como uma só fonte); ampliação de distribuição exige registros validados de ≥ 2 instituições e ≥ 3 localidades.
 - Outliers e ocorrências fora da UF listada podem ser **novas ocorrências**, não erros. O sistema nunca sugere retirar um
   nome ou uma UF do CTFB: falta de registro não é prova de ausência.
 

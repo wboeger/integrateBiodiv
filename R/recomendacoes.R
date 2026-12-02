@@ -156,6 +156,7 @@ regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL) {
   completa <- function(d) {
     if (is.null(d)) return(NULL)
     for (v in c("classe", "ordem", "familia", "colecoes")) if (!v %in% names(d)) d[[v]] <- NA_character_
+    if ("n_colecoes" %in% names(d) && !"n_instituicoes" %in% names(d)) d$n_instituicoes <- d$n_colecoes
     d
   }
   aus <- completa(aus); dist <- completa(dist); sin <- completa(sin); cob <- completa(cob)
@@ -163,9 +164,9 @@ regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL) {
   if (!is.null(aus) && nrow(aus)) {
     out$c1 <- dplyr::filter(aus, categoria == "candidato_omissao_forte") |>
       dplyr::transmute(chave = chave_rec("CTFB-01", nome), codigo = "CTFB-01", taxon = nome, classe, ordem, familia,
-                       uf = NA_character_, n_registros, n_colecoes, n_localidades, colecoes,
-                       detalhe = "Nome bem formado, ausente do CTFB, usado por coleções independentes; avaliar inclusão",
-                       confianca_base = "media", evidencia = paste(n_colecoes, n_localidades))
+                       uf = NA_character_, n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
+                       detalhe = "Nome bem formado, ausente do CTFB, usado por coleções de pelo menos duas instituições; avaliar inclusão",
+                       confianca_base = "media", evidencia = paste(n_instituicoes, n_localidades))
   }
   if (!is.null(dist) && nrow(dist)) {
     tem <- dist |> dplyr::group_by(taxonid) |>
@@ -173,31 +174,31 @@ regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL) {
     dist <- dplyr::left_join(dist, tem, by = "taxonid")
     out$c2 <- dist |> dplyr::filter(status == "nova_forte", tem_uf_ctfb) |>
       dplyr::transmute(chave = chave_rec("CTFB-02", taxonid, uf), codigo = "CTFB-02", taxon = especie, classe, ordem, familia, uf,
-                       n_registros, n_colecoes, n_localidades, colecoes,
-                       detalhe = "UF não listada no CTFB com evidência consistente (registros validados de ≥ 2 coleções e ≥ 3 localidades); avaliar ampliação da distribuição",
-                       confianca_base = "media", evidencia = paste(n_colecoes, n_localidades))
+                       n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
+                       detalhe = "UF não listada no CTFB com evidência consistente (registros validados de ≥ 2 instituições e ≥ 3 localidades); avaliar ampliação da distribuição",
+                       confianca_base = "media", evidencia = paste(n_instituicoes, n_localidades))
     # CTFB-03: sem UF nenhuma no CTFB. Com evidência fraca (nova_fraca) fica em confiança baixa (só planilha),
     # para respeitar o limiar de >= 2 coleções e >= 3 localidades (ANALISE.md, 02/12/2026).
     out$c3 <- dist |> dplyr::filter(status %in% c("nova_forte", "nova_fraca"), !tem_uf_ctfb) |>
       dplyr::transmute(chave = chave_rec("CTFB-03", taxonid, uf), codigo = "CTFB-03", taxon = especie, classe, ordem, familia, uf,
-                       n_registros, n_colecoes, n_localidades, colecoes,
+                       n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
                        detalhe = "Espécie sem distribuição por UF no CTFB; registros validados sugerem esta UF",
                        confianca_base = ifelse(status == "nova_forte", "media", "baixa"),
-                       evidencia = paste(n_colecoes, n_localidades))
+                       evidencia = paste(n_instituicoes, n_localidades))
   }
   if (!is.null(sin) && nrow(sin)) {
     out$c4 <- sin |>
       dplyr::transmute(chave = chave_rec("CTFB-04", taxonid), codigo = "CTFB-04", taxon, classe, ordem, familia, uf = NA_character_,
-                       n_registros, n_colecoes, n_localidades = NA_real_, colecoes,
+                       n_registros, n_colecoes, n_instituicoes, n_localidades = NA_real_, colecoes,
                        detalhe = ifelse(algum_valido %in% TRUE | algum_valido %in% "TRUE",
-                                        "Sinônimo ainda usado por duas ou mais coleções; avaliar a divulgação da sinonímia",
+                                        "Sinônimo ainda usado por coleções de duas ou mais instituições; avaliar a divulgação da sinonímia",
                                         "Espécie visível nas coleções só por sinônimo; avaliar a divulgação da sinonímia"),
-                       confianca_base = "informativa", evidencia = as.character(n_colecoes))
+                       confianca_base = "informativa", evidencia = as.character(n_instituicoes))
   }
   if (!is.null(cob) && nrow(cob)) {
     out$c5 <- cob |> dplyr::filter(!(coberta %in% TRUE | coberta %in% "TRUE")) |>
       dplyr::transmute(chave = chave_rec("CTFB-05", taxonid), codigo = "CTFB-05", taxon = especie, classe, ordem, familia,
-                       uf = NA_character_, n_registros = 0, n_colecoes = 0, n_localidades = 0, colecoes = NA_character_,
+                       uf = NA_character_, n_registros = 0, n_colecoes = 0, n_instituicoes = 0, n_localidades = 0, colecoes = NA_character_,
                        detalhe = "Espécie válida sem nenhum espécime nas coleções publicadas (lacuna de acervo)",
                        confianca_base = "informativa", evidencia = "")
   }
@@ -221,7 +222,7 @@ hierarquia_ctfb <- function(ctfb_db) {
 }
 
 # Leitura dos resultados da análise -> regras_ctfb()
-recs_ctfb <- function(registros, universo, nomes_ausentes, distribuicao, ctfb_db = NULL,
+recs_ctfb <- function(registros, universo, nomes_ausentes, distribuicao, ctfb_db = NULL, instituicoes = NULL,
                       cobertura_arq = file.path(OUT, "tabelas", "cobertura_especies_ctfb.csv")) {
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   gen <- DBI::dbGetQuery(con, sprintf("SELECT trim(genus) AS genero, any_value(class) AS classe, any_value(\"order\") AS ordem,
@@ -237,13 +238,19 @@ recs_ctfb <- function(registros, universo, nomes_ausentes, distribuicao, ctfb_db
     SELECT CAST(taxonid_ctfb AS VARCHAR) AS taxonid, uf, string_agg(DISTINCT colecao, '; ') AS colecoes
     FROM read_parquet('%s') WHERE uf IS NOT NULL AND taxonid_ctfb IS NOT NULL GROUP BY 1, 2", registros))
   dist <- dplyr::left_join(distribuicao$tabela, cols_uf, by = c("taxonid", "uf"))
+  inst_sql <- if (!is.null(instituicoes)) sprintf("read_parquet('%s')", instituicoes) else
+    "(SELECT NULL::VARCHAR AS colecao, NULL::VARCHAR AS instituicao WHERE false)"
+  # CTFB-04: sinônimo usado por coleções de >= 2 instituições
   sin <- tibble::as_tibble(DBI::dbGetQuery(con, sprintf("
-    SELECT CAST(taxonid_ctfb AS VARCHAR) AS taxonid, any_value(nome_validado) AS taxon, any_value(classe) AS classe,
-           any_value(ordem) AS ordem, count(*) AS n_registros, count(DISTINCT colecao) AS n_colecoes,
-           string_agg(DISTINCT colecao, '; ') AS colecoes,
-           bool_or(categoria_taxonomica = 'valido') AS algum_valido
-    FROM read_parquet('%s') WHERE categoria_taxonomica IN ('sinonimo', 'valido')
-    GROUP BY 1 HAVING count(DISTINCT colecao) FILTER (WHERE categoria_taxonomica = 'sinonimo') >= 2", registros)))
+    SELECT CAST(r.taxonid_ctfb AS VARCHAR) AS taxonid, any_value(r.nome_validado) AS taxon, any_value(r.classe) AS classe,
+           any_value(r.ordem) AS ordem, count(*) AS n_registros, count(DISTINCT r.colecao) AS n_colecoes,
+           count(DISTINCT coalesce(i.instituicao, 'RECURSO:' || r.colecao)) AS n_instituicoes,
+           string_agg(DISTINCT r.colecao, '; ') AS colecoes,
+           bool_or(r.categoria_taxonomica = 'valido') AS algum_valido
+    FROM read_parquet('%s') r LEFT JOIN %s i ON i.colecao = r.colecao
+    WHERE r.categoria_taxonomica IN ('sinonimo', 'valido')
+    GROUP BY 1 HAVING count(DISTINCT coalesce(i.instituicao, 'RECURSO:' || r.colecao)) FILTER (WHERE r.categoria_taxonomica = 'sinonimo') >= 2",
+    registros, inst_sql)))
   cob <- if (file.exists(cobertura_arq)) readr::read_csv(cobertura_arq, show_col_types = FALSE, col_types = readr::cols(taxonid = "c"))
   # família: do CTFB pelo taxonid quando houver; senão do universo pelo gênero
   h <- hierarquia_ctfb(ctfb_db)
@@ -570,7 +577,7 @@ resumo_destinatario <- function(r, p, snapshot_info = list()) {
 
 COLS_PLANILHA <- c("chave", "codigo", "confianca", "estado_dest", "primeira_vez", "resolvida_em", "occurrenceID", "catalogNumber",
                    "nome_publicado", "nome_ctfb", "taxon", "classe", "ordem", "familia", "uf", "lat", "lon",
-                   "n_registros", "n_colecoes", "n_localidades", "colecoes", "detalhe", "atualidade",
+                   "n_registros", "n_colecoes", "n_instituicoes", "n_localidades", "colecoes", "detalhe", "atualidade",
                    "gbif_issues", "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone", "link_gbif",
                    "resposta", "justificativa")
 

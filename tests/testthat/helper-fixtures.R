@@ -1,7 +1,7 @@
 # Dados fictícios para testar o sistema de recomendações (etapa 10) sem rede e sem o snapshot real.
 raiz <- normalizePath(file.path(testthat::test_path(), "..", ".."))
 OUT <- file.path(tempdir(), "output_teste"); INT <- file.path(tempdir(), "int_teste")
-source(file.path(raiz, "R", "recomendacoes.R"))
+source(file.path(raiz, "R", "recomendacoes.R")); source(file.path(raiz, "R", "instituicoes.R"))
 
 # registros de duas coleções do piloto (um por gatilho)
 fx_registros <- function() {

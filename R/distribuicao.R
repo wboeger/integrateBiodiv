@@ -3,7 +3,8 @@
 # outlier, nome válido ou sinônimo resolvido no CTFB) servem de evidência de distribuição.
 # O CTFB nunca perde UF por esta análise; ele só ganha candidatas a inclusão.
 
-distribuicao_corrigida <- function(registros, ctfb_uf, dir = file.path(OUT, "tabelas"),
+# "Coleções independentes" = instituições distintas (decisão do Walter, 02/12/2026; ver R/instituicoes.R).
+distribuicao_corrigida <- function(registros, ctfb_uf, instituicoes = NULL, dir = file.path(OUT, "tabelas"),
                                    min_colecoes = 2, min_localidades = 3) {
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
@@ -16,10 +17,19 @@ distribuicao_corrigida <- function(registros, ctfb_uf, dir = file.path(OUT, "tab
     WHERE tem_coord AND geo_classe = 'terra' AND NOT erro_tipico AND NOT outlier_f
       AND uf IS NOT NULL AND taxonid_ctfb IS NOT NULL
       AND categoria_taxonomica IN ('valido', 'sinonimo')", registros))
+  if (!is.null(instituicoes)) {
+    DBI::dbExecute(con, sprintf("CREATE TEMP TABLE inst AS SELECT colecao, instituicao FROM read_parquet('%s')", instituicoes))
+    DBI::dbExecute(con, "ALTER TABLE val ADD COLUMN instituicao VARCHAR")
+    DBI::dbExecute(con, "UPDATE val SET instituicao = inst.instituicao FROM inst WHERE inst.colecao = val.colecao")
+  } else {
+    DBI::dbExecute(con, "ALTER TABLE val ADD COLUMN instituicao VARCHAR")
+  }
+  DBI::dbExecute(con, "UPDATE val SET instituicao = 'RECURSO:' || colecao WHERE instituicao IS NULL")
   DBI::dbExecute(con, sprintf("
     CREATE TEMP TABLE ev AS
     SELECT taxonid, any_value(nome_validado) AS especie, uf, count(*) AS n_registros,
-           count(DISTINCT colecao) AS n_colecoes, count(DISTINCT (lon, lat)) AS n_localidades
+           count(DISTINCT colecao) AS n_colecoes, count(DISTINCT instituicao) AS n_instituicoes,
+           count(DISTINCT (lon, lat)) AS n_localidades
     FROM val GROUP BY taxonid, uf"))
   # todos os pares espécie-UF do CTFB entram (inclusive sem nenhum registro): servem ao planejamento de inventários
   DBI::dbExecute(con, sprintf("
@@ -27,10 +37,11 @@ distribuicao_corrigida <- function(registros, ctfb_uf, dir = file.path(OUT, "tab
     SELECT coalesce(e.taxonid, c.taxonid) AS taxonid, coalesce(e.especie, c.especie) AS especie,
            coalesce(c.classe, (SELECT any_value(k.classe) FROM ctfb_uf k WHERE k.taxonid = e.taxonid)) AS classe,
            coalesce(c.ordem, (SELECT any_value(k.ordem) FROM ctfb_uf k WHERE k.taxonid = e.taxonid)) AS ordem, c.origem, coalesce(e.uf, c.uf) AS uf, coalesce(e.n_registros, 0) AS n_registros,
-           coalesce(e.n_colecoes, 0) AS n_colecoes, coalesce(e.n_localidades, 0) AS n_localidades,
+           coalesce(e.n_colecoes, 0) AS n_colecoes, coalesce(e.n_instituicoes, 0) AS n_instituicoes,
+           coalesce(e.n_localidades, 0) AS n_localidades,
            CASE WHEN c.uf IS NOT NULL AND e.uf IS NOT NULL THEN 'confirmada'
                 WHEN c.uf IS NOT NULL THEN 'ctfb_sem_registro'
-                WHEN e.n_colecoes >= %d AND e.n_localidades >= %d THEN 'nova_forte'
+                WHEN e.n_instituicoes >= %d AND e.n_localidades >= %d THEN 'nova_forte'
                 ELSE 'nova_fraca' END AS status
     FROM ev e FULL JOIN ctfb_uf c ON c.taxonid = e.taxonid AND c.uf = e.uf", min_colecoes, min_localidades))
   tab <- DBI::dbGetQuery(con, "SELECT * FROM corrigida ORDER BY status, especie, uf")

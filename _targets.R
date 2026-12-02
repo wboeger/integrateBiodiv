@@ -48,7 +48,10 @@ list(
   tar_target(conf_faunabr, confere_faunabr(ctfb_uf, ctfb_duckdb)),
   tar_target(registros, registros_finais(base, outliers, ctfb_uf, f("registros.parquet")), format = "file"),  # 4.4
   tar_target(dados, carregar_registros(registros), format = "parquet"),
-  tar_target(distribuicao, distribuicao_corrigida(registros, ctfb_uf)),                  # 6.4
+  # coleções independentes = instituições distintas (R/instituicoes.R; correções em dados/instituicoes_correcoes.csv)
+  tar_target(inst_correcoes, "dados/instituicoes_correcoes.csv", format = "file"),
+  tar_target(instituicoes, {inst_correcoes; ipts_candidatos; instituicoes_colecoes(universo$universo)}, format = "file"),
+  tar_target(distribuicao, distribuicao_corrigida(registros, ctfb_uf, instituicoes)),     # 6.4
 
   # 5. Coleções ---------------------------------------------------------------
   tar_target(tab_universo, tabela_universo(universo$contagem)),
@@ -70,7 +73,7 @@ list(
   # 6. Retroalimentação lista <-> coleção ---------------------------------------
   tar_target(cobertura, cobertura_ctfb(registros, ctfb_duckdb)),                                # 6.1
   tar_target(discordancia, discordancia_colecoes(registros)),                                   # 6.2
-  tar_target(nomes_ausentes, rodar_python("python/nomes_ausentes.py", ctfb_duckdb, registros, universo$universo,
+  tar_target(nomes_ausentes, rodar_python("python/nomes_ausentes.py", ctfb_duckdb, registros, universo$universo, instituicoes,
                                           file.path(OUT, "tabelas", "nomes_ausentes.csv")), format = "file"),  # 6.3
   tar_target(resumo_ausentes, resumo_nomes_ausentes(nomes_ausentes)),
   tar_target(ident_recente, ano_identificacao(registros, snapshot_duckdb)),                     # 6.6
@@ -108,7 +111,7 @@ list(
   tar_target(sis_respostas, file.path(SIS, "respostas.csv"), format = "file"),
   tar_target(recs_col, {ipt_saude; conf_dwc_arq; recs_colecoes(registros, universo$universo, nomes_ausentes, distribuicao,
                                                                snapshot_duckdb, conf, prob_ipt)}),
-  tar_target(recs_ctf, {cobertura; recs_ctfb(registros, universo$universo, nomes_ausentes, distribuicao, ctfb_duckdb)}),
+  tar_target(recs_ctf, {cobertura; recs_ctfb(registros, universo$universo, nomes_ausentes, distribuicao, ctfb_duckdb, instituicoes)}),
   tar_target(recs_gbif_in, {sis_destinatarios; sis_hierarquia; recs_para_gbif(recs_col, recs_ctf)}, format = "file"),
   # rede (api.gbif.org): roda no computador do Walter; respostas em cache por 25 dias em dados/sistema/cache_gbif/
   tar_target(recs_gbif, rodar_python("python/conferencia_gbif.py", recs_gbif_in, f("gbif_conferencia.parquet")), format = "file"),

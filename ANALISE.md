@@ -129,8 +129,14 @@ flowchart LR
 
 Regras e textos em `recomendacoes.md` (projeto). Escolhas do código:
 
-- **Limiares.** Vêm prontos das etapas 6.3 (`candidato_omissao_forte`: ≥ 2 coleções) e 6.4 (`nova_forte`: ≥ 2 coleções e ≥ 3
-  localidades, só registros validados). "Coleção independente" = recurso IPT, como no resto da análise.
+- **Limiares.** Vêm prontos das etapas 6.3 (`candidato_omissao_forte`: ≥ 2 instituições) e 6.4 (`nova_forte`: ≥ 2 instituições
+  e ≥ 3 localidades, só registros validados). CTFB-04 usa o mesmo critério (sinônimo usado por coleções de ≥ 2 instituições).
+- **Coleções independentes = instituições distintas** (decisão do Walter, 02/12/2026). Dois recursos IPT da mesma instituição
+  (ex.: MPEG Ophidia e MPEG Lacertilia) não são evidências independentes: compartilham curadoria, práticas de identificação e,
+  às vezes, duplicatas. A instituição de cada recurso (`R/instituicoes.R`) vem de `dados/instituicoes_correcoes.csv`, senão do
+  `institutionCode` majoritário (> 50% dos registros, normalizado), senão da organização publicadora no GBIF, senão o próprio
+  recurso conta como instituição. A tabela `output/tabelas/instituicoes_colecoes.csv` mostra a escolha e a fonte, para revisão.
+  Isso muda os resultados das etapas 6.3 e 6.4 no artigo (texto ajustado); a unidade de análise do GLMM continua o recurso.
 - **CTFB-03 com evidência fraca** (uma coleção ou poucas localidades) entra com confiança **baixa**, ou seja, só na planilha.
   O catálogo não diz isso explicitamente; assim o limiar combinado vale também para espécies sem UF no CTFB.
 - **Roteamento aos coordenadores do CTFB por táxon, em qualquer nível** (decisão do Walter, 02/12/2026: cada coordenador recebe
