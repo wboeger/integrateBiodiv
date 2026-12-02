@@ -65,6 +65,13 @@ if (!nrow(ab)) {
     rename(Código = codigo) |>
     knitr::kable() |> print()
 }
+n_ab <- nrow(ab); n_max <- x$resumo$max_prioritarias %||% 300
+if (n_ab > n_max)
+  cat(sprintf("\nSão muitas sugestões para uma rodada só. A aba **Prioritarias** da planilha reúne as %s mais importantes (confiança mais alta e mais recentes primeiro, alternando os tipos); a lista completa fica nas abas por código. Não há pressa nem obrigação de rever tudo.\n", fmt(n_max)))
+lac <- ab[ab$codigo == "CTFB-05", , drop = FALSE]
+if (nrow(lac) && "n_especies" %in% names(lac))
+  cat(sprintf("\nLacunas de acervo (CTFB-05) estão resumidas por família: %s espécies válidas sem nenhum espécime publicado, em %s famílias.\n",
+              fmt(sum(as.numeric(lac$n_especies), na.rm = TRUE)), fmt(nrow(lac))))
 if (!eh_ctfb && n_planilha > 0)
   cat(sprintf("\nAlém disso, a planilha traz %s itens sobre o padrão Darwin Core e a publicação no IPT, que não entram neste texto.\n", fmt(n_planilha)))
 ```

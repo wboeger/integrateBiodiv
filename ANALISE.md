@@ -155,6 +155,13 @@ Regras e textos em `recomendacoes.md` (projeto). Escolhas do código:
   o recorte não estiver no pipeline, usa terra + ZEE (`fora_zee`), que já reduz os falsos positivos de registros marinhos.
   O texto da recomendação diz qual limite foi usado. Outliers saíram do COL-07 e viraram COL-11, em confiança média
   ("verificar; pode ser nova ocorrência"); COL-07 ficou só para UF não listada com evidência fraca (baixa).
+- **CTFB-05 por família** (decisão do Walter, 02/12/2026): uma linha por família com o número de espécies válidas sem
+  espécime e até 10 exemplos (eram ~90 mil linhas de espécie; Coleoptera sozinho tinha ~30 mil).
+- **Limite de prioritárias** (decisão do Walter, 02/12/2026): a aba `Prioritarias` da planilha e o texto do relatório trazem
+  no máximo 300 sugestões por destinatário (`REC_MAX_PRIORITARIAS`). Ordem: confiança, depois novidade, alternando os
+  códigos dentro de cada nível para que um código numeroso (ex.: COL-01 na UFRGS) não ocupe tudo. A lista completa fica nas
+  abas por código; respostas dadas em qualquer aba são importadas. 300 é o que um curador consegue rever numa rodada;
+  com a periodicidade escolhida por ele, o restante aparece nas rodadas seguintes como persistente.
 - **Periodicidade.** `a_definir` vale como mensal até o destinatário escolher; `nunca` não recebe.
 - **Respostas.** `nao_adotada` e `ja_corrigida_base_interna` saem das pendências. `nao_adotada` volta como `reaberta` se a
   evidência mudar (para COL-01 a COL-03, o nome sugerido pelo CTFB; para COL-04 e CTFB-01..03, o número de coleções e

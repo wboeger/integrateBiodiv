@@ -12,7 +12,7 @@ hist <- sort(list.files(file.path(sis_dir(), "historico"), pattern = "^recs_.*\\
 ev <- if (length(hist)) { h <- readRDS(utils::tail(hist, 1)); stats::setNames(as.character(h$evidencia), h$chave) } else character()
 novas <- list()
 for (a in arqs) for (aba in setdiff(openxlsx::getSheetNames(a), "Resumo")) {
-  d <- openxlsx::read.xlsx(a, sheet = aba)
+  d <- openxlsx::read.xlsx(a, sheet = aba, startRow = if (aba == "Prioritarias") 3 else 1)  # respostas também valem na aba Prioritarias
   if (!all(c("chave", "resposta") %in% names(d))) next
   if (!"justificativa" %in% names(d)) d$justificativa <- NA
   d <- d[!is.na(d$resposta) & nzchar(trimws(d$resposta)), c("chave", "resposta", "justificativa"), drop = FALSE]
