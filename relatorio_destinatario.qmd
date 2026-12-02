@@ -95,7 +95,7 @@ if (!nrow(prioridade)) {
 
 ## Como as recomendações foram feitas
 
-- **Referência:** CTFB (`r si$ctfb_versao %||% "?"`, `r si$ctfb_pubdate %||% "?"`). Nenhuma outra lista decide se um nome ou uma UF está certo.
+- **Referência:** CTFB, versão `r si$ctfb_versao %||% "?"``r if (!is.null(si$ctfb_pubdate) && !is.na(si$ctfb_pubdate)) paste0(" (", si$ctfb_pubdate, ")") else ""`. Nenhuma outra lista decide se um nome ou uma UF está certo.
 - **Dados:** registros de espécimes preservados de animais com país Brasil, publicados nos IPTs (snapshot de `r si$data_snapshot %||% "?"`).
 - **GBIF:** usado só para conferir se o registro ainda está publicado, se os indicadores de qualidade do GBIF apontam o mesmo
   problema e se há espécimes de outros conjuntos de dados que corroboram a sugestão.

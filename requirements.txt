@@ -3,6 +3,6 @@ duckdb
 pandas
 pyarrow
 rapidfuzz
-dwca-reader
+python-dwca-reader
 requests
 pytest

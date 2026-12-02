@@ -121,7 +121,7 @@ list(
   # rede (api.gbif.org): roda no computador do Walter; respostas em cache por 25 dias em dados/sistema/cache_gbif/
   tar_target(recs_gbif, rodar_python("python/conferencia_gbif.py", recs_gbif_in, f("gbif_conferencia.parquet")), format = "file"),
   tar_target(recs, {sis_respostas; sis_destinatarios; recomendacoes_rodada(recs_col, recs_ctf, ler_gbif(recs_gbif), data_rodada)}),
-  tar_target(saidas_dest, {sis_destinatarios; sis_hierarquia; saidas_destinatarios(recs, snapshot_info, data_rodada)},
+  tar_target(saidas_dest, {sis_destinatarios; sis_hierarquia; saidas_destinatarios(recs, info_ctfb_relatorio(snapshot_info, ctfb_uf), data_rodada)},
              format = "file"),
 
   # Relatório -----------------------------------------------------------------
