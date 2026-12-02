@@ -14,12 +14,28 @@ test_that("regras das coleções: cada gatilho gera o código certo (COL-01 a CO
   expect_equal(por_id[["urn:occ:05"]], "COL-05")
   expect_equal(por_id[["urn:occ:06"]], "COL-06")
   expect_match(col$detalhe[col$codigo == "COL-06"], "coordenada zero")
-  expect_setequal(col$occurrenceID[col$codigo == "COL-07"], c("urn:occ:02", "urn:occ:10"))
+  expect_equal(col$occurrenceID[col$codigo == "COL-07"], "urn:occ:02")      # UF fora do CTFB (fraca)
+  expect_equal(col$occurrenceID[col$codigo == "COL-11"], "urn:occ:10")      # outlier: código próprio
+  expect_equal(col$confianca_base[col$codigo == "COL-11"], "media")
+  expect_match(col$detalhe[col$codigo == "COL-11"], "pode ser nova ocorrência")
+  expect_match(col$detalhe[col$codigo == "COL-05"], "mar territorial")      # sem ZEE nem recorte: 12 mn
   expect_equal(por_id[["urn:occ:07"]], "COL-08")
   expect_null(por_id[["urn:occ:09"]])                  # registro sem problema: nada
   expect_false(any(duplicated(col$chave)))
   expect_true(all(col$confianca_base[col$codigo %in% c("COL-01", "COL-03", "COL-05", "COL-08")] == "alta"))
   expect_true(all(col$confianca_base[col$codigo %in% c("COL-04", "COL-07")] == "baixa"))
+})
+
+test_that("COL-05 usa o recorte territorial; sem ele, a ZEE; sem ela, o mar territorial", {
+  r <- fx_registros()
+  r$fora_zee <- FALSE                                   # o registro 5 está na ZEE: deixa de ser COL-05
+  c1 <- regras_colecoes(r, fx_ausentes(), fx_ufw())
+  expect_false("COL-05" %in% c1$codigo)
+  r$fora_recorte <- c(rep(FALSE, 8), TRUE, FALSE)       # o recorte manda: registro 9 fora
+  c2 <- regras_colecoes(r, fx_ausentes(), fx_ufw())
+  expect_equal(c2$occurrenceID[c2$codigo == "COL-05"], "urn:occ:09")
+  expect_match(c2$detalhe[c2$codigo == "COL-05"], "plataforma continental estendida")
+  col <- c2
   # a linguagem é de sugestão, nunca de ordem
   expect_false(any(grepl("\\b(corrija|corrigir|atualize|errado)\\b", col$detalhe, ignore.case = TRUE)))
 })
@@ -56,7 +72,7 @@ test_that("conferência no GBIF sobe a confiança só quando corrobora e marca a
   expect_equal(conf("COL-04"), "media")
   expect_equal(conf("CTFB-02"), "alta")
   expect_equal(conf("CTFB-01"), "media")          # sem conjunto independente: fica média
-  expect_equal(r$confianca[r$codigo == "COL-07"], c("baixa", "baixa"))  # não consultado: base
+  expect_equal(r$confianca[r$codigo == "COL-07"], "baixa")  # não consultado: base
   expect_match(r$atualidade[r$codigo == "COL-01"], "outro nome")
   expect_match(r$atualidade[r$codigo == "COL-08"], "não encontrado")
   # sem GBIF nenhum, nada muda

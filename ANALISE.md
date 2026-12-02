@@ -150,6 +150,11 @@ Regras e textos em `recomendacoes.md` (projeto). Escolhas do código:
 - **Estado por destinatário.** O livro `dados/sistema/historico/recs_AAAA-MM.rds` guarda a rodada e mantém itens resolvidos por 12
   meses. Cada destinatário vê o que mudou desde o **seu** último relatório (`ultimo_relatorio`, atualizado por
   `scripts/marcar_enviados.R` depois do envio). Reprocessar no mesmo mês não muda as datas.
+- **COL-05 e COL-11** (decisões do Walter, 02/12/2026). COL-05 usa o recorte territorial (terra, mar, ZEE e plataforma
+  continental estendida) lido de `dados/intermediarios/recorte_registros.parquet` (`dentro_recorte` por registro); enquanto
+  o recorte não estiver no pipeline, usa terra + ZEE (`fora_zee`), que já reduz os falsos positivos de registros marinhos.
+  O texto da recomendação diz qual limite foi usado. Outliers saíram do COL-07 e viraram COL-11, em confiança média
+  ("verificar; pode ser nova ocorrência"); COL-07 ficou só para UF não listada com evidência fraca (baixa).
 - **Periodicidade.** `a_definir` vale como mensal até o destinatário escolher; `nunca` não recebe.
 - **Respostas.** `nao_adotada` e `ja_corrigida_base_interna` saem das pendências. `nao_adotada` volta como `reaberta` se a
   evidência mudar (para COL-01 a COL-03, o nome sugerido pelo CTFB; para COL-04 e CTFB-01..03, o número de coleções e

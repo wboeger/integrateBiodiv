@@ -61,12 +61,13 @@ Uma linha da planilha por **registro** (`occurrenceID`/`catalogNumber`), agrupad
 | **COL-02** | Revisar identificação: nome ambíguo ou homônimo | Etapa 3: `homônimo/ambíguo` ou sinônimo *pro parte* (vários aceitos) | Registro ainda publicado | Média |
 | **COL-03** | Verificar a grafia do nome | Etapa 6.3: nome ausente a distância pequena de um nome do CTFB | Issue `TAXON_MATCH_FUZZY` corrobora | Alta |
 | **COL-04** | Verificar nome ausente do CTFB (só nesta coleção) | Etapa 6.3: nome bem formado, ausente, em uma só coleção | Ocorrências do nome em outros conjuntos do GBIF (contagem, informativa) | Baixa a média |
-| **COL-05** | Verificar país ou coordenada | Etapa 4.1: país declarado Brasil, coordenada fora de Brasil + mar territorial | Issue `COUNTRY_COORDINATE_MISMATCH` | Alta |
+| **COL-05** | Verificar país ou coordenada | Etapa 4.1: país declarado Brasil, coordenada fora do recorte territorial do Walter (terra + mar + ZEE + plataforma estendida; decisão de 02/12/2026; enquanto o recorte não está no pipeline, terra + ZEE) | Issue `COUNTRY_COORDINATE_MISMATCH` | Alta |
 | **COL-06** | Revisar georreferência (erro típico) | Etapa 4.2: zero, equador, centroide de UF/município/país, capital, instituição, sinal invertido, lat/lon trocadas | Issues `ZERO_COORDINATE`, `PRESUMED_NEGATED_*`, `PRESUMED_SWAPPED_COORDINATE`, `COORDINATE_INVALID` | Alta se corroborado; senão média |
-| **COL-07** | Verificar ocorrência fora da UF do CTFB ou outlier | Etapas 4.3 e 6.4: `nova_fraca` ou outlier da espécie | Outros espécimes preservados da espécie na mesma UF no GBIF (se houver, o item vira candidato para o CTFB e é dito à coleção) | Baixa a média |
+| **COL-07** | Verificar ocorrência numa UF que o CTFB não lista | Etapa 6.4: `nova_fraca` | Outros espécimes preservados da espécie na mesma UF no GBIF (se houver, o item vira candidato para o CTFB e é dito à coleção) | Baixa a média |
 | **COL-08** | Publicar coordenadas recuperáveis em `decimalLatitude/Longitude` | Etapa 8.3 / 4.1: coordenadas só em `verbatim*` ou com vírgula decimal | Registro sem coordenadas interpretadas no GBIF (`hasCoordinate=false`) | Alta |
 | **COL-09** | Ajustes de Darwin Core | Etapa 8.1: termos fora do padrão, `basisOfRecord` fora do vocabulário, licença ausente, EML sem contato/criador | Não se aplica (metadado do recurso) | Alta |
 | **COL-10** | Atualizar a publicação no IPT | Etapa 8.2: recurso desatualizado ou contagem divergente da do GBIF | Contagem de registros do conjunto no GBIF | Alta |
+| **COL-11** | Verificar outlier da espécie ("verificar; pode ser nova ocorrência") | Etapa 4.3: localidade muito distante das demais da espécie (decisão do Walter, 02/12/2026: código próprio) | Outros espécimes preservados da espécie na mesma UF no GBIF | Média |
 
 Fica de fora das recomendações (só aparece como contexto no relatório): registros
 identificados só até gênero ou acima, porque não há ação clara a pedir.

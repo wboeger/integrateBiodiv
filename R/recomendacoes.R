@@ -49,6 +49,10 @@ ESTADOS_ABERTOS <- c("nova", "persistente", "reaberta")
 regras_colecoes <- function(r, aus, ufw) {
   r <- tibble::as_tibble(r)
   for (v in c("familia", "genus", "catalogNumber", "coord_origem")) if (!v %in% names(r)) r[[v]] <- NA_character_
+  # COL-05: limite do Brasil = recorte territorial do Walter (terra, mar e plataforma estendida; decisão de 02/12/2026).
+  # Enquanto o recorte não estiver no pipeline, usa terra + ZEE (fora_zee); sem ela, terra + 12 mn (fora_brasil).
+  lim <- limite_col05(r)
+  r$fora_lim <- lim$fora; txt_lim <- lim$texto
   base <- function(d, codigo, detalhe, confianca, evidencia = "") {
     if (is.null(d) || !nrow(d)) return(NULL)
     d$detalhe <- detalhe; d$evidencia <- evidencia
@@ -82,15 +86,26 @@ regras_colecoes <- function(r, aus, ufw) {
     base(col03, "COL-03", "Grafia próxima de um nome do CTFB; verificar a grafia", "alta", col03$nome_validado),
     base(col04, "COL-04", "Nome ausente do CTFB (nem como sinônimo); verificar a identificação ou informar o CTFB", "baixa",
          col04$n_colecoes_nome),
-    base(dplyr::filter(r, fora_brasil %in% TRUE, !(invalida %in% TRUE)), "COL-05",
-         "País declarado Brasil, mas a coordenada cai fora do Brasil e do mar territorial; verificar país ou coordenada", "alta"),
+    base(dplyr::filter(r, fora_lim %in% TRUE, !(invalida %in% TRUE)), "COL-05",
+         paste0("País declarado Brasil, mas a coordenada cai fora ", txt_lim, "; verificar país ou coordenada"), "alta"),
     base(col06, "COL-06", det06, "media"),
-    base(dplyr::filter(r, outlier_f %in% TRUE | em(r, ufw)), "COL-07",
-         "Ocorrência fora da distribuição conhecida (outlier ou UF não listada no CTFB, sem evidência consistente); verificar. Pode ser nova ocorrência",
+    # COL-07: UF que o CTFB não lista, com evidência fraca (só planilha); COL-11: outlier da espécie, à parte
+    # (decisão do Walter, 02/12/2026), em confiança média
+    base(dplyr::filter(r, em(r, ufw)), "COL-07",
+         "Ocorrência numa UF que o CTFB não lista para a espécie, sem evidência consistente; verificar. Pode ser nova ocorrência",
          "baixa"),
+    base(dplyr::filter(r, outlier_f %in% TRUE), "COL-11",
+         "Ocorrência muito distante das demais localidades da espécie (outlier); verificar; pode ser nova ocorrência", "media"),
     base(dplyr::filter(r, coord_origem %in% "verbatim"), "COL-08",
          "Coordenadas só em verbatimLatitude/Longitude; considerar publicá-las em decimalLatitude/Longitude", "alta")
   )
+}
+
+limite_col05 <- function(r) {
+  tem <- function(v) v %in% names(r) && any(!is.na(r[[v]]))
+  if (tem("fora_recorte")) return(list(fora = r$fora_recorte, texto = "do território brasileiro (terra, mar territorial, ZEE e plataforma continental estendida)", limite = "recorte"))
+  if (tem("fora_zee")) return(list(fora = r$fora_zee, texto = "do Brasil e da sua zona econômica exclusiva", limite = "zee"))
+  list(fora = r$fora_brasil, texto = "do Brasil e do mar territorial", limite = "mar_territorial")
 }
 
 # COL-09 / COL-10: uma linha por coleção e critério não atendido (só planilha)
@@ -125,7 +140,8 @@ recs_dwc_ipt <- function(conf_arq = file.path(OUT, "tabelas", "conformidade_dwc_
 }
 
 # Leitura dos resultados da análise -> regras_colecoes()
-recs_colecoes <- function(registros, universo, nomes_ausentes, distribuicao, snapshot_db, conf = NULL, prob_ipt = NULL) {
+recs_colecoes <- function(registros, universo, nomes_ausentes, distribuicao, snapshot_db, conf = NULL, prob_ipt = NULL,
+                          recorte_registros = NULL) {
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   DBI::dbExecute(con, sprintf("ATTACH '%s' AS snap (READ_ONLY)", snapshot_db))
   # catalogNumber não está no universo: vem do snapshot, pelo occurrenceID (normalmente um URN único)
@@ -135,13 +151,20 @@ recs_colecoes <- function(registros, universo, nomes_ausentes, distribuicao, sna
   r <- DBI::dbGetQuery(con, sprintf("
     SELECT r.\"occurrenceID\", r.colecao, r.classe, r.ordem, r.categoria_taxonomica, r.nome_validado,
            CAST(r.taxonid_ctfb AS VARCHAR) AS taxonid, r.uf, r.lat, r.lon, r.tem_coord, r.dentro_br, r.toca_br,
-           r.fora_brasil, r.erro_tipico, r.zero, r.lat_igual_lon, r.centroide_pais_uf, r.capital, r.instituicao,
+           r.fora_brasil, r.fora_zee, r.erro_tipico, r.zero, r.lat_igual_lon, r.centroide_pais_uf, r.capital, r.instituicao,
            r.centroide_uf_mun, r.invalida, r.inversao, r.outlier_f, r.uf_ctfb_status,
            u.\"scientificName\" AS nome_publicado, c.\"catalogNumber\" AS catalogNumber, u.\"collectionCode\" AS collectionCode,
            trim(u.genus) AS genus, u.family AS familia, lower(trim(u.\"specificEpithet\")) AS epiteto, u.coord_origem
     FROM read_parquet('%s') r LEFT JOIN read_parquet('%s') u USING (\"occurrenceID\", colecao)
     LEFT JOIN cat c ON c.\"occurrenceID\" = r.\"occurrenceID\"",
     registros, universo))
+  # recorte territorial (opcional): parquet com occurrenceID, colecao, dentro_recorte
+  if (!is.null(recorte_registros) && file.exists(recorte_registros)) {
+    rc <- tibble::as_tibble(arrow::read_parquet(recorte_registros, col_select = c("occurrenceID", "colecao", "dentro_recorte")))
+    r <- dplyr::left_join(r, rc, by = c("occurrenceID", "colecao"))
+    r$fora_recorte <- r$tem_coord %in% TRUE & r$dentro_recorte %in% FALSE
+    r$fora_recorte[is.na(r$dentro_recorte)] <- NA
+  }
   aus <- readr::read_csv(nomes_ausentes, show_col_types = FALSE) |>
     dplyr::transmute(genus = genero, epiteto, cat_ausente = categoria, sugestao_ctfb, n_colecoes_nome = n_colecoes)
   ufw <- dplyr::filter(distribuicao$flag, status_uf == "nova_fraca") |> dplyr::distinct(occurrenceID, colecao)
@@ -360,6 +383,7 @@ aplicar_gbif <- function(recs, gbif) {
     recs$codigo == "COL-05" ~ "alta",
     recs$codigo == "COL-06" & grepl("ZERO_COORDINATE|PRESUMED_|COORDINATE_INVALID|COORDINATE_OUT_OF_RANGE", iss) ~ "alta",
     recs$codigo %in% c("COL-04", "COL-07") & outros > 0 ~ "media",
+    recs$codigo == "COL-11" & outros > 0 ~ "media",
     recs$codigo %in% c("CTFB-01", "CTFB-02") & outros > 0 ~ "alta",
     recs$codigo == "CTFB-03" & recs$confianca_base == "media" & outros > 0 ~ "alta",
     TRUE ~ recs$confianca_base)
@@ -385,7 +409,7 @@ recs_para_gbif <- function(col, ctfb, saida = file.path(INT, "recs_para_gbif.par
     cand <- readr::read_csv(ipts_cand, show_col_types = FALSE, col_types = readr::cols(.default = "c"))
     chaves <- dplyr::distinct(dplyr::bind_rows(chaves, dplyr::filter(dplyr::select(cand, tag, gbif_key), !is.na(gbif_key))), tag, .keep_all = TRUE)
   }
-  a <- col |> dplyr::filter(destino %in% alvo_col, codigo %in% c("COL-01", "COL-03", "COL-04", "COL-05", "COL-06", "COL-07", "COL-08")) |>
+  a <- col |> dplyr::filter(destino %in% alvo_col, codigo %in% c("COL-01", "COL-03", "COL-04", "COL-05", "COL-06", "COL-07", "COL-08", "COL-11")) |>
     dplyr::left_join(chaves, by = c("destino" = "tag")) |>
     dplyr::transmute(chave, codigo, gbif_key, occurrenceID, catalogNumber, taxon = dplyr::coalesce(nome_ctfb, nome_publicado), uf,
                      gbif_keys_evidencia = gbif_key)
@@ -539,8 +563,8 @@ recomendacoes_rodada <- function(col, ctfb, gbif, data_rodada = Sys.Date(), resp
 ROTULO <- c(
   "COL-01" = "Nome válido do CTFB", "COL-02" = "Nome ambíguo", "COL-03" = "Grafia do nome",
   "COL-04" = "Nome ausente do CTFB", "COL-05" = "País x coordenada", "COL-06" = "Georreferência",
-  "COL-07" = "Fora da distribuição", "COL-08" = "Coordenadas verbatim", "COL-09" = "Darwin Core",
-  "COL-10" = "Publicação no IPT", "CTFB-01" = "Inclusão de espécie", "CTFB-02" = "Ampliação de UF",
+  "COL-07" = "UF fora do CTFB", "COL-08" = "Coordenadas verbatim", "COL-09" = "Darwin Core",
+  "COL-10" = "Publicação no IPT", "COL-11" = "Outlier da espécie", "CTFB-01" = "Inclusão de espécie", "CTFB-02" = "Ampliação de UF",
   "CTFB-03" = "Distribuição ausente", "CTFB-04" = "Sinonímia pouco adotada", "CTFB-05" = "Lacunas de acervo",
   "CTFB-07" = "Discordâncias de curadores")
 

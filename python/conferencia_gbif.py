@@ -126,8 +126,8 @@ def main(entrada, saida):
         out = {"chave": r.chave}
         if r.codigo.startswith("COL-"):
             out.update(conferir_registro(r))
-            if r.codigo in ("COL-04", "COL-07"):
-                out.update(outros_conjuntos(r.taxon, excluir, gids.get(r.uf) if r.codigo == "COL-07" else None))
+            if r.codigo in ("COL-04", "COL-07", "COL-11"):
+                out.update(outros_conjuntos(r.taxon, excluir, gids.get(r.uf) if r.codigo in ("COL-07", "COL-11") else None))
         elif r.codigo == "CTFB-01":
             out.update(outros_conjuntos(r.taxon, excluir))
             m = get("species/match", name=r.taxon, kingdom="Animalia")
