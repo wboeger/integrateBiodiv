@@ -3,24 +3,35 @@
 Integrando bancos de dados de espécies e coleções brasileiras.
 
 Pipeline de análise para um artigo sobre a retroalimentação entre o Catálogo Taxonômico da
-Fauna do Brasil (CTFB) e os dados de espécimes que coleções brasileiras publicam via IPT.
+Fauna do Brasil (CTFB) e os dados de espécimes do Brasil que coleções brasileiras e do exterior publicam via IPT.
 O texto `arquitetura.md` descreve o que a análise faz; o código decide como.
 
-![Reciprocal illumination between zoological collections and the Taxonomic Catalogue of the Brazilian Fauna (CTFB): knowledge layer (collections and CTFB), infrastructure layer (SiBBr, other IPTs, CTFB IPT, GBIF) and the monthly comparison and recommendation cycle](docs/img/synthesis_en.png)
+![Reciprocal illumination between zoological collections and the Taxonomic Catalogue of the Brazilian Fauna (CTFB): knowledge layer (collections in Brazil and abroad, and the CTFB), infrastructure layer (SiBBr, other Brazilian IPTs, foreign IPTs, CTFB IPT, GBIF) and the monthly cycle of IPT discovery, comparison and recommendation](docs/img/synthesis_en.png)
 
-<sub>Project overview. Vector version: [`docs/img/synthesis_en.svg`](docs/img/synthesis_en.svg).</sub>
+<sub>Project overview. Vector version: [`docs/img/synthesis_en.svg`](docs/img/synthesis_en.svg). Versão em português: [`docs/img/sintese_pt.png`](docs/img/sintese_pt.png) ([SVG](docs/img/sintese_pt.svg)).</sub>
 
 ## A rede de dados
 
 | Nó | Papel | Gera novidade? |
 |---|---|---|
-| Coleções zoológicas | Guardam os espécimes e publicam os dados via IPT | Sim |
+| Coleções zoológicas (brasileiras e do exterior com espécimes do Brasil) | Guardam os espécimes e publicam os dados via IPT | Sim |
 | CTFB | Opinião atual dos especialistas; única referência da análise | Sim |
 | SiBBr | Infraestrutura nacional: hospeda o IPT de grande parte das coleções, redistribui os dados, nó brasileiro do GBIF | Não |
 | GBIF | Agregador global; aqui só corrobora | Não |
 
-Entram as coleções do IPT do SiBBr e também as de qualquer outro IPT (CRIA, JBRJ, Fiocruz etc.).
-Detalhes em `arquitetura.md`, seção "A rede de dados".
+Entram as coleções do IPT do SiBBr e também as de qualquer outro IPT (CRIA, JBRJ, Fiocruz etc.),
+brasileiro ou do exterior. A busca de IPTs é a primeira etapa de cada rodada mensal:
+
+- **IPTs brasileiros** (etapa 1.1, `python/descobrir_ipts.py`): registro do GBIF e inventário de
+  cada IPT → `ipts_candidatos.csv`. Entram no CSV de fontes só depois da aprovação do Walter,
+  como os cadastros feitos pelos curadores no formulário.
+- **IPTs do exterior** (etapa 1.3, `python/descobrir_ipts_internacionais.py`, em implementação): entram só coleções
+  que publicam espécimes preservados de animais do Brasil. As que cumprem os critérios entram
+  automaticamente, marcadas como novas em `dados/sistema/ipts_internacionais.csv`, e podem ser
+  vetadas à mão.
+
+De todas as coleções, a análise usa só os registros de espécimes do Brasil.
+Detalhes em `arquitetura.md`, seções "A rede de dados", "Escopo dos dados" e etapa 1.
 
 ## Estrutura
 
