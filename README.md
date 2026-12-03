@@ -10,6 +10,18 @@ O texto `arquitetura.md` descreve o que a análise faz; o código decide como.
 
 <sub>Project overview. Vector version: [`docs/img/synthesis_en.svg`](docs/img/synthesis_en.svg).</sub>
 
+## A rede de dados
+
+| Nó | Papel | Gera novidade? |
+|---|---|---|
+| Coleções zoológicas | Guardam os espécimes e publicam os dados via IPT | Sim |
+| CTFB | Opinião atual dos especialistas; única referência da análise | Sim |
+| SiBBr | Infraestrutura nacional: hospeda o IPT de grande parte das coleções, redistribui os dados, nó brasileiro do GBIF | Não |
+| GBIF | Agregador global; aqui só corrobora | Não |
+
+Entram as coleções do IPT do SiBBr e também as de qualquer outro IPT (CRIA, JBRJ, Fiocruz etc.).
+Detalhes em `arquitetura.md`, seção "A rede de dados".
+
 ## Estrutura
 
 | Pasta ou arquivo | Conteúdo |
