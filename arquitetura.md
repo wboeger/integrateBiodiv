@@ -16,7 +16,46 @@ O artigo mede o estado atual dessa retroalimentação nos dados de espécimes pu
 IPT por coleções brasileiras. **O CTFB é sempre a referência**: nenhuma outra lista
 (CoL, GBIF) decide se um nome ou uma distribuição está certo.
 
+## A rede de dados: nós e papéis
+A retroalimentação acontece numa rede com quatro nós. Eles têm papéis diferentes, e a
+análise trata cada um de acordo com o papel.
+
+| Nó | Papel na rede | Gera novidade? |
+|---|---|---|
+| **Coleções zoológicas** | Guardam os espécimes e publicam os dados (nome, identificação, localidade, coordenadas, tipos) | Sim: ocorrências, identificações, nomes ainda não listados |
+| **CTFB** | Registra a opinião atual dos especialistas (nomes válidos, sinonímias, distribuição por UF) | Sim: decisões taxonômicas e de distribuição |
+| **SiBBr** (Sistema de Informação sobre a Biodiversidade Brasileira) | Infraestrutura nacional: hospeda o IPT em que publica grande parte das coleções brasileiras (`ipt.sibbr.gov.br`, instância `colecoes-cientificas`), recebe e redistribui os dados e é o nó brasileiro do GBIF | Não: recebe e usa dados, mas não produz informação taxonômica ou de ocorrência nova |
+| **GBIF** | Agregador global; indexa os recursos publicados pelos IPTs (inclusive o do SiBBr) | Não; aqui só corrobora (etapa 10.3) |
+
+O **SiBBr** é um nó **de infraestrutura**, não de conhecimento. Ele não decide se um nome ou
+uma distribuição está certo (essa referência é sempre o CTFB) e não é fonte independente de
+evidência: um registro visto no SiBBr e no GBIF é o mesmo registro da coleção, contado uma vez.
+Mas a proposta depende dele: é o canal pelo qual muitas coleções publicam, pelo qual esta
+análise lê os dados (etapa 1) e pelo qual as correções feitas pelas coleções voltam a ficar
+visíveis. Por isso:
+- a disponibilidade, a versão e os endereços do IPT do SiBBr afetam a cobertura da análise; uma
+  falha nessa camada é registrada como problema de infraestrutura (bloco D, D4), não da coleção;
+- o SiBBr não é o único ponto de entrada: coleções que publicam em outros IPTs (CRIA, JBRJ,
+  Fiocruz, Pensoft, IPTs institucionais etc.) entram na análise do mesmo modo (ver "Escopo dos
+  dados").
+
+```mermaid
+flowchart LR
+  COL["Coleções<br/>(geram novidade)"] -- "publicam DwC-A" --> SIB["SiBBr: IPT nacional<br/>(infraestrutura)"]
+  COL -. "outros IPTs (CRIA, JBRJ...)" .-> GBIF["GBIF<br/>(agregador global)"]
+  SIB -- "nó nacional; redistribui" --> GBIF
+  CTFB["CTFB<br/>(gera novidade; referência)"] -- "IPT do CTFB / faunabr" --> AN["Esta análise e<br/>recomendações (etapa 10)"]
+  SIB -- "leitura dos DwC-A (etapa 1)" --> AN
+  GBIF -. "só corrobora (10.3)" .-> AN
+  AN -- "recomendações às coleções" --> COL
+  AN -- "recomendações ao CTFB" --> CTFB
+```
+
 ## Escopo dos dados
+- **Fontes (IPTs)**: entram as coleções publicadas no IPT do SiBBr e também as de **qualquer
+  outro IPT** (CRIA, JBRJ, Fiocruz, Pensoft, IPTs institucionais etc.). A descoberta de IPTs
+  (etapa 1.1) explora ativamente fontes fora do SiBBr; nenhuma coleção fica de fora por não estar
+  no SiBBr. O repositório de origem de cada coleção é registrado.
 - Só entram **coleções (recursos IPT) que tenham espécimes do Brasil**. Fontes sem nenhum
   espécime preservado de animal com `country` = Brasil ficam fora, e a lista delas é
   reportada.
@@ -106,6 +145,9 @@ permitir essa repetição, mas o artigo não afirma tendência temporal sem ela.
   `ingest_runs`…). Clone local em `vendor/BiodiversidadeDB`, sem fork no GitHub. Só o
   `ipt_sources.csv` e a ingestão tolerante a linhas malformadas foram alterados
   localmente, com permissão do usuário.
+- **SiBBr** (https://sibbr.gov.br; IPT em https://ipt.sibbr.gov.br/colecoes-cientificas/): IPT
+  nacional que hospeda os recursos de grande parte das coleções do universo; nó brasileiro do GBIF.
+  Papel de infraestrutura (ver "A rede de dados"); lido pelo BiodiversidadeDB como qualquer outro IPT.
 - **validator** (https://github.com/wboeger/validator): biblioteca Python `ctfb_validator`,
   usada para classificar nomes contra o CTFB. O índice do CTFB vem da tabela `taxon` do
   mesmo snapshot.
@@ -252,6 +294,9 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
   separa os dois casos pelo critério de coleções independentes.
 - O CTFB é a única referência. A completude dele limita a validação e é parte do
   resultado.
+- O SiBBr e o GBIF repassam os dados das coleções; não são evidência independente nem
+  referência taxonômica. Problemas de disponibilidade do IPT são da infraestrutura, não da
+  coleção.
 - Seed fixo: 2026. Registrar a data do snapshot e as versões do CTFB e das fontes.
 - Não alterar o repositório do Eduardo Dalcin diretamente; só o clone local.
 
@@ -295,5 +340,17 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
     B2 também ≥3 localidades. Vale também para as recomendações da etapa 10 (CTFB-01, CTFB-02, CTFB-04).
     A unidade de análise das etapas 5 (comparação entre coleções) continua sendo o recurso IPT.
 
+18. (02/12/2026) Pedido do Walter: o **SiBBr** entra como nó da rede (ver "A rede de dados"). Ele
+    hospeda os IPTs das coleções brasileiras e recebe e usa os dados, mas não gera novidade; é
+    a camada de infraestrutura da proposta, distinta das coleções e do CTFB, que geram novidade.
+    As coleções do IPT do SiBBr são usadas, e as de qualquer outro IPT também são exploradas e
+    entram. Mudança conceitual: o pipeline já lê todos esses IPTs e não muda.
+
 ## Decisões em aberto
 - B3 (tipos) não foi feito: a tabela `taxon_types_and_specimen` do CTFB veio vazia na ingestão. Reavaliar se uma nova versão do CTFB trouxer os tipos.
+- Sugestões (não implementadas) sobre o SiBBr: (a) reportar a fração das coleções e dos registros
+  do universo publicados pelo IPT do SiBBr, para dimensionar a dependência dessa infraestrutura;
+  (b) na descoberta de IPTs (1.1), usar o inventário do IPT do SiBBr como fonte primária, ao lado
+  do registro do GBIF; (c) separar, no D4, falhas da instância do SiBBr de falhas de recursos
+  individuais; (d) incluir o SiBBr como destinatário opcional de um resumo das falhas de
+  infraestrutura encontradas (endereços mudados, recursos fora do ar).
