@@ -272,6 +272,19 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
      do padrão, coordenadas com vírgula decimal (recuperáveis), pontuações por coleção e
      relação com os problemas de A1 (Spearman). Figura `conformidade_dwc`.
 
+### 9. Recorte pelo território brasileiro inteiro (implementada; análise paralela)
+9.1. Território: IBGE (malha mais recente, `BR_Pais_2025`, com águas interiores) + Marine Regions
+     (mar territorial 12 mn, zona contígua 24 mn, ZEE de 200 mn com as ilhas oceânicas, plataforma
+     continental estendida), reunidos num polígono único. Buffer de 5 km só na linha de costa.
+9.2. Limpeza prévia com CoordinateCleaner, em etapas, com log de registros removidos: coordenada
+     inválida, 0,0, latitude igual à longitude, centroide de país ou estado, sede de instituição,
+     lat/long invertidas.
+9.3. Recorte: classe terrestre, costeiro (só o buffer) ou marinho, com zona MT, ZC, ZEE, PCE
+     (recomendação da CLCS) e PCE_pleito (só o pleito). Registros sem coordenada formam um conjunto
+     à parte, aceito pelo país declarado (estado confirmado ou só país).
+9.4. Todas as métricas refeitas sobre o recorte e comparadas com a análise anterior.
+     Script: `scripts/recorte_territorial.R`; saídas em `output/recorte/`.
+
 ### 10. Sistema de recomendações coleções ↔ CTFB (em implementação; detalhes em `recomendacoes.md`)
 Usa os resultados das etapas 3, 4, 6 e 8 para gerar, a cada rodada mensal, recomendações
 específicas para cada coleção (COL-01 a COL-10) e para cada grupo do CTFB (CTFB-01 a
@@ -352,6 +365,11 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
     normalizado e, se inválido, vem do nome ou do gênero no CTFB. O CTFB só traz status
     `accepted` e `synonym`, então variante ortográfica, duvidoso e mal-aplicado não ocorrem
     como categorias.
+16. (24/11/2026) O recorte territorial (etapa 9) roda em paralelo e não substitui a análise
+    principal, para permitir a comparação. Os registros sem coordenada não são filtrados pelo
+    espaço: o país declarado (filtro do universo) é a evidência, e o estado, quando é uma UF do
+    IBGE, reforça. A camada de águas interiores do Marine Regions não respondeu (servidor
+    travou), então vale a do IBGE.
 
 16. (01/12/2026) Etapa 10 (numerada 9 no primeiro rascunho) acrescentada com autorização do Walter: sistema de recomendações
     para coleções e CTFB (`recomendacoes.md`), com as decisões dele registradas lá.

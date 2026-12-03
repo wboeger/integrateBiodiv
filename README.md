@@ -69,6 +69,11 @@ bash scripts/atualizar_dados.sh
 
 # 2. Rodar a análise e gerar o relatório
 Rscript -e 'targets::tar_make()'
+
+# 3. (opcional) Recorte pelo território brasileiro inteiro: terra, mar e plataforma estendida.
+#    Saídas em output/recorte/; versões das camadas em recorte_versoes_camadas.csv; para se o
+#    teste das ilhas oceânicas (recorte_teste_ilhas.csv) falhar. Também é o target `recorte`.
+LC_ALL=en_US.UTF-8 Rscript scripts/recorte_territorial.R
 ```
 
 Resultados: `output/figuras/`, `output/tabelas/` e `relatorio.html`.

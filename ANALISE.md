@@ -109,6 +109,51 @@ As coordenadas passaram a ler `verbatimLatitude/Longitude` quando o par decimal 
 
 Resultado após a reexecução: 7,7% dos 1.718.289 registros com coordenadas avaliáveis têm problema geográfico (4,2% se a ZEE for incluída). Registros com UF avaliada: 645.870 dentro e 101.280 fora das UFs do CTFB.
 
+## Recorte pelo território brasileiro inteiro (24/11/2026)
+
+Rodado em paralelo à análise principal (`scripts/recorte_territorial.R`, saídas em `output/recorte/`). O polígono reúne a malha do país do IBGE (2025, com águas interiores) e, do Marine Regions, o mar territorial, a zona contígua, a ZEE (que inclui as ilhas oceânicas) e a plataforma continental estendida, mais um buffer de 5 km ao longo da costa. A camada traz dois limites da plataforma estendida, o recomendado pela CLCS (PCE) e o pleito brasileiro (PCE_pleito); mantive os dois como zonas separadas. Áreas calculadas: terra 8,54 milhões de km², ZEE 3,22 milhões, plataforma estendida 2,09 milhões (pleito incluído). A versão exata da World EEZ não é exposta pelo serviço WFS; o arquivo `recorte_versoes_camadas.csv` registra a data do download e o md5 de cada camada.
+
+Escolhas: (1) o buffer só vale na costa (trechos da borda da terra a até 2 km do mar), para não ampliar as fronteiras terrestres; (2) "costeiro" é o registro resgatado só pelo buffer, fora da terra e das zonas marinhas; (3) a limpeza segue a lista pedida (sem capitais nem centroides de município); (4) o polígono único é montado no plano porque o s2 rejeita a união, e a classificação usa as camadas por zona; (5) a camada de águas interiores do Marine Regions não respondeu, e vale a do IBGE.
+
+Resultado. Dos 1.733.160 registros com coordenada, 1.643.685 ficaram (89.475 saíram, 5,2%). Remoções por etapa: coordenada inválida 14.871; 0,0 41.660 (quase tudo da `mzusp_ornitologia_01`); latitude igual à longitude 281; centroide de país ou estado 2.460; sede de instituição 10.442; lat/long invertidas 14.210 (corrigíveis); fora do território 5.551. Dos mantidos, 1.553.002 são terrestres, 9.941 costeiros e 80.742 marinhos (MT 17.677; ZC 6.234; ZEE 56.493; PCE 18; PCE_pleito 320). Sem coordenada há 1.571.711 registros, dos quais 1.270.450 com estado confirmado e 301.261 só com o país.
+
+Comparação com a análise anterior: o universo passa de 3.304.871 para 3.215.396 registros (-2,7%) e os táxons do CTFB representados (válidos ou sinônimos) de 41.773 para 41.422 (-351). Dos 147.071 registros antes sinalizados como fora do Brasil (terra + 12 mn), 70.955 passam a estar dentro do território. Os grupos que mais ganham registros reclassificados são os marinhos (Polychaeta 18.667, Actinopterygii 10.999, Gastropoda 8.783, Malacostraca 6.715); a maior perda é de Aves (43.750 registros, quase todos 0,0). Tabelas: `recorte_log_limpeza.csv`, `recorte_por_zona.csv`, `recorte_por_grupo.csv`, `recorte_grupo_por_zona.csv`, `recorte_comparacao_por_grupo.csv`, `recorte_exclusoes_por_motivo.csv`; mapa em `figuras/mapa_recorte_territorial.png`.
+
+Limites: a limpeza remove em bloco, sem tentar corrigir (as invertidas seriam recuperáveis); `sede de instituição` pode retirar coletas feitas no próprio campus; os registros sem coordenada não passam por teste espacial; o PCE tem só 18 registros, então não sustenta conclusões.
+
+## Recorte territorial refeito (03/12/2026)
+
+**Falha da rodada de 24/11.** Trindade e Martim Vaz ficaram fora do território. `baixar_camadas_recorte()` reaproveitava `dados/poligonos/eez_br.json` e `mt12_br.json` da análise principal. Esses dois arquivos foram baixados com o filtro `territory1='Brazil'`, que perde as feições com `territory1='Trindade'` (ZEE MRGID 8381; mar territorial 49103). A zona contígua, baixada à parte com `sovereign1='Brazil'`, tinha Trindade, por isso a falha passou despercebida. Agora todas as camadas do Marine Regions são baixadas de novo com `sovereign1='Brazil'`, sem reaproveitar arquivos, e o código para se faltar algum MRGID obrigatório.
+
+**Teste das ilhas.** `testar_ilhas()` roda antes da classificação e para a execução se falhar. Ele usa 40 pontos de mar, a 20 km e a 100 mn de Fernando de Noronha, Atol das Rocas, São Pedro e São Paulo, Trindade e Martim Vaz, nos quatro rumos, e todos devem cair na ZEE. Usa também 2 pontos em terra (Noronha e Trindade), que devem cair na terra do IBGE ou no mar territorial. Resultado: 42 de 42 aprovados (`recorte_teste_ilhas.csv`). Com o polígono de 24/11, o mesmo teste reprova os 16 pontos de mar de Trindade e Martim Vaz.
+
+**Versões das camadas** (`recorte_versoes_camadas.csv`). O GetCapabilities do WFS publica a versão no título de cada camada: World EEZ v12 (2023), Territorial Seas 12 NM v4 (2023), Contiguous Zones 24 NM v4 (2023), Extended Continental Shelves v02 (2024). O serviço não expõe data de publicação nem DOI por camada. A malha do IBGE é `BR_Pais_2025.zip` (URL e md5 do zip no arquivo). Data de download: 03/12/2026. A plataforma estendida continua em duas zonas (PCE, recomendação da CLCS; PCE_pleito, só o pleito).
+
+**Registros sem coordenada: "Brasil sem ambiguidade".** Antes entravam todos. Agora são três conjuntos:
+- *estado confirmado*: stateProvince é UF. A comparação ignora acentos, "Estado de" e "State", corrige dois mojibakes frequentes e aceita até 1 erro de grafia (2 em nomes com 9 ou mais letras). Também aceita listas de UFs ("MT/MS") e nomes históricos (Guanabara, Guaporé, Brasília).
+- *só país*: estado vazio ou sem informação ("#n/d", "Não informado"), ou só uma região do Brasil.
+- *ambíguo*: país conflitante, outro país sul-americano (ou México, Panamá, Costa Rica, EUA) citado em locality, verbatimLocality, stateProvince ou county, ou estado que não é UF. Os rios Paraguai e Uruguai não contam como menção a outro país.
+
+Os ambíguos ficam fora das métricas e são reportados: `recorte_sem_coordenada_ambiguo*.csv` traz a contagem, os valores mais comuns e 30 exemplos por motivo. A regra de menção a país é conservadora: um registro de Mato Grosso do Sul com "fronteira com o Paraguai" sai, por exemplo.
+
+**Números novos.**
+- *Limpeza* (registros com coordenada; mesmas etapas de 24/11): 1.733.160 com coordenada. Removidos: coordenada inválida 14.871; 0,0 41.660; latitude igual à longitude 281; centroide de país ou estado 2.460; sede de instituição 10.442; lat/long invertidas 14.252; fora do território 5.069. Ficam 1.644.125 (antes 1.643.685).
+- *Conjuntos*: com coordenada dentro do território 1.644.125; sem coordenada com estado confirmado 1.393.213; só país 173.226; ambíguos 5.272 (estado que não é UF 3.193; menciona outro país 2.069; país conflitante 10), fora das métricas; excluídos pela limpeza 89.035.
+- *Por zona* (com coordenada): terrestre 1.553.002; costeiro 9.156; MT 18.475; ZC 6.234; ZEE 56.920; PCE 18; PCE_pleito 320.
+- *Táxons do CTFB representados* (válidos ou sinônimos): 41.773 na análise principal; 41.422 no recorte de 24/11; 41.396 agora. Só com coordenada são 25.943; só sem coordenada, 31.075. Cobertura de espécies aceitas do CTFB: 31,70% na análise principal, 31,43% em 24/11, 31,41% agora (41.349 de 131.639).
+
+**Comparação com a análise principal (terra + 12 mn).** O universo passa de 3.304.871 para 3.210.564 registros (-94.307; -2,9%). Dos 147.071 registros antes sinalizados como fora do Brasil, 71.388 estão dentro do território. Os grupos que mais ganham registros reclassificados são Polychaeta (18.675), Actinopterygii (11.005), Gastropoda (8.800) e Malacostraca (6.750). As maiores perdas são de Aves (43.892 registros, quase todos 0,0), Actinopterygii (16.148) e Insecta (12.974). Em táxons, a maior perda é de Insecta (-193). Os táxons ganhos só pelas zonas novas somam 1.797 (soma por grupo).
+
+**Comparação com o recorte de 24/11** (`recorte_comparacao_24nov.csv`). Saldo de -4.832 registros, com duas causas e nenhuma outra diferença:
+- *Trindade e Martim Vaz*: +440 registros (ZEE +427, MT +13), quase todos sem classe atribuída (338), além de Malacostraca (35) e Gastropoda (17). São +30 táxons do CTFB.
+- *Novo critério dos registros sem coordenada*: -5.272 registros (só país -3.367; estado confirmado -1.905). As maiores perdas são de Insecta (-1.896), Actinopterygii (-987) e Chromadorea (-567). São -56 táxons, 22 deles de Insecta e 17 de Chromadorea.
+
+As métricas do CTFB mudam pouco em relação a 24/11: coleções com discordância 141 nos dois; candidatos fortes a omissão 881 contra 1.571. Esta última diferença vem quase toda da troca de "coleções" por "instituições" independentes (decisão de 02/12), não do recorte.
+
+**COL-05.** `executar_recorte()` grava `dados/intermediarios/recorte_registros.parquet`, com uma linha por registro do universo (3.304.871) e as colunas occurrenceID, colecao, dentro_recorte, zona_recorte, classe_recorte e status_recorte. `dentro_recorte` é espacial: TRUE se a coordenada cai no território, mesmo que a limpeza a tenha removido (centroide, sede); FALSE se cai fora; NA sem coordenada, com coordenada inválida ou com 0,0. O COL-05 já lê esse arquivo.
+
+**Execução.** O recorte rodou com `scripts/recorte_territorial.R` sobre os parquet existentes, sem `tar_make`. `tar_outdated()` mostra o `universo` desatualizado: a função `construir_universo` mudou depois de 23/11, e um `tar_make` refaria tudo a partir dele. O target `recorte` (etapa 9) foi adicionado ao `_targets.R`, e `recorte_md5` depende dele. Os testes `testthat` passam com locale UTF-8; no locale C, cinco testes antigos falham só por acentuação. O script precisa de `LC_ALL=en_US.UTF-8`.
+
 ## Sistema de recomendações, piloto (etapa 10; 02/12/2026)
 
 ```mermaid

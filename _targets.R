@@ -103,6 +103,11 @@ list(
   tar_target(conf, conformidade_dwc(conf_dwc_arq, conf_dwc_termos, ipt_saude, resumo)),
   tar_target(fig_conf, salvar_fig(fig_conformidade(conf), "conformidade_dwc", 7, 5), format = "file"),
 
+  # 9. Recorte pelo território brasileiro inteiro (terra, mar, plataforma estendida); saídas em output/recorte/
+  # e f("recorte_registros.parquet") para o COL-05. Para se o teste das ilhas oceânicas falhar.
+  tar_target(recorte, executar_recorte(universo$universo, registros, ctfb_uf, ctfb_duckdb, instituicoes, snapshot_duckdb),
+             format = "file"),
+
   # 10. Sistema de recomendações coleções <-> CTFB (recomendacoes.md) ---------------------------------
   # data da rodada: reavaliada sempre, para que histórico e periodicidade avancem mês a mês
   tar_target(data_rodada, Sys.Date(), cue = tar_cue(mode = "always")),
@@ -112,7 +117,7 @@ list(
   tar_target(sis_respostas, file.path(SIS, "respostas.csv"), format = "file"),
   # COL-05 usa o recorte territorial quando ele existir (dados/intermediarios/recorte_registros.parquet; etapa 9);
   # sem ele, terra + ZEE. O md5 faz recs_col rodar de novo quando o arquivo aparece ou muda.
-  tar_target(recorte_md5, {p <- f("recorte_registros.parquet"); if (file.exists(p)) unname(tools::md5sum(p)) else NA_character_},
+  tar_target(recorte_md5, {recorte; p <- f("recorte_registros.parquet"); if (file.exists(p)) unname(tools::md5sum(p)) else NA_character_},
              cue = tar_cue(mode = "always")),
   tar_target(recs_col, {ipt_saude; conf_dwc_arq; recorte_md5; sis_problemas_pub; recs_colecoes(registros, universo$universo, nomes_ausentes, distribuicao,
                                                                snapshot_duckdb, conf, prob_ipt,
