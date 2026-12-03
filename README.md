@@ -6,6 +6,10 @@ Pipeline de análise para um artigo sobre a retroalimentação entre o Catálogo
 Fauna do Brasil (CTFB) e os dados de espécimes que coleções brasileiras publicam via IPT.
 O texto `arquitetura.md` descreve o que a análise faz; o código decide como.
 
+![Reciprocal illumination between zoological collections and the Taxonomic Catalogue of the Brazilian Fauna (CTFB): knowledge layer (collections and CTFB), infrastructure layer (SiBBr, other IPTs, CTFB IPT, GBIF) and the monthly comparison and recommendation cycle](docs/img/synthesis_en.png)
+
+<sub>Project overview. Vector version: [`docs/img/synthesis_en.svg`](docs/img/synthesis_en.svg).</sub>
+
 ## A rede de dados
 
 | Nó | Papel | Gera novidade? |
