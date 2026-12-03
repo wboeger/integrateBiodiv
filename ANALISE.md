@@ -154,6 +154,16 @@ As métricas do CTFB mudam pouco em relação a 24/11: coleções com discordân
 
 **Execução.** O recorte rodou com `scripts/recorte_territorial.R` sobre os parquet existentes, sem `tar_make`. `tar_outdated()` mostra o `universo` desatualizado: a função `construir_universo` mudou depois de 23/11, e um `tar_make` refaria tudo a partir dele. O target `recorte` (etapa 9) foi adicionado ao `_targets.R`, e `recorte_md5` depende dele. Os testes `testthat` passam com locale UTF-8; no locale C, cinco testes antigos falham só por acentuação. O script precisa de `LC_ALL=en_US.UTF-8`.
 
+## Trindade e Martim Vaz na análise principal (03/12/2026; código corrigido, pipeline não reexecutado)
+
+As camadas da análise principal (`dados/poligonos/mt12_br.json` e `eez_br.json`) tinham a mesma lacuna do recorte (filtro `territory1='Brazil'`). `baixar_poligonos()` agora usa `sovereign1='Brazil'`, exige os MRGIDs de Trindade e do continente e roda o mesmo teste das ilhas (42/42 aprovados, `output/tabelas/teste_ilhas_poligonos.csv`). As camadas antigas foram guardadas com sufixo `_2026-11-21`.
+
+O pipeline **não** foi reexecutado: `tar_outdated()` mostra o `universo` desatualizado (mudança no código de `construir_universo` depois de 23/11), e um `tar_make()` refaria o universo e todo o resto. Estimativa direta sobre `registros.parquet`, com os registros fora do Brasil cuja coordenada cai nas feições de Trindade, sem refazer o raio de incerteza:
+- desfecho geográfico (terra + 12 mn): de 132.200 para 131.416 dos 1.718.289 avaliáveis, ou 7,69% para 7,65% (-784);
+- com a ZEE: de 71.325 para 70.095, ou 4,15% para 4,08% (-1.230).
+
+As coleções mais afetadas são `mzusp_carcinologia_01` (-486 no desfecho com 12 mn), `mnrj_mollusca` (-105), `mzusp_ictiologia` (-50), `repatriados_brasil_ccby_01` (-33) e `zuec-pis` (-32); tabela em `output/tabelas/estimativa_trindade_por_colecao.csv`. Os números do artigo continuam os de 23/11 até a reexecução.
+
 ## Sistema de recomendações, piloto (etapa 10; 02/12/2026)
 
 ```mermaid

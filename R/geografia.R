@@ -17,13 +17,22 @@ baixar_poligonos <- function(dir = "dados/poligonos") {
       u <- httr2::request("https://geo.vliz.be/geoserver/MarineRegions/wfs") |>
         httr2::req_url_query(service = "WFS", version = "1.0.0", request = "GetFeature",
                              outputFormat = "application/json", typeName = camada,
-                             CQL_FILTER = "territory1='Brazil'")
+                             CQL_FILTER = FILTRO_MR_BR)  # sovereign1: inclui Trindade e Martim Vaz (R/recorte.R)
       httr2::req_perform(u, path = f)
     }
     f
   }
-  c(file.path(dir, "uf", "BR_UF_2022.shp"), wfs("MarineRegions:eez_12nm", "mt12_br.json"),
-    wfs("MarineRegions:eez", "eez_br.json"))
+  arq <- c(file.path(dir, "uf", "BR_UF_2022.shp"), wfs("MarineRegions:eez_12nm", "mt12_br.json"),
+           wfs("MarineRegions:eez", "eez_br.json"))
+  # mesmas feições obrigatórias e mesmo teste das ilhas oceânicas do recorte (etapa 9); para se falhar
+  for (k in list(list(arq[2], MRGID_OBRIGATORIOS$mt12), list(arq[3], MRGID_OBRIGATORIOS$zee))) {
+    falta <- setdiff(k[[2]], sf::st_read(k[[1]], quiet = TRUE)$mrgid)
+    if (length(falta)) stop("Camada ", k[[1]], " sem as feições MRGID ", paste(falta, collapse = ", "), ". Apague o arquivo e rode de novo.")
+  }
+  p <- carregar_poligonos(arq); vazio <- sf::st_sfc(crs = 4326)
+  testar_ilhas(list(terra = sf::st_union(p$uf), mt = p$mt12, zc = vazio, zee = p$zee, ecs_rec = vazio, ecs = vazio, buf = vazio),
+               file.path(OUT, "tabelas", "teste_ilhas_poligonos.csv"))
+  arq
 }
 
 carregar_poligonos <- function(arquivos) {
