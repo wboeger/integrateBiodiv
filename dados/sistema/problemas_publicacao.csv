@@ -1,0 +1,5 @@
+tag_ipt,problema,como_corrigir,detectado_em
+ufpr_dzup_coleoptera_01,"Coordenadas com vírgula decimal (ex.: -25,43) em cerca de 70.500 linhas; o padrão Darwin Core exige ponto decimal, e nenhum registro da coleção pôde ser carregado","Republicar decimalLatitude e decimalLongitude com ponto decimal (ex.: -25.43)",2026-12-02
+ufpr_dzup_coleoptera_01,"kingdom grafado ""Animallia""","Corrigir para ""Animalia""",2026-12-02
+museu_paraense_emilio_goeldi_ophidia_collection,"Sem identificador de registro: a coluna id está vazia e não há occurrenceID, então nenhum registro pôde ser carregado","Preencher occurrenceID com um identificador único e estável (ex.: MPEG:Ophidia:<catalogNumber>) e mapear o id do arquivo para ele",2026-12-02
+museu_paraense_emilio_goeldi_ophidia_collection,"Aspas sem fechamento perto da linha 18.349 do arquivo de ocorrências; leitores de CSV cortam o arquivo ali e cerca de 8.760 registros se perdem","Remover ou escapar as aspas soltas nesse trecho e republicar",2026-12-02

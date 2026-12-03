@@ -110,7 +110,8 @@ limite_col05 <- function(r) {
 
 # COL-09 / COL-10: uma linha por coleção e critério não atendido (só planilha)
 recs_dwc_ipt <- function(conf_arq = file.path(OUT, "tabelas", "conformidade_dwc_colecoes.csv"), prob_ipt = NULL,
-                         saude_arq = file.path(OUT, "tabelas", "ipt_saude_achados.csv")) {
+                         saude_arq = file.path(OUT, "tabelas", "ipt_saude_achados.csv"),
+                         diag = ler_csv_sis("problemas_publicacao.csv")) {
   out <- list()
   if (!is.null(conf_arq) && file.exists(conf_arq)) {
     d <- readr::read_csv(conf_arq, show_col_types = FALSE)
@@ -125,6 +126,16 @@ recs_dwc_ipt <- function(conf_arq = file.path(OUT, "tabelas", "conformidade_dwc_
   }
   # prob_ipt (etapa 1) é uma lista; as falhas por coleção estão em $falhas (achado na rodada de teste de 02/12/2026)
   if (is.list(prob_ipt) && !is.data.frame(prob_ipt)) prob_ipt <- prob_ipt$falhas
+  # Diagnósticos manuais (dados/sistema/problemas_publicacao.csv): o que impede a carga, em termos que o curador
+  # possa corrigir. Decisão do Walter (02/12/2026): não tornar o carregador tolerante; o curador corrige na fonte.
+  # Somem sozinhos quando a fonte volta a carregar sem falha (prob_ipt informado e sem a tag).
+  if (is.data.frame(diag) && nrow(diag)) {
+    if (is.data.frame(prob_ipt)) diag <- diag[diag$tag_ipt %in% prob_ipt$colecao, , drop = FALSE]
+    if (nrow(diag))
+      out$diag <- dplyr::transmute(diag, chave = chave_rec("COL-10", tag_ipt, problema), codigo = "COL-10", destino = tag_ipt,
+                                   detalhe = paste0("Arquivo publicado: ", problema, ". Sugestão: ", como_corrigir),
+                                   confianca_base = "alta", evidencia = "", impede_carga = TRUE)
+  }
   if (is.data.frame(prob_ipt) && nrow(prob_ipt)) {
     out$ipt <- dplyr::transmute(prob_ipt, chave = chave_rec("COL-10", colecao, problema), codigo = "COL-10", destino = colecao,
                                 detalhe = paste("Publicação no IPT:", problema), confianca_base = "alta", evidencia = "")
@@ -229,15 +240,23 @@ regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL) {
                        confianca_base = "informativa", evidencia = as.character(n_instituicoes))
   }
   if (!is.null(cob) && nrow(cob)) {
-    out$c5 <- cob |> dplyr::filter(!(coberta %in% TRUE | coberta %in% "TRUE")) |>
-      dplyr::transmute(chave = chave_rec("CTFB-05", taxonid), codigo = "CTFB-05", taxon = especie, classe, ordem, familia,
-                       uf = NA_character_, n_registros = 0, n_colecoes = 0, n_instituicoes = 0, n_localidades = 0, colecoes = NA_character_,
-                       detalhe = "Espécie válida sem nenhum espécime nas coleções publicadas (lacuna de acervo)",
-                       confianca_base = "informativa", evidencia = "")
+    # CTFB-05 resumido por família (decisão do Walter, 02/12/2026): uma linha por família com o número de espécies
+    # válidas sem espécime e até 10 exemplos, em vez de uma linha por espécie (eram ~90 mil linhas)
+    sem <- cob |> dplyr::filter(!(coberta %in% TRUE | coberta %in% "TRUE"))
+    if (nrow(sem)) {
+      sem$familia <- dplyr::coalesce(sem$familia, paste0("(família não informada; ", dplyr::coalesce(sem$ordem, sem$classe, "?"), ")"))
+      out$c5 <- sem |> dplyr::group_by(classe, ordem, familia) |>
+        dplyr::summarise(n_especies = dplyr::n(), exemplos = paste(utils::head(sort(especie), 10), collapse = "; "), .groups = "drop") |>
+        dplyr::transmute(chave = chave_rec("CTFB-05", familia), codigo = "CTFB-05", taxon = familia, classe, ordem, familia,
+                         uf = NA_character_, n_registros = 0, n_colecoes = 0, n_instituicoes = 0, n_localidades = 0,
+                         colecoes = NA_character_, n_especies, exemplos,
+                         detalhe = paste0(n_especies, " espécie(s) válida(s) sem nenhum espécime nas coleções publicadas (lacuna de acervo)"),
+                         confianca_base = "informativa", evidencia = as.character(n_especies))
+    }
   }
   d <- dplyr::bind_rows(out)
   if (!nrow(d)) return(d)
-  d$genero <- sub(" .*", "", d$taxon)
+  d$genero <- ifelse(d$codigo == "CTFB-05", NA_character_, sub(" .*", "", d$taxon))
   d$destino <- "ctfb"
   d$tipo_destino <- "ctfb"
   d
@@ -606,20 +625,43 @@ resumo_destinatario <- function(r, p, snapshot_info = list()) {
        n_total = nrow(ab), n_alta = sum(ab$confianca == "alta"), n_media = sum(ab$confianca == "media"),
        n_baixa = sum(ab$confianca == "baixa"), n_informativa = sum(ab$confianca == "informativa"),
        n_so_planilha = sum(r$codigo %in% SO_PLANILHA & r$estado_dest != "resolvida"),
+       problemas_carga = if ("impede_carga" %in% names(r))
+         r$detalhe[r$impede_carga %in% TRUE & r$estado_dest != "resolvida"] else character(0),
        n_novas = sum(r$estado_dest == "nova"), n_persistentes = sum(r$estado_dest == "persistente"),
        n_resolvidas = sum(r$estado_dest == "resolvida"), n_reabertas = sum(r$estado_dest == "reaberta"),
        exemplo_principal = exemplo,
        n_ctfb01 = n("CTFB-01"), n_ctfb02 = n("CTFB-02"), n_ctfb03 = n("CTFB-03"), n_ctfb04 = n("CTFB-04"),
        n_ctfb05 = n("CTFB-05"), n_ctfb07 = n("CTFB-07"),
+       n_prioritarias = min(nrow(ab), max_prioritarias()), max_prioritarias = max_prioritarias(),
+       n_especies_lacuna = sum(suppressWarnings(as.numeric(ab$n_especies[ab$codigo == "CTFB-05"])), na.rm = TRUE),
        ctfb_versao = snapshot_info$ctfb_versao %||% NA_character_,
        data_snapshot = snapshot_info$data_snapshot %||% NA_character_)
 }
 
 COLS_PLANILHA <- c("chave", "codigo", "confianca", "estado_dest", "primeira_vez", "resolvida_em", "occurrenceID", "catalogNumber",
                    "nome_publicado", "nome_ctfb", "taxon", "classe", "ordem", "familia", "uf", "lat", "lon",
-                   "n_registros", "n_colecoes", "n_instituicoes", "n_localidades", "colecoes", "detalhe", "atualidade",
+                   "n_registros", "n_colecoes", "n_instituicoes", "n_localidades", "n_especies", "colecoes", "exemplos", "detalhe", "atualidade",
                    "gbif_issues", "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone", "link_gbif",
                    "resposta", "justificativa")
+
+# Limite de itens prioritários por destinatário (decisão do Walter, 02/12/2026: "cap it"). A planilha mantém a lista
+# completa nas abas por código; a aba "Prioritárias" e o texto do relatório trazem só as N mais importantes.
+# Configurável por REC_MAX_PRIORITARIAS (padrão 300).
+max_prioritarias <- function() as.integer(Sys.getenv("REC_MAX_PRIORITARIAS", "300"))
+
+# Ordem: confiança (alta > média > baixa > informativa), depois novidade (nova > reaberta > persistente),
+# alternando os códigos dentro de cada nível para que um código numeroso (ex.: COL-01) não ocupe tudo.
+priorizar <- function(r, n = max_prioritarias()) {
+  r <- r[r$estado_dest != "resolvida" & !(r$codigo %in% SO_PLANILHA), , drop = FALSE]
+  if (!nrow(r)) return(r)
+  r$.conf <- match(r$confianca, c("alta", "media", "baixa", "informativa"), nomatch = 5)
+  r$.est <- match(r$estado_dest, c("nova", "reaberta", "persistente"), nomatch = 4)
+  r <- r[order(r$.conf, r$.est, r$codigo, r$chave), , drop = FALSE]
+  r$.k <- stats::ave(seq_len(nrow(r)), r$.conf, r$codigo, FUN = seq_along)
+  r <- r[order(r$.conf, r$.k, r$codigo), , drop = FALSE]
+  r$prioridade <- seq_len(nrow(r))
+  utils::head(r[, setdiff(names(r), c(".conf", ".est", ".k")), drop = FALSE], n)
+}
 
 planilha_destinatario <- function(r, arq, titulo) {
   wb <- openxlsx::createWorkbook()
@@ -637,6 +679,17 @@ planilha_destinatario <- function(r, arq, titulo) {
     openxlsx::writeData(wb, "Resumo", dplyr::relocate(resumo, recomendacao, .after = codigo), startRow = 6)
   } else {
     openxlsx::writeData(wb, "Resumo", "Nenhuma recomendação nesta rodada.", startRow = 6)
+  }
+  pr <- priorizar(r)
+  if (nrow(pr) && nrow(pr) < sum(r$estado_dest != "resolvida" & !(r$codigo %in% SO_PLANILHA))) {
+    d <- pr[, intersect(c("prioridade", COLS_PLANILHA), names(pr)), drop = FALSE]
+    d <- d[, colSums(!is.na(d)) > 0 | names(d) %in% c("resposta", "justificativa"), drop = FALSE]
+    names(d)[names(d) == "estado_dest"] <- "estado"
+    openxlsx::addWorksheet(wb, "Prioritarias")
+    openxlsx::writeData(wb, "Prioritarias", paste0("As ", nrow(d), " sugestões mais importantes desta rodada (lista completa nas abas por código)."))
+    openxlsx::writeDataTable(wb, "Prioritarias", as.data.frame(d), startRow = 3, tableStyle = "TableStyleLight9")
+    openxlsx::freezePane(wb, "Prioritarias", firstActiveRow = 4)
+    openxlsx::setColWidths(wb, "Prioritarias", cols = seq_along(d), widths = "auto")
   }
   for (cod in sort(unique(r$codigo))) {
     aba <- substr(paste(cod, ROTULO[cod]), 1, 31)

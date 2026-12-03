@@ -11,6 +11,10 @@ test_that("saídas por pessoa-papel: pastas, planilhas, resumo.json e manifesto"
   b$col <- dplyr::bind_rows(b$col, tibble::tibble(chave = "COL-09|ufpr_dzup_coleoptera_01|licenca", codigo = "COL-09",
                                                   destino = "ufpr_dzup_coleoptera_01", detalhe = "Darwin Core / EML: critério não atendido: licenca",
                                                   confianca_base = "alta", evidencia = "", tipo_destino = "colecao"))
+  # problema que impede a carga (problemas_publicacao.csv): planilha + destaque no texto do curador
+  diag <- tibble::tibble(tag_ipt = "ufpr_dzup_coleoptera_01", problema = "Coordenadas com vírgula decimal",
+                         como_corrigir = "Republicar com ponto decimal", detectado_em = "2026-12-02")
+  b$col <- dplyr::bind_rows(b$col, dplyr::mutate(recs_dwc_ipt(NULL, NULL, NULL, diag = diag), tipo_destino = "colecao"))
   dest <- fx_dest()
   recs <- recomendacoes_rodada(b$col, b$ctfb, NULL, as.Date("2026-12-05"), resp = NULL, dest = dest,
                                dir_h = file.path(dir_sis, "historico"), resumo_csv = NULL)
@@ -31,7 +35,8 @@ test_that("saídas por pessoa-papel: pastas, planilhas, resumo.json e manifesto"
   }
   res <- jsonlite::read_json(file.path(raiz_r, "ana_curadora_curador", "resumo.json"))
   expect_equal(res$papel, "curador"); expect_equal(res$ctfb_versao, "1.2.3")
-  expect_equal(res$n_so_planilha, 1)
+  expect_equal(res$n_so_planilha, 2)
+  expect_match(unlist(res$problemas_carga), "vírgula decimal")
   expect_true(res$n_alta >= 3)
   rb <- jsonlite::read_json(file.path(raiz_r, "bia_coleop_ctfb", "resumo.json"))
   expect_equal(rb$n_ctfb01, 1); expect_equal(rb$n_ctfb02, 1)
@@ -44,6 +49,9 @@ test_that("saídas por pessoa-papel: pastas, planilhas, resumo.json e manifesto"
     html <- paste(readLines(file.path(raiz_r, "ana_curadora_curador", "relatorio_ana_curadora_curador.html"), warn = FALSE), collapse = "\n")
     expect_match(html, "sugestões, não exigências")
     expect_false(grepl("COL-09", html, fixed = TRUE))                 # só na planilha
+    expect_match(html, "problemas no arquivo publicado")
+    expect_false(grepl("problemas no arquivo publicado", hc <- paste(readLines(file.path(raiz_r, "ana_curadora_ctfb",
+      "relatorio_ana_curadora_ctfb.html"), warn = FALSE), collapse = "\n"), fixed = TRUE))
     hc <- paste(readLines(file.path(raiz_r, "ana_curadora_ctfb", "relatorio_ana_curadora_ctfb.html"), warn = FALSE), collapse = "\n")
     expect_match(hc, "Coccinelloidea")
     expect_false(grepl("Calosoma", hc, fixed = TRUE))                 # Carabidae não é da Ana
@@ -58,4 +66,13 @@ test_that("a versão do CTFB nos relatórios vem do faunabr, não do dwcaVersion
   si <- info_ctfb_relatorio(list(ctfb_versao = "2015-08-10T11:33:16.996-03:00"), pq, d)
   expect_equal(si$ctfb_versao, "1.58"); expect_match(si$ctfb_pubdate, "^obtida em")
   expect_equal(info_ctfb_relatorio(list(ctfb_versao = "x"), NULL)$ctfb_versao, "x")
+})
+
+test_that("diagnóstico de publicação some quando a fonte volta a carregar", {
+  diag <- tibble::tibble(tag_ipt = c("a", "b"), problema = c("p1", "p2"), como_corrigir = "c", detectado_em = "2026-12-02")
+  falhas <- list(falhas = tibble::tibble(colecao = "a", problema = "falha na ingestão"))
+  r <- recs_dwc_ipt(NULL, falhas, NULL, diag = diag)
+  expect_setequal(r$destino[r$impede_carga %in% TRUE], "a")          # b carregou: item resolvido
+  expect_true(all(r$codigo == "COL-10"))
+  expect_equal(nrow(recs_dwc_ipt(NULL, NULL, NULL, diag = diag)), 2)  # sem prob_ipt, mantém todos
 })
