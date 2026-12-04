@@ -48,9 +48,10 @@ flowchart LR
   omissão).
 
 ## Geografia
-- "Dentro do Brasil" = terra (IBGE) + mar territorial de 12 mn (Marine Regions); a ZEE é
-  sensibilidade. Círculo de incerteza que toca o Brasil não conta como fora.
-- Desfecho geográfico = país declarado Brasil × coordenadas fora de Brasil + mar territorial (ver seção de 23/11/2026).
+- Quatro zonas (04/12/2026): terra e águas interiores / mar territorial / ZEE e plataforma continental /
+  fora da jurisdição. Círculo de incerteza que toca a área válida não conta como fora.
+- Desfecho geográfico = país declarado Brasil × coordenadas fora da jurisdição (anfíbios: fora da terra e
+  águas interiores); só isso é erro estrito. Terra + 12 mn e terra + ZEE são sensibilidade (ver seção de 04/12/2026).
 - Erros típicos (diagnóstico separado): CoordinateCleaner e centroides de UF e município a 1 km.
 - **Outlier**: unidade = localidade única da espécie a 0,01° (evita pseudorreplicação por lotes),
   mínimo de 7 localidades, `cc_outl` por quantil com múltiplo 5, só registros dentro do Brasil e sem
@@ -213,6 +214,8 @@ Regras e textos em `recomendacoes.md` (projeto). Escolhas do código:
 - **COL-05 e COL-11** (decisões do Walter, 02/12/2026). COL-05 usa o recorte territorial (terra, mar, ZEE e plataforma
   continental estendida) lido de `dados/intermediarios/recorte_registros.parquet` (`dentro_recorte` por registro); enquanto
   o recorte não estiver no pipeline, usa terra + ZEE (`fora_zee`), que já reduz os falsos positivos de registros marinhos.
+  *Atualização de 04/12/2026:* COL-05 passa a usar `fora_jurisdicao` da análise principal (mesmo limite, com a regra dos
+  anfíbios e o raio de incerteza); o recorte e terra + ZEE ficam como reserva para `registros.parquet` antigos.
   O texto da recomendação diz qual limite foi usado. Outliers saíram do COL-07 e viraram COL-11, em confiança média
   ("verificar; pode ser nova ocorrência"); COL-07 ficou só para UF não listada com evidência fraca (baixa).
 - **CTFB-05 por família** (decisão do Walter, 02/12/2026): uma linha por família com o número de espécies válidas sem
@@ -243,3 +246,41 @@ detectado_em) e viram itens COL-10 (alta, `impede_carga = TRUE`). Exceção à r
 um problema que impede a carga, o relatório do curador abre com uma seção curta explicando o que corrigir, porque sem isso
 as demais sugestões ficam incompletas. Os itens somem sozinhos quando a fonte volta a carregar sem falha (a tag deixa de
 aparecer em `prob_ipt$falhas`). `resumo.json` ganha `problemas_carga` para a thread dos rascunhos.
+
+## Desfecho geográfico em quatro zonas (04/12/2026; código pronto, pipeline a reexecutar)
+
+Pedido do Walter: separar terra / mar territorial / ZEE e plataforma / fora da jurisdição e tratar como erro estrito
+só a última categoria. O IBGE (2026) usa a Amazônia Azul para todos os grupos animais, exceto anfíbios; para anfíbios
+vale terra e águas interiores (resposta do Walter, 04/12/2026). Com a ZEE, a fração fora do Brasil já caía de 7,7% para
+4,2% (rodada de 23/11), e as coleções marinhas (p. ex. `annelida_colbio_iousp_01`, `colbio_ip`, `zuec-pol`) dominavam
+o problema geográfico bruto da Figura 1 (ranking das coleções).
+
+**Camadas.** `baixar_poligonos()` agora traz, além da malha de UFs do IBGE (2022, que já cobre as águas continentais), o
+mar territorial (12 NM v4) e a ZEE (v12) do Marine Regions, a plataforma continental estendida (ECS v02: recomendação da
+CLCS e pleito, juntos, como no recorte) e as águas interiores (Internal Waters v4), todas com `sovereign1='Brazil'`.
+As águas interiores são opcionais: em 24/11 o servidor travou nessa camada; se não responder em 5 min, segue-se só com o
+IBGE e `versoes_poligonos.csv` registra 0 feições.
+
+**Zonas por coordenada** (`classificar_geo()`), em ordem de prioridade: terra (IBGE, com UF) → águas interiores → mar
+territorial → ZEE (inclui a zona contígua) → plataforma estendida → fora. As quatro zonas: `terra_aguas_interiores`,
+`mar_territorial`, `zee_plataforma`, `fora_jurisdicao`. Colunas novas: `zona_jur`, `dentro_terra`, `dentro_jur`,
+`toca_terra`, `toca_jur` (círculo de incerteza que toca a área).
+
+**Erro estrito** (`registros_finais()`, `sql_fora_jurisdicao()`): `fora_jurisdicao` = tem coordenada e, para Amphibia,
+fora da terra e águas interiores e fora do raio de incerteza; para os demais animais, fora da jurisdição e fora do raio.
+`prob_geo` passa a ser `fora_jurisdicao`; `prob_geo_12mn` (critério anterior) e `prob_geo_zee` são sensibilidade, com os
+modelos `sens_12mn` e `sens_zee`. Escolhas minhas, a conferir:
+- registros sem classe atribuída seguem a regra geral (Amazônia Azul);
+- a plataforma estendida entra inteira (recomendação da CLCS + pleito), como no recorte e na definição de Amazônia Azul;
+- o teste de sinal invertido / lat-lon trocadas roda para todo ponto fora da terra e águas interiores, mas no registro só
+  conta (`inversao_corrigivel`) quando ele é erro estrito;
+- outlier (4.3) e UF do CTFB (4.4) continuam restritos a terra + 12 mn: precisam da UF e da distribuição terrestre.
+
+**Onde muda.** Tabela `zonas_jurisdicao.csv` (quatro zonas em anfíbios e demais, com os três critérios lado a lado) e
+`zonas_jurisdicao_colecoes.csv` (coleções que mais pesam em cada critério); `estado_geografico_por_colecao.csv` ganha as
+quatro zonas; Tabela 2 do artigo (erro estrito × inadequado), Figura 1 (ranking das coleções, desfecho geográfico),
+mapa por categoria (agora com a plataforma), Resumo. No recorte (etapa 9), anfíbios no mar saem do território
+("anfibio no mar") e `dentro_recorte` segue a mesma regra. COL-05 usa `fora_jurisdicao`.
+
+Testes: `tests/testthat/test-jurisdicao.R` (polígonos fictícios: zonas, incerteza, inversão, regra dos anfíbios, COL-05).
+

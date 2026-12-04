@@ -18,7 +18,8 @@ nomes_distintos <- function(registros, universo, dir = file.path(OUT, "tabelas")
 }
 
 # Erro estrito x inadequado ao uso (Zizka et al. 2020).
-# Estrito: coordenada impossível ou fora do território declarado; nome malformado ou grafia errada de nome do CTFB.
+# Estrito: coordenada impossível ou fora da jurisdição brasileira (terra e águas interiores + Amazônia Azul;
+# anfíbios: só terra e águas interiores; decisão de 04/12/2026); nome malformado ou grafia errada de nome do CTFB.
 # Inadequado: sinal que pode tornar o registro impróprio para um uso (centroide, capital, instituição, outlier,
 # fora da UF do CTFB, nome desatualizado ou sem resolução). Inadequado inclui o erro estrito.
 erro_vs_inadequado <- function(registros, nomes_ausentes, universo, dir = file.path(OUT, "tabelas")) {
@@ -32,7 +33,7 @@ erro_vs_inadequado <- function(registros, nomes_ausentes, universo, dir = file.p
   q <- function(sql) DBI::dbGetQuery(con, sql)
   geo <- q("
     WITH g AS (SELECT *, (coalesce(invalida, false) OR coalesce(zero, false) OR coalesce(lat_igual_lon, false)
-                          OR (tem_coord AND NOT dentro_br AND NOT toca_br)) AS estrito,
+                          OR coalesce(fora_jurisdicao, false)) AS estrito,
                          (coalesce(centroide_pais_uf, false) OR coalesce(capital, false) OR coalesce(instituicao, false)
                           OR coalesce(centroide_uf_mun, false) OR outlier_f OR uf_ctfb_status = 'fora_uf_ctfb') AS sinal
                FROM r WHERE tem_coord)
@@ -51,9 +52,9 @@ erro_vs_inadequado <- function(registros, nomes_ausentes, universo, dir = file.p
            sum((categoria_taxonomica = 'so_genero_ou_acima')::INT) AS n_so_genero,
            sum((NOT tem_coord)::INT) AS n_sem_coord,
            sum((categoria_taxonomica IN ('valido', 'sinonimo') AND tem_coord AND NOT (
-               coalesce(erro_tipico, false) OR (NOT dentro_br AND NOT toca_br) OR outlier_f OR uf_ctfb_status = 'fora_uf_ctfb'))::INT) AS n_apto_distribuicao_apos_atualizar,
+               coalesce(erro_tipico, false) OR coalesce(fora_jurisdicao, false) OR outlier_f OR uf_ctfb_status = 'fora_uf_ctfb'))::INT) AS n_apto_distribuicao_apos_atualizar,
            sum((categoria_taxonomica = 'valido' AND tem_coord AND NOT (
-               coalesce(erro_tipico, false) OR (NOT dentro_br AND NOT toca_br) OR outlier_f OR uf_ctfb_status = 'fora_uf_ctfb'))::INT) AS n_apto_distribuicao_sem_atualizar
+               coalesce(erro_tipico, false) OR coalesce(fora_jurisdicao, false) OR outlier_f OR uf_ctfb_status = 'fora_uf_ctfb'))::INT) AS n_apto_distribuicao_sem_atualizar
     FROM r")
   out <- list(geografico = tibble::as_tibble(geo), taxonomico = tibble::as_tibble(tax), uso = tibble::as_tibble(uso))
   readr::write_csv(dplyr::bind_cols(geo, tax, uso), file.path(dir, "erro_estrito_vs_inadequado.csv"))

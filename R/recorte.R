@@ -242,6 +242,7 @@ RE_OUTRO_PAIS <- "\\b(argentina|paraguay|paraguai|uruguay|uruguai|bolivia|peru|c
 montar_registros_recorte <- function(registros, universo, coord, snapshot, dir_int, dir_tab, arq_col05,
                                      uf_shp = "dados/poligonos/uf/BR_UF_2022.shp") {
   dir.create(dir_int, showWarnings = FALSE, recursive = TRUE)
+  so_terra <- paste0("'", CLASSES_SO_TERRA, "'", collapse = ", ")
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   q <- function(s) tibble::as_tibble(DBI::dbGetQuery(con, s))
   uf <- sf::st_drop_geometry(sf::st_read(uf_shp, quiet = TRUE))[, c("SIGLA_UF", "NM_UF")]
@@ -300,18 +301,23 @@ montar_registros_recorte <- function(registros, universo, coord, snapshot, dir_i
     CREATE TEMP TABLE rr AS
     SELECT r.*, c.zona AS zona_recorte, c.classe AS classe_recorte, c.etapa AS etapa_exclusao, c.inversao AS inversao_recorte,
            coalesce(c.trindade, FALSE) AS trindade_martim_vaz,
+           -- anfíbios: só terra e águas interiores (IBGE 2026; decisão de 04/12/2026); o buffer de costa conta como terra
+           (r.classe IN (%s)) AS so_terra,
            CASE WHEN r.lat IS NOT NULL AND r.lon IS NOT NULL AND coalesce(c.etapa, '') NOT IN ('coordenada invalida (fora do intervalo)', 'coordenada 0,0')
-                THEN coalesce(c.zona_espacial, 'fora') <> 'fora' END AS dentro_recorte,
+                THEN CASE WHEN r.classe IN (%s) THEN coalesce(c.zona_espacial, 'fora') IN ('terrestre', 'costeiro')
+                          ELSE coalesce(c.zona_espacial, 'fora') <> 'fora' END END AS dentro_recorte,
            CASE WHEN r.lat IS NULL OR r.lon IS NULL THEN
                   CASE WHEN s.motivo_ambiguo IS NOT NULL THEN 'sem_coordenada_ambiguo'
                        WHEN s.sp_uf AND NOT s.sp_vazio THEN 'sem_coordenada_estado_confirmado'
                        ELSE 'sem_coordenada_so_pais' END
-                WHEN c.etapa IS NULL THEN 'dentro_do_territorio'
+                WHEN c.etapa IS NULL AND (r.classe NOT IN (%s) OR r.classe IS NULL OR c.zona IN ('terrestre', 'costeiro')) THEN 'dentro_do_territorio'
                 ELSE 'excluido' END AS status_recorte
     FROM read_parquet('%s') r
     LEFT JOIN coord c ON c.lat = round(r.lat, 5) AND c.lon = round(r.lon, 5)
-    LEFT JOIN sc_class s ON s.\"occurrenceID\" = r.\"occurrenceID\" AND s.colecao = r.colecao", registros))
+    LEFT JOIN sc_class s ON s.\"occurrenceID\" = r.\"occurrenceID\" AND s.colecao = r.colecao", so_terra, so_terra, so_terra, registros))
   DBI::dbExecute(con, "UPDATE rr SET etapa_exclusao = 'sem coordenada ambiguo' WHERE status_recorte = 'sem_coordenada_ambiguo'")
+  DBI::dbExecute(con, "UPDATE rr SET etapa_exclusao = 'anfibio no mar (fora da terra e aguas interiores)'
+                       WHERE status_recorte = 'excluido' AND etapa_exclusao IS NULL AND so_terra")
 
   f_rec <- file.path(dir_int, "registros_recorte.parquet"); f_exc <- file.path(dir_int, "registros_excluidos_recorte.parquet")
   f_uni <- file.path(dir_int, "universo_recorte.parquet")

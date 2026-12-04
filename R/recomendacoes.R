@@ -49,10 +49,11 @@ ESTADOS_ABERTOS <- c("nova", "persistente", "reaberta")
 regras_colecoes <- function(r, aus, ufw) {
   r <- tibble::as_tibble(r)
   for (v in c("familia", "genus", "catalogNumber", "coord_origem")) if (!v %in% names(r)) r[[v]] <- NA_character_
-  # COL-05: limite do Brasil = recorte territorial do Walter (terra, mar e plataforma estendida; decisão de 02/12/2026).
-  # Enquanto o recorte não estiver no pipeline, usa terra + ZEE (fora_zee); sem ela, terra + 12 mn (fora_brasil).
+  # COL-05: limite do Brasil = jurisdição brasileira (terra e águas interiores + Amazônia Azul: mar territorial, ZEE e
+  # plataforma continental; anfíbios: só terra e águas interiores), o mesmo erro estrito da análise principal
+  # (fora_jurisdicao; decisões de 02/12 e 04/12/2026). Reserva: recorte territorial, terra + ZEE, terra + 12 mn.
   lim <- limite_col05(r)
-  r$fora_lim <- lim$fora; txt_lim <- lim$texto
+  r$fora_lim <- lim$fora; r$txt_lim <- rep_len(lim$texto, nrow(r))
   base <- function(d, codigo, detalhe, confianca, evidencia = "") {
     if (is.null(d) || !nrow(d)) return(NULL)
     d$detalhe <- detalhe; d$evidencia <- evidencia
@@ -72,6 +73,7 @@ regras_colecoes <- function(r, aus, ufw) {
   col01 <- dplyr::filter(r, categoria_taxonomica == "sinonimo")
   col03 <- dplyr::filter(ra, cat_ausente %in% c("variante_grafia", "genero_variante")) |> dplyr::mutate(nome_validado = sugestao_ctfb)
   col04 <- dplyr::filter(ra, cat_ausente %in% c("candidato_omissao_fraco", "epiteto_em_outro_genero", "genero_fora_ctfb"))
+  col05 <- dplyr::filter(r, fora_lim %in% TRUE, !(invalida %in% TRUE))
   col06 <- dplyr::filter(r, erro_tipico %in% TRUE | inversao %in% TRUE)
   det06 <- if (nrow(col06)) {
     det <- geo_det(col06)
@@ -86,8 +88,7 @@ regras_colecoes <- function(r, aus, ufw) {
     base(col03, "COL-03", "Grafia próxima de um nome do CTFB; verificar a grafia", "alta", col03$nome_validado),
     base(col04, "COL-04", "Nome ausente do CTFB (nem como sinônimo); verificar a identificação ou informar o CTFB", "baixa",
          col04$n_colecoes_nome),
-    base(dplyr::filter(r, fora_lim %in% TRUE, !(invalida %in% TRUE)), "COL-05",
-         paste0("País declarado Brasil, mas a coordenada cai fora ", txt_lim, "; verificar país ou coordenada"), "alta"),
+    base(col05, "COL-05", paste0("País declarado Brasil, mas a coordenada cai fora ", col05$txt_lim, "; verificar país ou coordenada"), "alta"),
     base(col06, "COL-06", det06, "media"),
     # COL-07: UF que o CTFB não lista, com evidência fraca (só planilha); COL-11: outlier da espécie, à parte
     # (decisão do Walter, 02/12/2026), em confiança média
@@ -103,6 +104,12 @@ regras_colecoes <- function(r, aus, ufw) {
 
 limite_col05 <- function(r) {
   tem <- function(v) v %in% names(r) && any(!is.na(r[[v]]))
+  if (tem("fora_jurisdicao")) {
+    anf <- if ("area_valida" %in% names(r)) r$area_valida %in% "terra_aguas_interiores" else rep(FALSE, nrow(r))
+    return(list(fora = r$fora_jurisdicao, limite = "jurisdicao",
+                texto = ifelse(anf, "da terra e das águas interiores do Brasil (para anfíbios não vale o mar)",
+                               "da jurisdição brasileira (terra, águas interiores, mar territorial, ZEE e plataforma continental)")))
+  }
   if (tem("fora_recorte")) return(list(fora = r$fora_recorte, texto = "do território brasileiro (terra, mar territorial, ZEE e plataforma continental estendida)", limite = "recorte"))
   if (tem("fora_zee")) return(list(fora = r$fora_zee, texto = "do Brasil e da sua zona econômica exclusiva", limite = "zee"))
   list(fora = r$fora_brasil, texto = "do Brasil e do mar territorial", limite = "mar_territorial")
@@ -162,8 +169,9 @@ recs_colecoes <- function(registros, universo, nomes_ausentes, distribuicao, sna
   r <- DBI::dbGetQuery(con, sprintf("
     SELECT r.\"occurrenceID\", r.colecao, r.classe, r.ordem, r.categoria_taxonomica, r.nome_validado,
            CAST(r.taxonid_ctfb AS VARCHAR) AS taxonid, r.uf, r.lat, r.lon, r.tem_coord, r.dentro_br, r.toca_br,
-           r.fora_brasil, r.fora_zee, r.erro_tipico, r.zero, r.lat_igual_lon, r.centroide_pais_uf, r.capital, r.instituicao,
-           r.centroide_uf_mun, r.invalida, r.inversao, r.outlier_f, r.uf_ctfb_status,
+           r.fora_brasil, r.fora_zee, r.fora_jurisdicao, r.zona_jurisdicao, r.area_valida,
+           r.erro_tipico, r.zero, r.lat_igual_lon, r.centroide_pais_uf, r.capital, r.instituicao,
+           r.centroide_uf_mun, r.invalida, r.inversao_corrigivel AS inversao, r.outlier_f, r.uf_ctfb_status,
            u.\"scientificName\" AS nome_publicado, c.\"catalogNumber\" AS catalogNumber, u.\"collectionCode\" AS collectionCode,
            trim(u.genus) AS genus, u.family AS familia, lower(trim(u.\"specificEpithet\")) AS epiteto, u.coord_origem
     FROM read_parquet('%s') r LEFT JOIN read_parquet('%s') u USING (\"occurrenceID\", colecao)
