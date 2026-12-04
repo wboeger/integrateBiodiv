@@ -188,3 +188,11 @@ detectado_em) e viram itens COL-10 (alta, `impede_carga = TRUE`). Exceção à r
 um problema que impede a carga, o relatório do curador abre com uma seção curta explicando o que corrigir, porque sem isso
 as demais sugestões ficam incompletas. Os itens somem sozinhos quando a fonte volta a carregar sem falha (a tag deixa de
 aparecer em `prob_ipt$falhas`). `resumo.json` ganha `problemas_carga` para a thread dos rascunhos.
+
+### Atualização do banco (03/12/2026)
+
+`-update-sources` do BiodiversidadeDB trocou a lista curada (620 fontes) por tudo o que os 10 hosts publicam
+(1.576, 1.150 sem kingdom). `scripts/atualizar_dados.sh` passa a rodar só a ingestão; `ATUALIZAR_FONTES=1` roda o
+update e depois restaura `patches/ipt_sources_local.csv`. A ingestão falhou com "Operation timed out" ao ler o .duckdb;
+a causa provável é o iCloud ("Otimizar armazenamento" em ~/Documents) ter removido o arquivo do disco. `BIODIV_DB`
+permite guardar o banco fora do iCloud, com um link em `dados/`.
