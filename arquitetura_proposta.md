@@ -1,3 +1,24 @@
+# Sugestões de mudança em arquitetura.md (03/12/2026, recorte territorial)
+
+> Não apliquei estas mudanças em `arquitetura.md`; ficam para o Walter decidir. Abaixo, a proposta
+> intermediária de 21/11/2026, mantida como estava.
+
+1. **Etapa 9.1**: acrescentar que as camadas do Marine Regions são baixadas com `sovereign1 = 'Brazil'`
+   (inclui as feições de Trindade e Martim Vaz, `territory1 = 'Trindade'`) e que o recorte para se o
+   teste das ilhas oceânicas falhar (pontos a 20 km e 100 mn de Noronha, Rocas, São Pedro e São Paulo,
+   Trindade e Martim Vaz na ZEE; pontos em terra das ilhas na terra do IBGE ou no MT).
+2. **Etapa 9.3**: trocar "Registros sem coordenada formam um conjunto à parte, aceito pelo país declarado
+   (estado confirmado ou só país)" por: "Registros sem coordenada entram só se forem Brasil sem
+   ambiguidade, em dois conjuntos (estado confirmado: stateProvince é UF; só país: estado vazio e
+   localidade sem outro país). Os ambíguos (estado que não é UF, outro país citado em locality,
+   stateProvince ou county, ou país conflitante) ficam fora das métricas e são reportados."
+3. **Etapa 4.1** (análise principal): as camadas `mt12_br.json` e `eez_br.json` foram baixadas com
+   `territory1 = 'Brazil'` e não cobrem Trindade e Martim Vaz. A correção (`sovereign1 = 'Brazil'`) foi
+   aprovada pelo Walter em 03/12/2026 e vai num commit separado.
+4. **Decisões**: há dois itens numerados 16 (24/11 e 01/12); sugiro renumerar a partir do item do recorte.
+
+---
+
 # Arquitetura da análise — Status taxonômico e geográfico de coleções zoológicas brasileiras
 
 > Proposta intermediária de 21/11/2026, substituída pela nova `arquitetura.md` (22/11/2026).

@@ -9,14 +9,15 @@ salvar_fig <- function(p, nome, w = 9, h = 7, dir = file.path(OUT, "figuras")) {
 }
 
 CORES_GEO <- c(ok = "grey60", fora_uf_ctfb = "#E69F00", outlier = "#56B4E9",
-               erro_tipico = "#D55E00", fora_brasil = "#CC79A7")
+               erro_tipico = "#D55E00", fora_jurisdicao = "#CC79A7")
 
-# arquitetura.md: Figura mapa do Brasil (continente + ilhas + mar territorial), por categoria geográfica
+# arquitetura.md: Figura mapa do Brasil (terra, águas interiores e Amazônia Azul), por categoria geográfica
+# fora_jurisdicao = erro estrito (decisão de 04/12/2026; anfíbios: fora da terra e águas interiores)
 fig_mapa_brasil <- function(d, poligonos, n_paineis = 6) {
   poly <- carregar_poligonos(poligonos)
   maiores <- names(sort(table(d$colecao[d$tem_coord]), decreasing = TRUE))[seq_len(n_paineis)]
   p <- d |> dplyr::filter(tem_coord, !invalida %in% TRUE) |>
-    dplyr::mutate(cat = dplyr::case_when(fora_brasil ~ "fora_brasil", erro_tipico ~ "erro_tipico",
+    dplyr::mutate(cat = dplyr::case_when(fora_jurisdicao ~ "fora_jurisdicao", erro_tipico ~ "erro_tipico",
                                          outlier_f ~ "outlier", uf_ctfb_status == "fora_uf_ctfb" ~ "fora_uf_ctfb",
                                          TRUE ~ "ok")) |>
     dplyr::distinct(colecao, lon, lat, cat)
@@ -25,14 +26,16 @@ fig_mapa_brasil <- function(d, poligonos, n_paineis = 6) {
   dd <- dplyr::bind_rows(todas, pc) |> dplyr::mutate(
     cat = factor(cat, levels = names(CORES_GEO)), painel = factor(painel, levels = c("Todas as coleções", maiores))) |>
     dplyr::arrange(cat)  # problemas por cima
-  ggplot2::ggplot() +
+  g <- ggplot2::ggplot()
+  if (length(poly$ecs)) g <- g + ggplot2::geom_sf(data = poly$ecs, fill = "#F3F7FB", colour = NA)
+  g +
     ggplot2::geom_sf(data = poly$zee, fill = "#EAF2F8", colour = NA) +
     ggplot2::geom_sf(data = poly$mt12, fill = "#D6E6F2", colour = "grey70", linewidth = 0.1) +
     ggplot2::geom_sf(data = poly$uf, fill = "white", colour = "grey60", linewidth = 0.1) +
     ggplot2::geom_point(data = dd, ggplot2::aes(lon, lat, colour = cat), size = 0.15, alpha = 0.6) +
     ggplot2::scale_colour_manual(values = CORES_GEO, drop = FALSE, name = "Categoria geográfica",
                                  guide = ggplot2::guide_legend(override.aes = list(size = 2, alpha = 1))) +
-    ggplot2::coord_sf(xlim = c(-75, -25), ylim = c(-35, 8), expand = FALSE) +
+    ggplot2::coord_sf(xlim = c(-75, -20), ylim = c(-36, 8), expand = FALSE) +
     ggplot2::facet_wrap(~painel, ncol = 3) + ggplot2::theme_minimal(base_size = 9) +
     ggplot2::theme(legend.position = "bottom", axis.title = ggplot2::element_blank(),
                    axis.text = ggplot2::element_blank(), panel.grid = ggplot2::element_blank())
@@ -41,7 +44,7 @@ fig_mapa_brasil <- function(d, poligonos, n_paineis = 6) {
 # arquitetura.md: Figura mapa hexbin da proporção de registros problemáticos
 fig_hexbin <- function(d, poligonos, desfecho = "prob_comb", min_n = 10) {
   poly <- carregar_poligonos(poligonos)
-  x <- d[!is.na(d[[desfecho]]) & d$tem_coord & d$dentro_zee & !d$invalida %in% TRUE, ]
+  x <- d[!is.na(d[[desfecho]]) & d$tem_coord & d$dentro_jur & !d$invalida %in% TRUE, ]
   x$z <- as.numeric(x[[desfecho]])
   ggplot2::ggplot() +
     ggplot2::geom_sf(data = poly$uf, fill = "grey95", colour = "grey70", linewidth = 0.1) +

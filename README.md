@@ -69,6 +69,11 @@ bash scripts/atualizar_dados.sh
 
 # 2. Rodar a análise e gerar o relatório
 Rscript -e 'targets::tar_make()'
+
+# 3. (opcional) Recorte pelo território brasileiro inteiro: terra, mar e plataforma estendida.
+#    Saídas em output/recorte/; versões das camadas em recorte_versoes_camadas.csv; para se o
+#    teste das ilhas oceânicas (recorte_teste_ilhas.csv) falhar. Também é o target `recorte`.
+LC_ALL=en_US.UTF-8 Rscript scripts/recorte_territorial.R
 ```
 
 Resultados: `output/figuras/`, `output/tabelas/` e `relatorio.html`.
@@ -81,7 +86,7 @@ ramos afetados por mudanças no código ou nos dados.
 
 - A análise avalia os dados publicados no IPT, não o acervo físico.
 - O CTFB é a única referência. "Ausente no CTFB" pode ser lacuna da lista.
-- O desfecho geográfico é só presença no Brasil (país declarado × coordenadas, com `verbatim*` na falta do par decimal). Outlier, erro típico e "fora da UF do CTFB" são diagnósticos separados; a lista de UFs do CTFB é incompleta, então UF não listada indica lacuna do CTFB.
+- O desfecho geográfico é só presença no Brasil (país declarado × coordenadas, com `verbatim*` na falta do par decimal). As coordenadas caem em quatro zonas: terra e águas interiores, mar territorial, ZEE e plataforma continental, ou fora da jurisdição. Só a última é erro estrito (Amazônia Azul para todos os animais, exceto anfíbios, para os quais vale só terra e águas interiores; IBGE 2026). Terra + 12 mn e terra + ZEE ficam como sensibilidade. Outlier, erro típico e "fora da UF do CTFB" são diagnósticos separados; a lista de UFs do CTFB é incompleta, então UF não listada indica lacuna do CTFB.
 - Um único snapshot não mede a velocidade da retroalimentação.
 - A conformidade com o Darwin Core é medida nos pacotes publicados hoje (re-download de cada DwC-A) e a saúde dos IPTs
   por consultas públicas somente de leitura; ambas dependem da rede e do estado dos servidores no dia.

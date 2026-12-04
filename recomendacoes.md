@@ -15,8 +15,8 @@
      independentes de outros conjuntos de dados apontam na mesma direção?
 2. **Sinal não é prova.** Outlier, UF fora do CTFB e nome ausente podem ser erros ou
    descobertas. O texto das recomendações diz "verificar", nunca "está errado", exceto nos
-   erros estritos (Zizka et al. 2020): coordenada impossível, fora do Brasil num registro
-   declarado do Brasil, nome malformado ou erro de grafia.
+   erros estritos (Zizka et al. 2020): coordenada impossível, fora da jurisdição brasileira num
+   registro declarado do Brasil (anfíbios: fora da terra e águas interiores), nome malformado ou erro de grafia.
 3. **Cada recomendação tem uma chave estável** (tipo + identificador do registro ou do par
    táxon–UF). Com ela, o sistema compara uma rodada com a outra e marca cada item como
    `nova`, `persistente` ou `resolvida`. Isso permite que cada destinatário escolha a
@@ -61,7 +61,7 @@ Uma linha da planilha por **registro** (`occurrenceID`/`catalogNumber`), agrupad
 | **COL-02** | Revisar identificação: nome ambíguo ou homônimo | Etapa 3: `homônimo/ambíguo` ou sinônimo *pro parte* (vários aceitos) | Registro ainda publicado | Média |
 | **COL-03** | Verificar a grafia do nome | Etapa 6.3: nome ausente a distância pequena de um nome do CTFB | Issue `TAXON_MATCH_FUZZY` corrobora | Alta |
 | **COL-04** | Verificar nome ausente do CTFB (só nesta coleção) | Etapa 6.3: nome bem formado, ausente, em uma só coleção | Ocorrências do nome em outros conjuntos do GBIF (contagem, informativa) | Baixa a média |
-| **COL-05** | Verificar país ou coordenada | Etapa 4.1: país declarado Brasil, coordenada fora do recorte territorial do Walter (terra + mar + ZEE + plataforma estendida; decisão de 02/12/2026; enquanto o recorte não está no pipeline, terra + ZEE) | Issue `COUNTRY_COORDINATE_MISMATCH` | Alta |
+| **COL-05** | Verificar país ou coordenada | Etapa 4.1: país declarado Brasil, coordenada fora da jurisdição brasileira (terra e águas interiores + Amazônia Azul: mar territorial, ZEE e plataforma estendida; para anfíbios, só terra e águas interiores), o mesmo erro estrito da análise principal (`fora_jurisdicao`; decisões de 02/12 e 04/12/2026) | Issue `COUNTRY_COORDINATE_MISMATCH` | Alta |
 | **COL-06** | Revisar georreferência (erro típico) | Etapa 4.2: zero, equador, centroide de UF/município/país, capital, instituição, sinal invertido, lat/lon trocadas | Issues `ZERO_COORDINATE`, `PRESUMED_NEGATED_*`, `PRESUMED_SWAPPED_COORDINATE`, `COORDINATE_INVALID` | Alta se corroborado; senão média |
 | **COL-07** | Verificar ocorrência numa UF que o CTFB não lista | Etapa 6.4: `nova_fraca` | Outros espécimes preservados da espécie na mesma UF no GBIF (se houver, o item vira candidato para o CTFB e é dito à coleção) | Baixa a média |
 | **COL-08** | Publicar coordenadas recuperáveis em `decimalLatitude/Longitude` | Etapa 8.3 / 4.1: coordenadas só em `verbatim*` ou com vírgula decimal | Registro sem coordenadas interpretadas no GBIF (`hasCoordinate=false`) | Alta |
