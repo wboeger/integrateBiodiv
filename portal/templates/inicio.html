@@ -15,7 +15,8 @@
     <label>Seu e-mail institucional<input type="email" name="email" required autocomplete="email" placeholder="nome@instituicao.br"></label>
     <button>Receber link de entrada</button>
   </form>
-  <p class="nota">Enviaremos um link que vale por pouco tempo e só uma vez.</p>
+  <p class="nota">Enviaremos um link que vale por pouco tempo e só uma vez.
+  Dúvidas? Veja o <a href="{{ url_for('manual') }}">manual</a> (<a href="{{ url_for('manual', lingua='en') }}">English</a>).</p>
   {% if orcid_ativo %}<p><a class="botao secundario" href="{{ url_for('orcid_entrar') }}">Entrar com ORCID</a></p>{% endif %}
 </section>
 {% endblock %}

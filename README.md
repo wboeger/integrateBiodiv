@@ -45,6 +45,7 @@ Detalhes em `arquitetura.md`, seções "A rede de dados", "Escopo dos dados" e e
 | `dados/` | Banco DuckDB, polígonos e arquivos intermediários (não versionados) |
 | `output/` | Figuras e tabelas geradas |
 | `portal/`, `docs/portal.md` | Portal dos curadores e coordenadores (Flask; etapa 10.7) |
+| `docs/manual_usuario.md`, `docs/user_manual.md` | Manual do portal para curadores e coordenadores (pt e en) |
 | `relatorio.qmd`, `relatorio.html` | Relatório Quarto (resultados e problemas das fontes) |
 | `artigo.qmd`, `artigo/referencias.bib` | Manuscrito do artigo (HTML e DOCX), com números lidos do pipeline |
 | `vendor/biodiversityDataSkills` | Skills de Eduardo Dalcin (Darwin Core, IPT) usadas como referência no bloco D |
@@ -122,7 +123,9 @@ Um único convite por e-mail; depois, a pessoa entra sem senha (link de uso úni
 coleção ou os táxons que coordena no CTFB, responde a cada sugestão (aceito, discordo, já corrigido, vou
 verificar) e escolhe entre ver tudo no painel, quando quiser, ou receber um resumo por e-mail na periodicidade
 dela, com o relatório para baixar ou anexado. As respostas voltam ao pipeline por `dados/sistema/respostas.csv`.
-Detalhes, fluxo e hospedagem em [`docs/portal.md`](docs/portal.md).
+Detalhes, fluxo e hospedagem em [`docs/portal.md`](docs/portal.md). Manual para curadores e coordenadores:
+[`docs/manual_usuario.md`](docs/manual_usuario.md) (português) e [`docs/user_manual.md`](docs/user_manual.md) (English),
+também abertos no próprio portal, em "Manual" (`/manual` e `/manual/en`), sem precisar entrar.
 
 ![Painel do portal (dados fictícios)](docs/img/portal_painel.png)
 

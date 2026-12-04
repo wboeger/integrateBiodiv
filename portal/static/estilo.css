@@ -25,3 +25,6 @@ table.itens th{background:var(--verde-claro);font-weight:600}tr.respondida{opaci
 form.resp{display:flex;gap:.3rem;flex-wrap:wrap;align-items:center}form.resp input{min-width:10rem;flex:1}form.resp button{padding:.35rem .7rem}
 .estado{font-size:.8rem;padding:.05rem .4rem;border-radius:4px;background:#eee}.estado.aprovado{background:var(--verde-claro);color:var(--verde)}.estado.pendente{background:#fff3d6}.estado.recusado{background:#fbeae3}
 .perigo h2{color:var(--alerta)}code{font-size:.85em}.paginas{display:flex;gap:1rem}
+.manual{max-width:52rem;line-height:1.55}.manual table{border-collapse:collapse;width:100%;font-size:.92rem;margin:.6rem 0}
+.manual th,.manual td{border-bottom:1px solid var(--borda);padding:.4rem;text-align:left;vertical-align:top}.manual th{background:var(--verde-claro)}
+.manual code{background:var(--verde-claro);padding:0 .25rem;border-radius:4px}.linguas{margin:0 0 .5rem}

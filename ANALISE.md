@@ -306,3 +306,6 @@ aceitou as sugestões de verificar o vínculo pelo EML, entrar sem senha, respon
 - **Testes**: `tests/portal/` (19 testes, sem rede: escopo, respostas, verificação pelo EML, convite único,
   resumos, planilha de ida e volta, entrada por link, CSRF, administração, exclusão de conta) e
   `tests/testthat/test-portal.R` (exportação).
+- **Manual de uso** (04/12/2026, pedido do Walter): `docs/manual_usuario.md` (pt) e `docs/user_manual.md` (en),
+  servidos no portal em `/manual` e `/manual/en` (sem login), com link no topo, no rodapé e na página inicial.
+  As telas seguem em português; o manual em inglês dá a tradução de cada botão.
