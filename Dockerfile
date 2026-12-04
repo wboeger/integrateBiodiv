@@ -6,6 +6,7 @@ WORKDIR /app
 COPY requirements-portal.txt .
 RUN pip install --no-cache-dir -r requirements-portal.txt
 COPY portal/ portal/
+COPY docs/manual_usuario.md docs/user_manual.md docs/
 RUN useradd --create-home portal && mkdir -p /dados && chown portal /dados
 USER portal
 ENV DATABASE_URL=sqlite:////dados/portal.db \

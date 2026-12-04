@@ -102,3 +102,12 @@ def test_excluir_conta_mantem_respostas_anonimas(cliente, cfg, sessao):
     sessao.expire_all()
     assert sessao.query(Usuario).filter_by(email="ana@x.br").count() == 0
     assert sessao.query(Resposta).one().usuario_id is None
+
+
+def test_manual_em_portugues_e_ingles_sem_login(cliente, cfg):
+    cfg.dir_manuais = str(__import__("pathlib").Path(__file__).resolve().parents[2] / "docs")
+    r = cliente.get("/manual")
+    assert r.status_code == 200 and "Manual do portal" in r.get_data(as_text=True) and "<table>" in r.get_data(as_text=True)
+    assert "User manual" in cliente.get("/manual/en").get_data(as_text=True)
+    assert cliente.get("/manual/fr").status_code == 404
+    assert 'href="/manual"' in cliente.get("/").get_data(as_text=True)

@@ -315,6 +315,7 @@ pode ter outra opinião taxonômica.
      voltam ao pipeline por `respostas.csv` (10.4), e as taxas de resposta e de aceitação viram resultado
      do artigo. Entrada: a rodada inteira exportada pelo target `portal_rodada` (`output/portal/AAAA-MM/`).
      Roda localmente no experimento e está pronto para um servidor (Docker, configuração por ambiente).
+     Manual de uso em português e inglês (`docs/manual_usuario.md`, `docs/user_manual.md`), aberto no portal.
 Piloto: UFRGS Peixes, MPEG Ophidia e Lacertilia, DZUP Coleoptera, MCTP Aranhas (IBSP
 Arachnida aguarda publicação). A entrega é pelo portal (10.7); os rascunhos de e-mail do piloto ficam
 suspensos até o portal estar no ar. Rodada mensal no GitHub Actions (etapa futura).

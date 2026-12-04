@@ -1,4 +1,6 @@
 *
 !portal/
 !requirements-portal.txt
+!docs/manual_usuario.md
+!docs/user_manual.md
 portal/__pycache__

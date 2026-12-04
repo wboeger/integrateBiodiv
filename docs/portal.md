@@ -6,6 +6,10 @@ pessoa controla como e quando recebe as sugestões. As sugestões continuam send
 
 ![Painel do curador (dados fictícios dos testes)](img/portal_painel.png)
 
+Manual para quem usa o portal: [`manual_usuario.md`](manual_usuario.md) (português) e
+[`user_manual.md`](user_manual.md) (English). Os dois abrem no próprio portal, no link "Manual" do topo e do
+rodapé (`/manual`, `/manual/en`), sem login. Ao mudar uma tela, atualize os dois.
+
 ## Princípios
 
 1. **Adesão voluntária (opt-in).** Cada pessoa recebe um único convite por e-mail. Depois disso, nada é

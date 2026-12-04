@@ -191,6 +191,21 @@ def criar_app(cfg: Config | None = None) -> Flask:
                 return redirect(url_for("cadastro") if not g.u.vinculos else url_for("painel"))
         return render_template("boas_vindas.html")
 
+    MANUAIS = {"pt": ("manual_usuario.md", "Manual do portal"), "en": ("user_manual.md", "User manual")}
+
+    @app.get("/manual")
+    @app.get("/manual/<lingua>")
+    def manual(lingua="pt"):
+        import markdown
+        from markupsafe import Markup
+        if lingua not in MANUAIS:
+            abort(404)
+        arq = Path(cfg.dir_manuais) / MANUAIS[lingua][0]
+        if not arq.exists():
+            abort(404)
+        html = markdown.markdown(arq.read_text(encoding="utf-8"), extensions=["tables"])
+        return render_template("manual.html", corpo=Markup(html), lingua=lingua, titulo=MANUAIS[lingua][1])
+
     @app.get("/privacidade")
     def privacidade():
         return render_template("privacidade.html")
