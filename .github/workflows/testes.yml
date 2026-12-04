@@ -19,7 +19,8 @@ jobs:
           sudo apt-get install -y -q r-base-core r-cran-dplyr r-cran-tidyr r-cran-readr r-cran-openxlsx \
             r-cran-testthat r-cran-tibble r-cran-knitr r-cran-rmarkdown r-cran-jsonlite r-cran-sf r-cran-dbi
           # duckdb (teste da regra do erro geográfico estrito, tests/testthat/test-jurisdicao.R): binário do Posit
-          sudo Rscript -e 'install.packages("duckdb", repos = "https://packagemanager.posit.co/cran/__linux__/noble/latest", lib = .Library.site[1])'
+          # o Posit só serve binário se o User-Agent trouxer "R/<versão>"; sem isso compila do código-fonte (~40 min)
+          sudo Rscript -e 'options(HTTPUserAgent = sprintf("R/%s R (%s)", getRversion(), paste(getRversion(), R.version["platform"], R.version["arch"], R.version["os"]))); install.packages("duckdb", repos = "https://packagemanager.posit.co/cran/__linux__/noble/latest", lib = .Library.site[1])'
           Rscript -e 'library(duckdb); library(sf)'
       - uses: quarto-dev/quarto-actions/setup@v2
         with:
