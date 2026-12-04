@@ -247,6 +247,14 @@ um problema que impede a carga, o relatório do curador abre com uma seção cur
 as demais sugestões ficam incompletas. Os itens somem sozinhos quando a fonte volta a carregar sem falha (a tag deixa de
 aparecer em `prob_ipt$falhas`). `resumo.json` ganha `problemas_carga` para a thread dos rascunhos.
 
+### Atualização do banco (03/12/2026)
+
+`-update-sources` do BiodiversidadeDB trocou a lista curada (620 fontes) por tudo o que os 10 hosts publicam
+(1.576, 1.150 sem kingdom). `scripts/atualizar_dados.sh` passa a rodar só a ingestão; `ATUALIZAR_FONTES=1` roda o
+update e depois restaura `patches/ipt_sources_local.csv`. A ingestão falhou com "Operation timed out" ao ler o .duckdb;
+a causa provável é o iCloud ("Otimizar armazenamento" em ~/Documents) ter removido o arquivo do disco. `BIODIV_DB`
+permite guardar o banco fora do iCloud, com um link em `dados/`.
+
 ## Desfecho geográfico em quatro zonas (04/12/2026; código pronto, pipeline a reexecutar)
 
 Pedido do Walter: separar terra / mar territorial / ZEE e plataforma / fora da jurisdição e tratar como erro estrito
@@ -284,3 +292,14 @@ mapa por categoria (agora com a plataforma), Resumo. No recorte (etapa 9), anfí
 
 Testes: `tests/testthat/test-jurisdicao.R` (polígonos fictícios: zonas, incerteza, inversão, regra dos anfíbios, COL-05).
 
+
+### Lista curada só com animais (04/12/2026)
+
+A lista curada (620 fontes) tinha 281 fontes sem `kingdom` e cerca de 50 de plantas e fungos (herbários do JABOT,
+Reflora, SiBBr, inventários florestais). Classificação pelos registros do banco de 22/11 (reino resolvido como em
+`universo.R`): ≥ 95% Animalia → Animalia; < 5% Animalia → removida. Saíram 56 fontes (Plantae, Fungi, algas, e 8
+herbários/inventários florestais sem registros); a lista em `dados/ipt_sources_removidas_nao_animais.csv`.
+Ficaram: a Flora e Funga do Brasil (referência taxonômica para reconhecer nomes de plantas), os agregadores mistos
+(iNaturalist, repatriados; `universo.R` filtra os registros não animais) e dois conjuntos da UnB com plantas
+hospedeiras de joaninhas e pólen de abelha. 143 fontes ganharam `kingdom = Animalia`; 82 seguem sem kingdom (mistas ou
+sem registros). Decisão do Walter: aplicar na próxima rodada (a de 03-04/12 já estava rodando com a lista antiga).
