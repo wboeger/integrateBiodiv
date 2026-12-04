@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block corpo %}
+<section class="cartao estreito">
+  <h2>Verifique seu e-mail</h2>
+  <p>Se <strong>{{ email }}</strong> for um endereço válido, você vai receber em instantes um link de entrada.
+  Ele vale por pouco tempo e só uma vez.</p>
+  {% if link_dev %}<p class="aviso info">Modo de experimento local: <a href="{{ link_dev }}">entrar agora</a>.</p>{% endif %}
+  <p><a href="{{ url_for('inicio') }}">Voltar</a></p>
+</section>
+{% endblock %}

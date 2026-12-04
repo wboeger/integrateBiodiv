@@ -40,8 +40,12 @@
      quem está certo;
    - no artigo e nos relatórios, uma recomendação não adotada não é contada como erro da
      coleção nem do CTFB.
-5. **Nada é enviado automaticamente.** O sistema gera rascunhos de e-mail com o relatório
-   e a planilha anexos, e o Walter revisa antes do envio.
+5. **Nada é enviado sem a escolha da pessoa.** (Revisto em 04/12/2026, decisão 20 de
+   `arquitetura.md`.) A entrega é pelo portal (`docs/portal.md`): um único convite e, depois,
+   só o que cada curador ou coordenador escolher (painel quando quiser, ou resumo por e-mail na
+   periodicidade dele, com o relatório para baixar ou anexado). No portal, as respostas são
+   **Aceito** (`adotada`), **Discordo** (`nao_adotada`, com justificativa), **Já corrigido**
+   (`ja_corrigida_base_interna`) e **Vou verificar** (`a_verificar`), as mesmas da planilha.
 
 ## Níveis de confiança
 

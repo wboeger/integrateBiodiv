@@ -1,0 +1,19 @@
+Prezado(a) {{ nome or 'curador(a)' }},
+
+Estamos testando um sistema que compara, todo mês, os dados que as coleções zoológicas publicam nos seus IPTs
+com o Catálogo Taxonômico da Fauna do Brasil (CTFB), com conferência no GBIF. Dessa comparação saem
+sugestões para as coleções e para o CTFB.
+{% if resumo %}
+Na rodada {{ rodada }}, há sugestões que cabem a você:
+{% for linha in resumo %}  - {{ linha }}
+{% endfor %}{% endif %}
+São sugestões, nunca exigências: a sua opinião taxonômica pode ser diferente, e isso é legítimo.
+
+Se tiver interesse, entre no portal com o seu e-mail (não há senha): {{ base }}
+Lá você escolhe se quer ver as sugestões só no painel, quando quiser, ou receber um resumo por e-mail na
+frequência que preferir, e se quer o relatório para baixar ou anexado. Pode mudar a qualquer momento.
+
+Este é o único e-mail que enviaremos sem a sua escolha. Se não quiser participar, basta ignorá-lo.
+
+Walter A. P. Boeger
+Coordenação geral do CTFB

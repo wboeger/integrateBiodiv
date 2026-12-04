@@ -131,6 +131,9 @@ list(
   tar_target(recs, {sis_respostas; sis_destinatarios; recomendacoes_rodada(recs_col, recs_ctf, ler_gbif(recs_gbif), data_rodada)}),
   tar_target(saidas_dest, {sis_destinatarios; sis_hierarquia; saidas_destinatarios(recs, info_ctfb_relatorio(snapshot_info, ctfb_uf), data_rodada)},
              format = "file"),
+  # 10.7 Portal (portal/): a rodada inteira em output/portal/AAAA-MM/, importada com `python -m portal importar-rodada`
+  tar_target(portal_rodada, {sis_hierarquia; exportar_portal(recs, info_ctfb_relatorio(snapshot_info, ctfb_uf), data_rodada)},
+             format = "file"),
 
   # Relatório -----------------------------------------------------------------
   tar_quarto(relatorio, "relatorio.qmd", quiet = FALSE),

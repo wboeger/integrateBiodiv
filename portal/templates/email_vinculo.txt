@@ -1,0 +1,7 @@
+Olá{% if v.usuario.nome %}, {{ v.usuario.nome }}{% endif %},
+
+{% if v.estado == 'aprovado' %}Seu cadastro foi confirmado: {% if v.tipo == 'curador' %}curadoria do recurso {{ v.tag_ipt }}{% else %}coordenação de {{ v.taxon }} no CTFB{% endif %}.
+As sugestões correspondentes aparecem no painel: {{ base }}/painel{% else %}Não conseguimos confirmar o cadastro de {% if v.tipo == 'curador' %}curadoria do recurso {{ v.tag_ipt }}{% else %}coordenação de {{ v.taxon }} no CTFB{% endif %}.
+Se houver engano, responda a esta mensagem.{% endif %}
+
+Coordenação do projeto Coleções ↔ CTFB

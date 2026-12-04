@@ -1,0 +1,7 @@
+Olá,
+
+Para entrar no portal Coleções ↔ CTFB, use este link (vale por {{ minutos }} minutos e só uma vez):
+
+{{ link }}
+
+Se você não pediu este link, ignore esta mensagem.

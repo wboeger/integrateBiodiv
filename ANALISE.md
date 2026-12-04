@@ -284,3 +284,25 @@ mapa por categoria (agora com a plataforma), Resumo. No recorte (etapa 9), anfí
 
 Testes: `tests/testthat/test-jurisdicao.R` (polígonos fictícios: zonas, incerteza, inversão, regra dos anfíbios, COL-05).
 
+
+## Portal dos curadores e coordenadores (etapa 10.7; 04/12/2026)
+
+Pedido do Walter: trocar o e-mail não solicitado por um sistema híbrido controlado por cada pessoa. Ele
+aceitou as sugestões de verificar o vínculo pelo EML, entrar sem senha, responder item a item, enviar um
+único convite e manter o piloto simples. Escolhas não ditadas pelo texto (justificativas em `docs/portal.md`):
+
+- **Exportação da rodada inteira** (`exportar_portal()`, target `portal_rodada`): todas as recomendações, com a
+  coluna `hierarquia` para filtrar por táxon com a mesma regra de `casa_taxa()`. CSV + JSON, sem `{arrow}`.
+- **Portal em Python (Flask + SQLAlchemy)**: SQLite no computador do Walter, PostgreSQL num servidor, só pela
+  `DATABASE_URL`. Docker e `.env` para hospedar sem caminhos fixos.
+- **Respostas no vocabulário de `respostas.csv`** (Aceito = `adotada`, Discordo = `nao_adotada`, Já corrigido =
+  `ja_corrigida_base_interna`, Vou verificar = `a_verificar`): a etapa 10.4 encerra e reabre os itens sem mudança
+  no R. As respostas exportadas não levam nome nem e-mail (fonte `portal:curador` ou `portal:coordenador`).
+- **Periodicidade só para os e-mails**: no painel, a pessoa vê a rodada mais recente quando quiser. Sem novidade
+  desde o último resumo, nenhum e-mail é gerado.
+- **`EMAIL_MODO=arquivo` no piloto**: convites e resumos ficam em `.eml` para revisão, como os rascunhos de antes.
+- **Estatísticas de resposta** (`python -m portal estatisticas`): taxa de resposta e de aceitação por código e
+  papel, com a resposta mais recente de cada item; candidata a resultado do artigo depois do piloto.
+- **Testes**: `tests/portal/` (19 testes, sem rede: escopo, respostas, verificação pelo EML, convite único,
+  resumos, planilha de ida e volta, entrada por link, CSRF, administração, exclusão de conta) e
+  `tests/testthat/test-portal.R` (exportação).

@@ -44,6 +44,7 @@ Detalhes em `arquitetura.md`, seções "A rede de dados", "Escopo dos dados" e e
 | `vendor/` | Clones locais de BiodiversidadeDB (Go) e validator (Python) |
 | `dados/` | Banco DuckDB, polígonos e arquivos intermediários (não versionados) |
 | `output/` | Figuras e tabelas geradas |
+| `portal/`, `docs/portal.md` | Portal dos curadores e coordenadores (Flask; etapa 10.7) |
 | `relatorio.qmd`, `relatorio.html` | Relatório Quarto (resultados e problemas das fontes) |
 | `artigo.qmd`, `artigo/referencias.bib` | Manuscrito do artigo (HTML e DOCX), com números lidos do pipeline |
 | `vendor/biodiversityDataSkills` | Skills de Eduardo Dalcin (Darwin Core, IPT) usadas como referência no bloco D |
@@ -113,3 +114,21 @@ Rscript scripts/marcar_enviados.R AAAA-MM # depois de enviar os e-mails
 Saídas em `output/destinatarios/AAAA-MM/<pessoa>_<curador|ctfb>/`: planilha `.xlsx`, relatório HTML e `resumo.json`
 (números para o texto do e-mail), mais o manifesto `destinatarios_da_rodada.csv`. Nada é enviado automaticamente.
 Destinatários em `dados/sistema/destinatarios.csv`; ligação de famílias a superfamílias em `dados/sistema/hierarquia_extra.csv`.
+
+## Portal dos curadores e coordenadores (etapa 10.7)
+
+A entrega das sugestões é feita por um portal em que cada pessoa decide como e quando recebe (decisão 20).
+Um único convite por e-mail; depois, a pessoa entra sem senha (link de uso único ou ORCID), cadastra os IPTs da
+coleção ou os táxons que coordena no CTFB, responde a cada sugestão (aceito, discordo, já corrigido, vou
+verificar) e escolhe entre ver tudo no painel, quando quiser, ou receber um resumo por e-mail na periodicidade
+dela, com o relatório para baixar ou anexado. As respostas voltam ao pipeline por `dados/sistema/respostas.csv`.
+Detalhes, fluxo e hospedagem em [`docs/portal.md`](docs/portal.md).
+
+![Painel do portal (dados fictícios)](docs/img/portal_painel.png)
+
+```bash
+.venv/bin/pip install -r requirements-portal.txt && cp .env.exemplo .env
+scripts/ciclo_portal.sh --sem-pipeline   # importa a rodada exportada (target portal_rodada) e gera os resumos
+.venv/bin/python -m portal servir        # http://localhost:8000 (experimento local)
+docker compose up --build                # o mesmo portal em contêiner, pronto para um servidor
+```
