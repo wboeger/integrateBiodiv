@@ -27,15 +27,49 @@ tabela_taxonomica <- function(d, dir = file.path(OUT, "tabelas")) {
 tabela_geografica <- function(d, dir = file.path(OUT, "tabelas")) {
   t <- d |> dplyr::group_by(colecao) |> dplyr::summarise(
     n = dplyr::n(), n_coord = sum(tem_coord), pct_coord = 100 * mean(tem_coord),
+    # quatro zonas (decisão de 04/12/2026); só fora_jurisdicao é erro estrito
+    pct_terra_aguas_interiores = 100 * sum(zona_jurisdicao %in% "terra_aguas_interiores") / max(sum(tem_coord), 1),
+    pct_mar_territorial = 100 * sum(zona_jurisdicao %in% "mar_territorial") / max(sum(tem_coord), 1),
+    pct_zee_plataforma = 100 * sum(zona_jurisdicao %in% "zee_plataforma") / max(sum(tem_coord), 1),
+    pct_zona_fora = 100 * sum(zona_jurisdicao %in% "fora_jurisdicao") / max(sum(tem_coord), 1),
+    pct_fora_jurisdicao = 100 * sum(fora_jurisdicao) / max(sum(tem_coord), 1),
+    # sensibilidade: critério anterior (terra + 12 mn) e terra + 12 mn + ZEE
     pct_fora_brasil = 100 * sum(fora_brasil) / max(sum(tem_coord), 1),
     pct_fora_zee = 100 * sum(fora_zee) / max(sum(tem_coord), 1),
     pct_erro_tipico = 100 * sum(erro_tipico) / max(sum(tem_coord), 1),
-    pct_inversao_corrigivel = 100 * sum(!is.na(inversao)) / max(sum(tem_coord), 1),
+    pct_inversao_corrigivel = 100 * sum(inversao_corrigivel %in% TRUE) / max(sum(tem_coord), 1),
     n_outlier_testados = sum(outlier_testado),
     pct_outlier = 100 * sum(outlier_f) / max(sum(outlier_testado), 1),
     n_uf_avaliados = sum(uf_ctfb_status %in% c("dentro_uf_ctfb", "fora_uf_ctfb")),
     pct_fora_uf_ctfb = 100 * sum(uf_ctfb_status == "fora_uf_ctfb") / max(n_uf_avaliados, 1))
   readr::write_csv(t, file.path(dir, "estado_geografico_por_colecao.csv")); t
+}
+
+# arquitetura.md: 4.1 Dentro do Brasil? (quatro zonas de jurisdição)
+# Registros com coordenada válida por zona (terra e águas interiores / mar territorial / ZEE e plataforma /
+# fora da jurisdição), em anfíbios e nos demais animais, com o erro estrito de cada regra e os três critérios
+# de limite lado a lado (12 mn, ZEE, jurisdição). Também as coleções que mais contribuem para cada critério.
+tabela_jurisdicao <- function(d, dir = file.path(OUT, "tabelas"), top = 10) {
+  ev <- dplyr::filter(d, tem_coord, !invalida %in% TRUE) |>
+    dplyr::mutate(regra = dplyr::if_else(area_valida == "terra_aguas_interiores", "Anfíbios (terra e águas interiores)",
+                                         "Demais animais (terra, águas interiores e Amazônia Azul)"))
+  resumo <- function(x) dplyr::summarise(x, n = dplyr::n(),
+    n_terra_aguas_interiores = sum(zona_jurisdicao %in% "terra_aguas_interiores"),
+    n_mar_territorial = sum(zona_jurisdicao %in% "mar_territorial"),
+    n_zee_plataforma = sum(zona_jurisdicao %in% "zee_plataforma"),
+    n_zona_fora = sum(zona_jurisdicao %in% "fora_jurisdicao"),
+    n_erro_estrito = sum(fora_jurisdicao), n_fora_12mn = sum(fora_brasil), n_fora_zee = sum(fora_zee),
+    pct_erro_estrito = 100 * n_erro_estrito / n, pct_fora_12mn = 100 * n_fora_12mn / n, pct_fora_zee = 100 * n_fora_zee / n,
+    .groups = "drop")
+  zonas <- dplyr::bind_rows(resumo(dplyr::group_by(ev, regra)), dplyr::mutate(resumo(ev), regra = "Todos"))
+  contrib <- function(v, criterio) ev |> dplyr::filter(.data[[v]]) |> dplyr::count(colecao, name = "n_registros", sort = TRUE) |>
+    dplyr::mutate(criterio = criterio, pct_do_criterio = 100 * n_registros / sum(n_registros), rank = dplyr::row_number()) |>
+    dplyr::filter(rank <= top)
+  col <- dplyr::bind_rows(contrib("fora_brasil", "fora de terra + 12 mn"), contrib("fora_zee", "fora de terra + 12 mn + ZEE"),
+                          contrib("fora_jurisdicao", "fora da jurisdição (erro estrito)"))
+  readr::write_csv(zonas, file.path(dir, "zonas_jurisdicao.csv"))
+  readr::write_csv(col, file.path(dir, "zonas_jurisdicao_colecoes.csv"))
+  list(zonas = zonas, colecoes = col)
 }
 
 # arquitetura.md: 5.1 Resumo por coleção (todos os desfechos)
@@ -56,7 +90,8 @@ tabela_sinalizados <- function(d, dir = file.path(OUT, "tabelas")) {
     occurrenceID, colecao,
     problema_taxonomico = dplyr::if_else(prob_tax %in% TRUE, categoria_taxonomica, NA_character_),
     nome_sugerido = dplyr::if_else(prob_tax %in% TRUE, nome_validado, NA_character_),
-    fora_brasil = fora_brasil, erro_tipico = erro_tipico, inversao_corrigivel = inversao,
+    fora_jurisdicao = fora_jurisdicao, zona_jurisdicao = zona_jurisdicao, erro_tipico = erro_tipico,
+    inversao_corrigivel = dplyr::if_else(inversao_corrigivel %in% TRUE, inversao, NA_character_),
     outlier = outlier_f, uf_ctfb = uf_ctfb_status)
   readr::write_csv(s, file.path(dir, "registros_sinalizados.csv")); s
 }

@@ -201,11 +201,16 @@ homônimo/ambíguo, ausente no CTFB, identificado só até gênero ou acima. Ep�
 (sp., cf., aff., indet.) contam como gênero.
 
 ### 4. Validação geográfica (implementada)
-4.1. Dentro do Brasil: terra (IBGE) + mar territorial 12 mn (Marine Regions); ZEE é
-     análise de sensibilidade. Incerteza de coordenada considerada.
+4.1. Dentro do Brasil, em quatro zonas: **terra e águas interiores** (IBGE + águas interiores do
+     Marine Regions) / **mar territorial** (12 mn) / **ZEE e plataforma continental** (200 mn +
+     plataforma estendida) / **fora da jurisdição**. Mar territorial + ZEE + plataforma = Amazônia
+     Azul, que vale para todos os grupos animais exceto anfíbios (IBGE 2026); para anfíbios só
+     terra e águas interiores. Incerteza de coordenada considerada.
      **O desfecho geográfico (`prob_geo`) compara só a presença no Brasil**: o registro declara
-     o país como Brasil (BR, BRA, Brasil, Brazil) e as coordenadas caem fora de Brasil + mar
-     territorial (e fora do raio de incerteza). Coordenadas fora do intervalo válido não são
+     o país como Brasil (BR, BRA, Brasil, Brazil) e as coordenadas caem fora da jurisdição
+     (anfíbios: fora da terra e águas interiores), e fora do raio de incerteza. **Só essa
+     categoria é erro estrito.** Terra + 12 mn (critério anterior) e terra + 12 mn + ZEE ficam
+     como análises de sensibilidade. Coordenadas fora do intervalo válido não são
      avaliadas. Coordenadas: `decimalLatitude/Longitude`; na falta do par, `verbatimLatitude/
      Longitude` (número simples, vírgula decimal ou graus-minutos-segundos com S/W/O;
      UTM não é lido). A origem fica em `coord_origem`.
@@ -272,6 +277,19 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
      do padrão, coordenadas com vírgula decimal (recuperáveis), pontuações por coleção e
      relação com os problemas de A1 (Spearman). Figura `conformidade_dwc`.
 
+### 9. Recorte pelo território brasileiro inteiro (implementada; análise paralela)
+9.1. Território: IBGE (malha mais recente, `BR_Pais_2025`, com águas interiores) + Marine Regions
+     (mar territorial 12 mn, zona contígua 24 mn, ZEE de 200 mn com as ilhas oceânicas, plataforma
+     continental estendida), reunidos num polígono único. Buffer de 5 km só na linha de costa.
+9.2. Limpeza prévia com CoordinateCleaner, em etapas, com log de registros removidos: coordenada
+     inválida, 0,0, latitude igual à longitude, centroide de país ou estado, sede de instituição,
+     lat/long invertidas.
+9.3. Recorte: classe terrestre, costeiro (só o buffer) ou marinho, com zona MT, ZC, ZEE, PCE
+     (recomendação da CLCS) e PCE_pleito (só o pleito). Registros sem coordenada formam um conjunto
+     à parte, aceito pelo país declarado (estado confirmado ou só país).
+9.4. Todas as métricas refeitas sobre o recorte e comparadas com a análise anterior.
+     Script: `scripts/recorte_territorial.R`; saídas em `output/recorte/`.
+
 ### 10. Sistema de recomendações coleções ↔ CTFB (em implementação; detalhes em `recomendacoes.md`)
 Usa os resultados das etapas 3, 4, 6 e 8 para gerar, a cada rodada mensal, recomendações
 específicas para cada coleção (COL-01 a COL-10) e para cada grupo do CTFB (CTFB-01 a
@@ -323,7 +341,7 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
 - Não alterar o repositório do Eduardo Dalcin diretamente; só o clone local.
 
 ## Decisões
-1. Limite marinho: 12 mn principal, ZEE sensibilidade.
+1. Limite marinho: 12 mn principal, ZEE sensibilidade. (Substituída pela decisão 19.)
 2. País do registro = `country` Brasil; presença no CTFB é resultado, não filtro.
 3. Python para descoberta de IPTs e validação; R para geografia, estatística, mapas e
    relatório; interface em DuckDB/Parquet.
@@ -352,6 +370,11 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
     normalizado e, se inválido, vem do nome ou do gênero no CTFB. O CTFB só traz status
     `accepted` e `synonym`, então variante ortográfica, duvidoso e mal-aplicado não ocorrem
     como categorias.
+16. (24/11/2026) O recorte territorial (etapa 9) roda em paralelo e não substitui a análise
+    principal, para permitir a comparação. Os registros sem coordenada não são filtrados pelo
+    espaço: o país declarado (filtro do universo) é a evidência, e o estado, quando é uma UF do
+    IBGE, reforça. A camada de águas interiores do Marine Regions não respondeu (servidor
+    travou), então vale a do IBGE.
 
 16. (01/12/2026) Etapa 10 (numerada 9 no primeiro rascunho) acrescentada com autorização do Walter: sistema de recomendações
     para coleções e CTFB (`recomendacoes.md`), com as decisões dele registradas lá.
@@ -373,6 +396,13 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
     Coleções do exterior entram só se têm espécimes do Brasil. IPTs brasileiros novos e cadastros
     pelo formulário dependem da aprovação do Walter; IPTs do exterior que cumprem os critérios
     entram automaticamente, marcados como novos, com veto manual.
+
+19. (04/12/2026) Desfecho geográfico em quatro zonas (terra e águas interiores / mar territorial /
+    ZEE e plataforma continental / fora da jurisdição); só a última é erro estrito. Segue o IBGE
+    (2026), que usa a Amazônia Azul para todos os grupos animais exceto anfíbios; para anfíbios vale
+    só terra e águas interiores. Vale para a etapa 4 (e daí para o artigo, a Tabela 2 e a Figura 1),
+    para o recorte da etapa 9 e para o COL-05 da etapa 10. Terra + 12 mn e terra + ZEE ficam como
+    sensibilidade.
 
 ## Decisões em aberto
 - Com a etapa 1.3, o número de coleções do exterior cresce. A análise de sensibilidade 7.4 (hoje
