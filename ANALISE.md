@@ -303,3 +303,31 @@ Ficaram: a Flora e Funga do Brasil (referência taxonômica para reconhecer nome
 (iNaturalist, repatriados; `universo.R` filtra os registros não animais) e dois conjuntos da UnB com plantas
 hospedeiras de joaninhas e pólen de abelha. 143 fontes ganharam `kingdom = Animalia`; 82 seguem sem kingdom (mistas ou
 sem registros). Decisão do Walter: aplicar na próxima rodada (a de 03-04/12 já estava rodando com a lista antiga).
+
+## IPTs do exterior como etapa repetível (1.3; 03-04/12/2026)
+
+Pedido do Walter: buscar IPTs de coleções animais do exterior e incluí-los no CSV do BiodiversidadeDB, como etapa
+repetível do pipeline mensal. Decisões dele: entram **só** coleções com espécimes do Brasil, e entram
+**automaticamente** se têm espécimes coletados em território brasileiro, marcadas como novas para veto.
+
+Implementação: `python/descobrir_ipts_internacionais.py`, chamado por `scripts/atualizar_dados.sh` antes da ingestão.
+Escolhas e justificativas:
+- *Território brasileiro* = `country` = BR interpretado pelo GBIF. É o único filtro de jurisdição que a API aceita em
+  contagens por dataset; o GBIF usa o país declarado e, na falta dele, as coordenadas, atribuindo também mar
+  territorial e ZEE ao país. A classificação exata por registro nas quatro zonas (com a regra dos anfíbios) continua na
+  etapa 4. Um dataset que só teria registros do Brasil por coordenadas na ZEE sem país declarado entra; um com país
+  declarado Brasil e coordenadas fora da jurisdição também entra, e o registro vira erro estrito na etapa 4.
+- *Mínimo de 1 espécime* (`--min-br`), seguindo a regra do Walter ao pé da letra. Custo: um registro do Brasil
+  com país errado traz o dataset inteiro para o download; a análise usa só os registros do Brasil.
+- *Só animais*: a regra da lista curada (PR 16): Animalia < 5% dos espécimes preservados → fora; ≥ 95% →
+  `kingdom = Animalia`; entre os dois → misto, sem kingdom.
+- *Datasets > 2 milhões de registros* (ex.: NMNH, 9,5 milhões, 76 mil do Brasil) ficam como `grande_revisar`,
+  porque o BiodiversidadeDB baixa o DwC-A inteiro.
+- O `-update-sources` do BiodiversidadeDB reescreve o CSV só com as 6 colunas dele; por isso a marca
+  "do exterior" fica no registro `dados/sistema/ipts_internacionais.csv` (junta pela tag), não no CSV.
+- A etapa escreve na lista curada (`patches/ipt_sources_local.csv`) e na cópia em `vendor/`, e não toca no banco.
+
+Exploração inicial no GBIF (03/12/2026, navegador): 956 datasets publicados fora do Brasil têm espécimes preservados de
+animais com `country` = BR; 612 são servidos por IPT. Primeira rodada completa do script: pendente (a API do GBIF
+não é acessível da nuvem; roda no Mac do Walter).
+Testes: `tests/python/test_ipts_internacionais.py` (GBIF simulado, sem rede).

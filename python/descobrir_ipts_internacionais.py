@@ -1,13 +1,18 @@
 """arquitetura.md: 1.3 Descobrir IPTs de coleções zoológicas do exterior com material do Brasil.
 
-Etapa repetível (roda a cada atualização mensal, em scripts/atualizar_dados.sh).
+Etapa repetível (roda a cada atualização mensal, em scripts/atualizar_dados.sh). Não toca no banco.
 
 Critérios (todos consultados na API do GBIF):
   1. organização publicadora sediada fora do Brasil (organization.country != BR);
   2. dataset do tipo OCCURRENCE publicado por um IPT (endpoint DWC_ARCHIVE com archive.do);
-  3. ao menos --min-br espécimes preservados de Animalia com country = BR;
-  4. Animalia é ao menos --min-animalia dos espécimes preservados do dataset
-     (exclui herbários e coleções mistas com poucos animais);
+  3. ao menos --min-br (padrão 1) espécime preservado de Animalia coletado em território brasileiro
+     (critério obrigatório, decisão do Walter em 03-04/12/2026). Território = `country` = BR interpretado
+     pelo GBIF: país declarado ou, na falta dele, as coordenadas, que o GBIF atribui ao país inclusive no
+     mar territorial e na ZEE. A zona exata de cada registro (terra / mar territorial / ZEE e plataforma /
+     fora; anfíbios só terra) é decidida depois, na etapa 4, como para as coleções brasileiras;
+  4. só animais, com a mesma regra da lista curada: Animalia < --min-animalia (5%) dos espécimes
+     preservados → fora (herbários etc.); >= 95% → kingdom = Animalia; entre os dois → misto, kingdom
+     vazio (universo.R filtra os registros não animais);
   5. ainda não listado em ipt_sources.csv (mesma URL + tag; tag listada em outra URL é marcada);
   6. no máximo --max-registros registros no total (acima disso o DwC-A inteiro seria baixado
      pelo BiodiversidadeDB: fica como "grande_revisar", não entra sozinho).
@@ -23,7 +28,7 @@ BiodiversidadeDB reescreve o CSV com só essas 6 colunas, por isso a marca "inte
 registro, não no CSV (o pipeline junta pela tag).
 
 Uso: python descobrir_ipts_internacionais.py <ipt_sources.csv> <registro.csv> [--aplicar]
-       [--min-br 10] [--min-animalia 0.5] [--max-registros 2000000]
+       [--tambem outro_ipt_sources.csv ...] [--min-br 1] [--min-animalia 0.05] [--max-registros 2000000]
 """
 import argparse
 import csv
@@ -42,9 +47,10 @@ S = requests.Session()
 S.headers["User-Agent"] = "colecoes-zoologia-discovery/1.0"
 FACET_PAGINA = 1000
 
-COLS = ["gbif_key", "nome", "instituicao", "pais_publicador", "repositorio", "tag", "url",
+ANIMALIA_PURO = 0.95
+COLS = ["gbif_key", "nome", "instituicao", "pais_publicador", "repositorio", "tag", "url", "kingdom",
         "registros_total", "especimes_preservados", "especimes_animalia", "especimes_animalia_brasil",
-        "primeira_vez", "ultima_vez", "situacao", "motivo"]
+        "primeira_vez", "ultima_vez", "novo", "situacao", "motivo"]
 SITUACOES_MANUAIS = {"excluida", "incluida_manual"}
 
 
@@ -134,6 +140,7 @@ def descobrir(min_br, min_animalia, max_registros):
                  repositorio=repositorio(base) if base else "", tag=tag, url=base + "/" if base else "",
                  registros_total=total)
         frac = c["especimes_animalia"] / max(c["especimes_preservados"], 1)
+        c["kingdom"] = "Animalia" if frac >= ANIMALIA_PURO else ""
         if org.get("country") == "BR":
             c["situacao"], c["motivo"] = "fora_criterio", "organização publicadora brasileira"
         elif ds.get("type") != "OCCURRENCE":
@@ -160,6 +167,7 @@ def mesclar(novos, registro_antigo, fontes, hoje):
         a = antigos.get(c["gbif_key"], {})
         c["primeira_vez"] = a.get("primeira_vez") or hoje
         c["ultima_vez"] = hoje
+        c["novo"] = "sim" if c["primeira_vez"] == hoje else ""
         if a.get("situacao") in SITUACOES_MANUAIS:  # decisão manual prevalece
             if a["situacao"] == "excluida" or c["situacao"] in {"incluida", "grande_revisar"}:
                 c["situacao"], c["motivo"] = a["situacao"], a.get("motivo", "") or "decisão manual"
@@ -174,7 +182,7 @@ def mesclar(novos, registro_antigo, fontes, hoje):
         if k not in vistos:
             linhas.append({**{c: a.get(c, "") for c in COLS}, "situacao": a.get("situacao") if
                            a.get("situacao") in SITUACOES_MANUAIS else "nao_encontrada",
-                           "motivo": a.get("motivo") or "não apareceu nesta consulta"})
+                           "novo": "", "motivo": a.get("motivo") or "não apareceu nesta consulta"})
     return sorted(linhas, key=lambda r: (r["situacao"] != "incluida", -int(r["especimes_animalia_brasil"] or 0)))
 
 
@@ -191,7 +199,7 @@ def aplicar(registro, fontes_path):
                 f.write("\n")
             w = csv.writer(f, lineterminator="\n")
             for r in novas:
-                w.writerow(["ocorrencias", r["nome"], r["repositorio"], "Animalia", r["tag"], r["url"]])
+                w.writerow(["ocorrencias", r["nome"], r["repositorio"], r.get("kingdom", "Animalia"), r["tag"], r["url"]])
     return novas
 
 
@@ -200,8 +208,9 @@ def main(argv=None):
     ap.add_argument("fontes")
     ap.add_argument("registro")
     ap.add_argument("--aplicar", action="store_true")
-    ap.add_argument("--min-br", type=int, default=10)
-    ap.add_argument("--min-animalia", type=float, default=0.5)
+    ap.add_argument("--tambem", nargs="*", default=[], help="outros CSVs de fontes que recebem as mesmas linhas")
+    ap.add_argument("--min-br", type=int, default=1)
+    ap.add_argument("--min-animalia", type=float, default=0.05)
     ap.add_argument("--max-registros", type=int, default=2_000_000)
     a = ap.parse_args(argv)
 
@@ -214,6 +223,10 @@ def main(argv=None):
         w.writeheader()
         w.writerows(registro)
     acrescentadas = aplicar(registro, a.fontes) if a.aplicar else []
+    if a.aplicar:
+        for extra in a.tambem:
+            if Path(extra).exists():
+                aplicar(registro, extra)
     resumo = dict(data=hoje, criterios=dict(min_br=a.min_br, min_animalia=a.min_animalia,
                                             max_registros=a.max_registros),
                   situacoes={s: sum(r["situacao"] == s for r in registro) for s in sorted({r["situacao"] for r in registro})},

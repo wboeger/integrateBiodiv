@@ -62,8 +62,8 @@ flowchart LR
   exterior. A busca de IPTs é uma etapa do ciclo mensal (etapas 1.1 e 1.3) e explora ativamente
   fontes fora do SiBBr; nenhuma coleção fica de fora por não estar no SiBBr. O repositório de
   origem de cada coleção e se ela é brasileira ou do exterior são registrados.
-- **Coleções do exterior** entram só se publicam espécimes preservados de animais com
-  `country` = Brasil (critério obrigatório da etapa 1.3). Delas, como das brasileiras, a análise
+- **Coleções do exterior** entram só se publicam espécimes preservados de animais coletados em
+  território brasileiro (critério obrigatório da etapa 1.3; decisão do Walter, 03-04/12/2026). Delas, como das brasileiras, a análise
   usa só os registros do Brasil.
 - **Entrada de fontes novas**: IPTs brasileiros encontrados na busca (1.1) e coleções cadastradas
   pelos curadores no formulário só entram no CSV de fontes depois da aprovação do Walter; IPTs do
@@ -179,13 +179,22 @@ Os dados são gerados localmente com o BiodiversidadeDB e a planilha de IPTs del
 1.2. Corrigir endereços mudados, remover fontes mortas e fontes só de plantas/fungos do
      CSV local (com registro em `dados/intermediarios/`), rodar a ingestão e registrar
      data e versão do snapshot.
-1.3. **IPTs do exterior** (a cada rodada mensal; `python/descobrir_ipts_internacionais.py`, em
-     implementação): no registro do GBIF, datasets de ocorrência publicados por IPT de
-     organização sediada fora do Brasil, com ao menos 10 espécimes preservados de Animalia com
-     `country` = Brasil e com Animalia como ao menos metade dos espécimes preservados. O registro
-     persistente `dados/sistema/ipts_internacionais.csv` guarda a primeira e a última vez que cada
-     dataset foi visto e a situação; os que cumprem os critérios entram no `ipt_sources.csv`
-     marcados como novos; recursos muito grandes ficam para revisão manual; `excluida` veta.
+1.3. **IPTs do exterior** (a cada rodada mensal, dentro de `scripts/atualizar_dados.sh`;
+     `python/descobrir_ipts_internacionais.py`): no registro do GBIF, datasets de ocorrência
+     publicados por IPT de organização sediada fora do Brasil, com **ao menos um espécime preservado
+     de Animalia coletado em território brasileiro**. Território = `country` = BR interpretado pelo
+     GBIF (país declarado ou, na falta dele, as coordenadas, que o GBIF atribui ao país também no mar
+     territorial e na ZEE). A zona de cada registro (terra e águas interiores / mar territorial / ZEE e
+     plataforma / fora da jurisdição; anfíbios só terra e águas interiores) é decidida na etapa 4,
+     como para as coleções brasileiras. **Só animais**, com a regra da lista curada (1.2): Animalia
+     < 5% dos espécimes preservados → fora; ≥ 95% → `kingdom = Animalia`; entre os dois → misto, sem
+     kingdom (o universo filtra os registros não animais). Os que cumprem os critérios **entram
+     automaticamente** na lista curada (`patches/ipt_sources_local.csv`) e na cópia do
+     BiodiversidadeDB, marcados como novos (`novo = sim`) no registro persistente
+     `dados/sistema/ipts_internacionais.csv`, que guarda a primeira e a última vez que cada dataset
+     foi visto e a situação. `excluida` escrita à mão veta um dataset para sempre. Datasets com mais de
+     2 milhões de registros (o DwC-A é baixado inteiro) ficam como `grande_revisar` até o Walter
+     marcar `incluida_manual`. A etapa não toca no banco.
 
 ### 2. Filtrar o universo (implementada; escopo acima)
 2.1. Só Animalia (reino do registro; na falta, pela classificação do nome no CTFB).
@@ -201,11 +210,16 @@ homônimo/ambíguo, ausente no CTFB, identificado só até gênero ou acima. Ep�
 (sp., cf., aff., indet.) contam como gênero.
 
 ### 4. Validação geográfica (implementada)
-4.1. Dentro do Brasil: terra (IBGE) + mar territorial 12 mn (Marine Regions); ZEE é
-     análise de sensibilidade. Incerteza de coordenada considerada.
+4.1. Dentro do Brasil, em quatro zonas: **terra e águas interiores** (IBGE + águas interiores do
+     Marine Regions) / **mar territorial** (12 mn) / **ZEE e plataforma continental** (200 mn +
+     plataforma estendida) / **fora da jurisdição**. Mar territorial + ZEE + plataforma = Amazônia
+     Azul, que vale para todos os grupos animais exceto anfíbios (IBGE 2026); para anfíbios só
+     terra e águas interiores. Incerteza de coordenada considerada.
      **O desfecho geográfico (`prob_geo`) compara só a presença no Brasil**: o registro declara
-     o país como Brasil (BR, BRA, Brasil, Brazil) e as coordenadas caem fora de Brasil + mar
-     territorial (e fora do raio de incerteza). Coordenadas fora do intervalo válido não são
+     o país como Brasil (BR, BRA, Brasil, Brazil) e as coordenadas caem fora da jurisdição
+     (anfíbios: fora da terra e águas interiores), e fora do raio de incerteza. **Só essa
+     categoria é erro estrito.** Terra + 12 mn (critério anterior) e terra + 12 mn + ZEE ficam
+     como análises de sensibilidade. Coordenadas fora do intervalo válido não são
      avaliadas. Coordenadas: `decimalLatitude/Longitude`; na falta do par, `verbatimLatitude/
      Longitude` (número simples, vírgula decimal ou graus-minutos-segundos com S/W/O;
      UTM não é lido). A origem fica em `coord_origem`.
@@ -336,7 +350,7 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
 - Não alterar o repositório do Eduardo Dalcin diretamente; só o clone local.
 
 ## Decisões
-1. Limite marinho: 12 mn principal, ZEE sensibilidade.
+1. Limite marinho: 12 mn principal, ZEE sensibilidade. (Substituída pela decisão 19.)
 2. País do registro = `country` Brasil; presença no CTFB é resultado, não filtro.
 3. Python para descoberta de IPTs e validação; R para geografia, estatística, mapas e
    relatório; interface em DuckDB/Parquet.
@@ -391,6 +405,13 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
     Coleções do exterior entram só se têm espécimes do Brasil. IPTs brasileiros novos e cadastros
     pelo formulário dependem da aprovação do Walter; IPTs do exterior que cumprem os critérios
     entram automaticamente, marcados como novos, com veto manual.
+
+19. (04/12/2026) Desfecho geográfico em quatro zonas (terra e águas interiores / mar territorial /
+    ZEE e plataforma continental / fora da jurisdição); só a última é erro estrito. Segue o IBGE
+    (2026), que usa a Amazônia Azul para todos os grupos animais exceto anfíbios; para anfíbios vale
+    só terra e águas interiores. Vale para a etapa 4 (e daí para o artigo, a Tabela 2 e a Figura 1),
+    para o recorte da etapa 9 e para o COL-05 da etapa 10. Terra + 12 mn e terra + ZEE ficam como
+    sensibilidade.
 
 ## Decisões em aberto
 - Com a etapa 1.3, o número de coleções do exterior cresce. A análise de sensibilidade 7.4 (hoje

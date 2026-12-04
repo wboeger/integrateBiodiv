@@ -13,7 +13,7 @@ CAB = "tipo,nome,repositorio,kingdom,tag,url\n"
 
 def cand(key, tag, url, situacao="incluida", n_br=50):
     return dict(gbif_key=key, nome=f"Coleção {key}", instituicao="Museu X", pais_publicador="US",
-                repositorio="x", tag=tag, url=url, registros_total=1000, especimes_preservados=1000,
+                repositorio="x", tag=tag, url=url, kingdom="Animalia", registros_total=1000, especimes_preservados=1000,
                 especimes_animalia=1000, especimes_animalia_brasil=n_br, situacao=situacao, motivo="")
 
 
@@ -32,6 +32,7 @@ def test_mesclar_preserva_primeira_vez_e_veto(tmp_path):
     reg = {r["gbif_key"]: r for r in intl.mesclar(novos, antigo, [], "2026-12-03")}
     assert reg["a"]["situacao"] == "excluida" and reg["a"]["primeira_vez"] == "2026-11-01"
     assert reg["b"]["situacao"] == "incluida" and reg["b"]["primeira_vez"] == "2026-12-03"
+    assert reg["b"]["novo"] == "sim" and reg["a"]["novo"] == ""
     assert reg["sumiu"]["situacao"] == "nao_encontrada"
 
 
@@ -52,3 +53,46 @@ def test_aplicar_acrescenta_sem_duplicar(tmp_path):
     linhas = list(csv.DictReader(f.open(encoding="utf-8")))
     assert [l["tag"] for l in linhas] == ["ja", "nova", "manual"]
     assert linhas[1]["tipo"] == "ocorrencias" and linhas[1]["kingdom"] == "Animalia"
+
+
+def test_misto_entra_sem_kingdom(tmp_path):
+    f = tmp_path / "ipt_sources.csv"
+    f.write_text(CAB, encoding="utf-8")
+    c = cand("5", "misto", "https://h.org/ipt/")
+    c["kingdom"] = ""
+    intl.aplicar([c], f)
+    assert list(csv.DictReader(f.open(encoding="utf-8")))[0]["kingdom"] == ""
+
+
+def test_descobrir_classifica(monkeypatch):
+    """GBIF simulado: herbário sai, misto entra sem kingdom, brasileiro e sem IPT saem, gigante vai à revisão."""
+    br = {"herb": 3, "anim": 40, "misto": 7, "orgbr": 9, "semipt": 12, "gigante": 500}
+    ps = {"herb": 1000, "anim": 100, "misto": 100, "orgbr": 50, "semipt": 30, "gigante": 10**7}
+    anim = {"herb": 3, "anim": 100, "misto": 50, "orgbr": 50, "semipt": 30, "gigante": 10**7}
+
+    def facet(campo, **f):
+        if campo == "publishingCountry":
+            return {"BR": 1, "US": 1}
+        if "country" in f:
+            return br
+        return anim if f.get("kingdomKey") == 1 else ps
+
+    def get(url, **p):
+        key = url.rsplit("/", 1)[-1]
+        if "/organization/" in url:
+            return {"title": key, "country": "BR" if key == "orgbr" else "US"}
+        if "/dataset/" in url:
+            ep = [] if key == "semipt" else [{"type": "DWC_ARCHIVE", "url": f"https://ipt.x.org/archive.do?r={key}"}]
+            return {"title": key, "type": "OCCURRENCE", "endpoints": ep, "publishingOrganizationKey": key}
+        return {"count": ps.get(p.get("datasetKey"), 0)}
+
+    monkeypatch.setattr(intl, "facet", facet)
+    monkeypatch.setattr(intl, "get", get)
+    monkeypatch.setattr(intl.time, "sleep", lambda s: None)
+    r = {c["gbif_key"]: c for c in intl.descobrir(1, 0.05, 2_000_000)}
+    assert r["herb"]["situacao"] == "fora_criterio"
+    assert r["anim"]["situacao"] == "incluida" and r["anim"]["kingdom"] == "Animalia"
+    assert r["misto"]["situacao"] == "incluida" and r["misto"]["kingdom"] == ""
+    assert r["orgbr"]["situacao"] == "fora_criterio" and r["semipt"]["situacao"] == "fora_criterio"
+    assert r["gigante"]["situacao"] == "grande_revisar"
+    assert r["anim"]["tag"] == "anim" and r["anim"]["url"] == "https://ipt.x.org/"
