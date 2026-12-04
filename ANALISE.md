@@ -292,3 +292,14 @@ mapa por categoria (agora com a plataforma), Resumo. No recorte (etapa 9), anfí
 
 Testes: `tests/testthat/test-jurisdicao.R` (polígonos fictícios: zonas, incerteza, inversão, regra dos anfíbios, COL-05).
 
+
+### Lista curada só com animais (04/12/2026)
+
+A lista curada (620 fontes) tinha 281 fontes sem `kingdom` e cerca de 50 de plantas e fungos (herbários do JABOT,
+Reflora, SiBBr, inventários florestais). Classificação pelos registros do banco de 22/11 (reino resolvido como em
+`universo.R`): ≥ 95% Animalia → Animalia; < 5% Animalia → removida. Saíram 56 fontes (Plantae, Fungi, algas, e 8
+herbários/inventários florestais sem registros); a lista em `dados/ipt_sources_removidas_nao_animais.csv`.
+Ficaram: a Flora e Funga do Brasil (referência taxonômica para reconhecer nomes de plantas), os agregadores mistos
+(iNaturalist, repatriados; `universo.R` filtra os registros não animais) e dois conjuntos da UnB com plantas
+hospedeiras de joaninhas e pólen de abelha. 143 fontes ganharam `kingdom = Animalia`; 82 seguem sem kingdom (mistas ou
+sem registros). Decisão do Walter: aplicar na próxima rodada (a de 03-04/12 já estava rodando com a lista antiga).
