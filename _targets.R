@@ -57,11 +57,13 @@ list(
   tar_target(tab_universo, tabela_universo(universo$contagem)),
   tar_target(tab_taxonomica, tabela_taxonomica(dados)),
   tar_target(tab_geografica, tabela_geografica(dados)),
+  tar_target(tab_jurisdicao, tabela_jurisdicao(dados)),                                      # 4.1 quatro zonas
   tar_target(resumo, resumo_colecao(dados)),                                                 # 5.1
   tar_target(sinalizados, tabela_sinalizados(dados)),
   tar_target(desfechos, c("prob_tax", "prob_geo", "prob_comb")),
   tar_target(modelos, modelo_colecoes(dados, desfechos), pattern = map(desfechos), iteration = "list"),  # 5.2/5.3
   tar_target(sens_zee, modelo_colecoes(dplyr::mutate(dados, prob_geo = prob_geo_zee), "prob_geo")),
+  tar_target(sens_12mn, modelo_colecoes(dplyr::mutate(dados, prob_geo = prob_geo_12mn), "prob_geo")),  # critério anterior
   tar_target(grupo_decada, por_grupo_decada(dados)),                                         # 5.4
 
   # Figuras -------------------------------------------------------------------
@@ -103,17 +105,23 @@ list(
   tar_target(conf, conformidade_dwc(conf_dwc_arq, conf_dwc_termos, ipt_saude, resumo)),
   tar_target(fig_conf, salvar_fig(fig_conformidade(conf), "conformidade_dwc", 7, 5), format = "file"),
 
+  # 9. Recorte pelo território brasileiro inteiro (terra, mar, plataforma estendida); saídas em output/recorte/
+  # e f("recorte_registros.parquet") para o COL-05. Para se o teste das ilhas oceânicas falhar.
+  tar_target(recorte, executar_recorte(universo$universo, registros, ctfb_uf, ctfb_duckdb, instituicoes, snapshot_duckdb),
+             format = "file"),
+
   # 10. Sistema de recomendações coleções <-> CTFB (recomendacoes.md) ---------------------------------
   # data da rodada: reavaliada sempre, para que histórico e periodicidade avancem mês a mês
   tar_target(data_rodada, Sys.Date(), cue = tar_cue(mode = "always")),
   tar_target(sis_destinatarios, file.path(SIS, "destinatarios.csv"), format = "file"),
   tar_target(sis_hierarquia, file.path(SIS, "hierarquia_extra.csv"), format = "file"),
+  tar_target(sis_problemas_pub, file.path(SIS, "problemas_publicacao.csv"), format = "file"),
   tar_target(sis_respostas, file.path(SIS, "respostas.csv"), format = "file"),
-  # COL-05 usa o recorte territorial quando ele existir (dados/intermediarios/recorte_registros.parquet; etapa 9);
-  # sem ele, terra + ZEE. O md5 faz recs_col rodar de novo quando o arquivo aparece ou muda.
-  tar_target(recorte_md5, {p <- f("recorte_registros.parquet"); if (file.exists(p)) unname(tools::md5sum(p)) else NA_character_},
+  # COL-05 usa o erro estrito da análise principal (fora_jurisdicao, decisão de 04/12/2026); o recorte territorial
+  # (dados/intermediarios/recorte_registros.parquet; etapa 9) e terra + ZEE ficam como reserva para registros antigos. O md5 faz recs_col rodar de novo quando o arquivo aparece ou muda.
+  tar_target(recorte_md5, {recorte; p <- f("recorte_registros.parquet"); if (file.exists(p)) unname(tools::md5sum(p)) else NA_character_},
              cue = tar_cue(mode = "always")),
-  tar_target(recs_col, {ipt_saude; conf_dwc_arq; recorte_md5; recs_colecoes(registros, universo$universo, nomes_ausentes, distribuicao,
+  tar_target(recs_col, {ipt_saude; conf_dwc_arq; recorte_md5; sis_problemas_pub; recs_colecoes(registros, universo$universo, nomes_ausentes, distribuicao,
                                                                snapshot_duckdb, conf, prob_ipt,
                                                                recorte_registros = f("recorte_registros.parquet"))}),
   tar_target(recs_ctf, {cobertura; recs_ctfb(registros, universo$universo, nomes_ausentes, distribuicao, ctfb_duckdb, instituicoes)}),

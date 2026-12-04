@@ -49,7 +49,8 @@ test_that("regras do CTFB respeitam os limiares e nunca sugerem retirar UF", {
   expect_setequal(c3$chave, c("CTFB-03|2|RS", "CTFB-03|3|RS", "CTFB-03|4|PR"))
   expect_equal(c3$confianca_base[c3$chave == "CTFB-03|2|RS"], "media")    # forte -> média
   expect_true(all(c3$confianca_base[c3$chave != "CTFB-03|2|RS"] == "baixa"))  # 1 coleção -> só planilha
-  expect_equal(d$codigo[d$taxon == "Opilio raro"], "CTFB-05")
+  expect_equal(d$codigo[d$ordem %in% "Opiliones"], "CTFB-05")
+  expect_match(d$exemplos[d$codigo == "CTFB-05"], "Opilio raro")
   expect_equal(sum(d$codigo == "CTFB-04"), 1)
   expect_false(any(grepl("retirar|remover|excluir", d$detalhe, ignore.case = TRUE)))
   expect_false(any(d$chave %in% "CTFB-02|1|PR"))                           # UF confirmada não vira recomendação
@@ -157,7 +158,7 @@ test_that("roteamento: cada coordenador recebe só os seus táxons, em qualquer 
   caio <- recs_do_destinatario(recs, pp$caio_aranha_ctfb, fx_extra())
   expect_equal(unique(caio$ordem), "Araneae")
   dani <- recs_do_destinatario(recs, pp$dani_opilio_ctfb, fx_extra())
-  expect_equal(dani$taxon, "Opilio raro")
+  expect_equal(dani$codigo, "CTFB-05"); expect_match(dani$exemplos, "Opilio raro")
   cur <- recs_do_destinatario(recs, pp$ana_curadora_curador, fx_extra())
   expect_true(all(cur$tipo_destino == "colecao")); expect_true(all(cur$destino == "ufpr_dzup_coleoptera_01"))
   expect_false(any(grepl("^CTFB", cur$codigo)))
@@ -178,4 +179,33 @@ test_that("a lista real de destinatários do piloto é lida corretamente", {
   expect_equal(sum(dest$tag_ipt == "ufpr_dzup_coleoptera_01" & dest$papel == "curador", na.rm = TRUE), 2)  # Lattke e Lúcia
   extra <- ler_csv_sis("hierarquia_extra.csv", dir = file.path(raiz, "dados", "sistema"))
   expect_true(all(c("taxon", "superior") %in% names(extra)))
+})
+
+test_that("CTFB-05 vem resumido por família", {
+  cob <- tibble::tibble(taxonid = as.character(1:5), especie = c("A a", "A b", "B c", "C d", "D e"), classe = "Insecta",
+                        ordem = "Coleoptera", familia = c("Carabidae", "Carabidae", "Carabidae", "Staphylinidae", NA),
+                        coberta = c(FALSE, FALSE, FALSE, FALSE, TRUE))
+  d <- regras_ctfb(cob = cob)
+  expect_equal(nrow(d), 2)
+  expect_equal(d$n_especies[d$familia == "Carabidae"], 3)
+  expect_equal(d$chave[d$familia == "Carabidae"], "CTFB-05|Carabidae")
+  expect_match(d$exemplos[d$familia == "Carabidae"], "A a; A b; B c")
+  expect_true(all(is.na(d$genero)))
+  # roteado pela família/ordem
+  expect_true(all(casa_taxa(hierarquia_tokens(d), "Coleoptera")))
+})
+
+test_that("prioritárias: limite configurável, confiança primeiro, códigos alternados, resolvidas e COL-09/10 fora", {
+  r <- tibble::tibble(chave = sprintf("k%03d", 1:40),
+                      codigo = c(rep("COL-01", 20), rep("COL-05", 5), rep("COL-07", 10), rep("COL-09", 3), "COL-01", "COL-11"),
+                      confianca = c(rep("alta", 25), rep("baixa", 10), rep("alta", 3), "alta", "media"),
+                      estado_dest = c(rep("nova", 38), "resolvida", "persistente"))
+  Sys.setenv(REC_MAX_PRIORITARIAS = "10"); on.exit(Sys.unsetenv("REC_MAX_PRIORITARIAS"))
+  p <- priorizar(r)
+  expect_equal(nrow(p), 10)
+  expect_true(all(p$confianca == "alta"))
+  expect_true(all(c("COL-01", "COL-05") %in% p$codigo))           # alterna, não só COL-01
+  expect_false(any(p$codigo == "COL-09")); expect_false(any(p$estado_dest == "resolvida"))
+  expect_equal(p$prioridade, 1:10)
+  expect_equal(nrow(priorizar(r, 1000)), 36)
 })

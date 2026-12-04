@@ -3,20 +3,35 @@
 Integrando bancos de dados de espécies e coleções brasileiras.
 
 Pipeline de análise para um artigo sobre a retroalimentação entre o Catálogo Taxonômico da
-Fauna do Brasil (CTFB) e os dados de espécimes que coleções brasileiras publicam via IPT.
+Fauna do Brasil (CTFB) e os dados de espécimes do Brasil que coleções brasileiras e do exterior publicam via IPT.
 O texto `arquitetura.md` descreve o que a análise faz; o código decide como.
+
+![Reciprocal illumination between zoological collections and the Taxonomic Catalogue of the Brazilian Fauna (CTFB): knowledge layer (collections in Brazil and abroad, and the CTFB), infrastructure layer (SiBBr, other Brazilian IPTs, foreign IPTs, CTFB IPT, GBIF) and the monthly cycle of IPT discovery, comparison and recommendation](docs/img/synthesis_en.png)
+
+<sub>Project overview. Vector version: [`docs/img/synthesis_en.svg`](docs/img/synthesis_en.svg). Versão em português: [`docs/img/sintese_pt.png`](docs/img/sintese_pt.png) ([SVG](docs/img/sintese_pt.svg)).</sub>
 
 ## A rede de dados
 
 | Nó | Papel | Gera novidade? |
 |---|---|---|
-| Coleções zoológicas | Guardam os espécimes e publicam os dados via IPT | Sim |
+| Coleções zoológicas (brasileiras e do exterior com espécimes do Brasil) | Guardam os espécimes e publicam os dados via IPT | Sim |
 | CTFB | Opinião atual dos especialistas; única referência da análise | Sim |
 | SiBBr | Infraestrutura nacional: hospeda o IPT de grande parte das coleções, redistribui os dados, nó brasileiro do GBIF | Não |
 | GBIF | Agregador global; aqui só corrobora | Não |
 
-Entram as coleções do IPT do SiBBr e também as de qualquer outro IPT (CRIA, JBRJ, Fiocruz etc.).
-Detalhes em `arquitetura.md`, seção "A rede de dados".
+Entram as coleções do IPT do SiBBr e também as de qualquer outro IPT (CRIA, JBRJ, Fiocruz etc.),
+brasileiro ou do exterior. A busca de IPTs é a primeira etapa de cada rodada mensal:
+
+- **IPTs brasileiros** (etapa 1.1, `python/descobrir_ipts.py`): registro do GBIF e inventário de
+  cada IPT → `ipts_candidatos.csv`. Entram no CSV de fontes só depois da aprovação do Walter,
+  como os cadastros feitos pelos curadores no formulário.
+- **IPTs do exterior** (etapa 1.3, `python/descobrir_ipts_internacionais.py`, em implementação): entram só coleções
+  que publicam espécimes preservados de animais do Brasil. As que cumprem os critérios entram
+  automaticamente, marcadas como novas em `dados/sistema/ipts_internacionais.csv`, e podem ser
+  vetadas à mão.
+
+De todas as coleções, a análise usa só os registros de espécimes do Brasil.
+Detalhes em `arquitetura.md`, seções "A rede de dados", "Escopo dos dados" e etapa 1.
 
 ## Estrutura
 
@@ -54,6 +69,11 @@ bash scripts/atualizar_dados.sh
 
 # 2. Rodar a análise e gerar o relatório
 Rscript -e 'targets::tar_make()'
+
+# 3. (opcional) Recorte pelo território brasileiro inteiro: terra, mar e plataforma estendida.
+#    Saídas em output/recorte/; versões das camadas em recorte_versoes_camadas.csv; para se o
+#    teste das ilhas oceânicas (recorte_teste_ilhas.csv) falhar. Também é o target `recorte`.
+LC_ALL=en_US.UTF-8 Rscript scripts/recorte_territorial.R
 ```
 
 Resultados: `output/figuras/`, `output/tabelas/` e `relatorio.html`.
@@ -66,7 +86,7 @@ ramos afetados por mudanças no código ou nos dados.
 
 - A análise avalia os dados publicados no IPT, não o acervo físico.
 - O CTFB é a única referência. "Ausente no CTFB" pode ser lacuna da lista.
-- O desfecho geográfico é só presença no Brasil (país declarado × coordenadas, com `verbatim*` na falta do par decimal). Outlier, erro típico e "fora da UF do CTFB" são diagnósticos separados; a lista de UFs do CTFB é incompleta, então UF não listada indica lacuna do CTFB.
+- O desfecho geográfico é só presença no Brasil (país declarado × coordenadas, com `verbatim*` na falta do par decimal). As coordenadas caem em quatro zonas: terra e águas interiores, mar territorial, ZEE e plataforma continental, ou fora da jurisdição. Só a última é erro estrito (Amazônia Azul para todos os animais, exceto anfíbios, para os quais vale só terra e águas interiores; IBGE 2026). Terra + 12 mn e terra + ZEE ficam como sensibilidade. Outlier, erro típico e "fora da UF do CTFB" são diagnósticos separados; a lista de UFs do CTFB é incompleta, então UF não listada indica lacuna do CTFB.
 - Um único snapshot não mede a velocidade da retroalimentação.
 - A conformidade com o Darwin Core é medida nos pacotes publicados hoje (re-download de cada DwC-A) e a saúde dos IPTs
   por consultas públicas somente de leitura; ambas dependem da rede e do estado dos servidores no dia.

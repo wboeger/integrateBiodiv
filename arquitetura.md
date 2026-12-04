@@ -22,7 +22,7 @@ análise trata cada um de acordo com o papel.
 
 | Nó | Papel na rede | Gera novidade? |
 |---|---|---|
-| **Coleções zoológicas** | Guardam os espécimes e publicam os dados (nome, identificação, localidade, coordenadas, tipos) | Sim: ocorrências, identificações, nomes ainda não listados |
+| **Coleções zoológicas** (brasileiras e do exterior com espécimes do Brasil) | Guardam os espécimes e publicam os dados (nome, identificação, localidade, coordenadas, tipos) | Sim: ocorrências, identificações, nomes ainda não listados |
 | **CTFB** | Registra a opinião atual dos especialistas (nomes válidos, sinonímias, distribuição por UF) | Sim: decisões taxonômicas e de distribuição |
 | **SiBBr** (Sistema de Informação sobre a Biodiversidade Brasileira) | Infraestrutura nacional: hospeda o IPT em que publica grande parte das coleções brasileiras (`ipt.sibbr.gov.br`, instância `colecoes-cientificas`), recebe e redistribui os dados e é o nó brasileiro do GBIF | Não: recebe e usa dados, mas não produz informação taxonômica ou de ocorrência nova |
 | **GBIF** | Agregador global; indexa os recursos publicados pelos IPTs (inclusive o do SiBBr) | Não; aqui só corrobora (etapa 10.3) |
@@ -37,12 +37,17 @@ visíveis. Por isso:
   falha nessa camada é registrada como problema de infraestrutura (bloco D, D4), não da coleção;
 - o SiBBr não é o único ponto de entrada: coleções que publicam em outros IPTs (CRIA, JBRJ,
   Fiocruz, Pensoft, IPTs institucionais etc.) entram na análise do mesmo modo (ver "Escopo dos
-  dados").
+  dados");
+- coleções do **exterior** (museus estrangeiros) também guardam material do Brasil e entram na
+  rede como coleções, desde que publiquem espécimes preservados de animais do Brasil; recebem
+  recomendações como as coleções brasileiras.
 
 ```mermaid
 flowchart LR
   COL["Coleções<br/>(geram novidade)"] -- "publicam DwC-A" --> SIB["SiBBr: IPT nacional<br/>(infraestrutura)"]
-  COL -. "outros IPTs (CRIA, JBRJ...)" .-> GBIF["GBIF<br/>(agregador global)"]
+  COL -. "outros IPTs brasileiros (CRIA, JBRJ...)" .-> GBIF["GBIF<br/>(agregador global)"]
+  EXT["Coleções do exterior<br/>com espécimes do Brasil"] -. "IPTs do exterior" .-> GBIF
+  GBIF -. "descoberta de IPTs (1.1, 1.3)" .-> AN
   SIB -- "nó nacional; redistribui" --> GBIF
   CTFB["CTFB<br/>(gera novidade; referência)"] -- "IPT do CTFB / faunabr" --> AN["Esta análise e<br/>recomendações (etapa 10)"]
   SIB -- "leitura dos DwC-A (etapa 1)" --> AN
@@ -53,9 +58,17 @@ flowchart LR
 
 ## Escopo dos dados
 - **Fontes (IPTs)**: entram as coleções publicadas no IPT do SiBBr e também as de **qualquer
-  outro IPT** (CRIA, JBRJ, Fiocruz, Pensoft, IPTs institucionais etc.). A descoberta de IPTs
-  (etapa 1.1) explora ativamente fontes fora do SiBBr; nenhuma coleção fica de fora por não estar
-  no SiBBr. O repositório de origem de cada coleção é registrado.
+  outro IPT** (CRIA, JBRJ, Fiocruz, Pensoft, IPTs institucionais etc.), brasileiro ou do
+  exterior. A busca de IPTs é uma etapa do ciclo mensal (etapas 1.1 e 1.3) e explora ativamente
+  fontes fora do SiBBr; nenhuma coleção fica de fora por não estar no SiBBr. O repositório de
+  origem de cada coleção e se ela é brasileira ou do exterior são registrados.
+- **Coleções do exterior** entram só se publicam espécimes preservados de animais com
+  `country` = Brasil (critério obrigatório da etapa 1.3). Delas, como das brasileiras, a análise
+  usa só os registros do Brasil.
+- **Entrada de fontes novas**: IPTs brasileiros encontrados na busca (1.1) e coleções cadastradas
+  pelos curadores no formulário só entram no CSV de fontes depois da aprovação do Walter; IPTs do
+  exterior que cumprem os critérios da 1.3 entram automaticamente, marcados como novos, e o
+  Walter pode vetar qualquer um (situação `excluida` no registro).
 - Só entram **coleções (recursos IPT) que tenham espécimes do Brasil**. Fontes sem nenhum
   espécime preservado de animal com `country` = Brasil ficam fora, e a lista delas é
   reportada.
@@ -159,11 +172,20 @@ Clonar BiodiversidadeDB e validator em `vendor/`; instalar Quarto, pacotes R e `
 Os dados são gerados localmente com o BiodiversidadeDB e a planilha de IPTs dele.
 
 ### 1. Atualizar fontes e obter os dados (implementada)
-1.1. Descobrir IPTs novos de coleções zoológicas (GBIF + inventário de cada IPT) →
-     `ipts_candidatos.csv`, para aprovação manual antes de entrar no CSV local.
+1.1. **IPTs brasileiros** (a cada rodada mensal): descobrir IPTs novos de coleções zoológicas
+     brasileiras, no SiBBr e fora dele (registro do GBIF, publicador com país = BR, + inventário
+     de cada IPT) → `ipts_candidatos.csv`, para aprovação manual antes de entrar no CSV local.
+     Cadastros pelo formulário dos curadores seguem o mesmo caminho.
 1.2. Corrigir endereços mudados, remover fontes mortas e fontes só de plantas/fungos do
      CSV local (com registro em `dados/intermediarios/`), rodar a ingestão e registrar
      data e versão do snapshot.
+1.3. **IPTs do exterior** (a cada rodada mensal; `python/descobrir_ipts_internacionais.py`, em
+     implementação): no registro do GBIF, datasets de ocorrência publicados por IPT de
+     organização sediada fora do Brasil, com ao menos 10 espécimes preservados de Animalia com
+     `country` = Brasil e com Animalia como ao menos metade dos espécimes preservados. O registro
+     persistente `dados/sistema/ipts_internacionais.csv` guarda a primeira e a última vez que cada
+     dataset foi visto e a situação; os que cumprem os critérios entram no `ipt_sources.csv`
+     marcados como novos; recursos muito grandes ficam para revisão manual; `excluida` veta.
 
 ### 2. Filtrar o universo (implementada; escopo acima)
 2.1. Só Animalia (reino do registro; na falta, pela classificação do nome no CTFB).
@@ -179,11 +201,16 @@ homônimo/ambíguo, ausente no CTFB, identificado só até gênero ou acima. Ep�
 (sp., cf., aff., indet.) contam como gênero.
 
 ### 4. Validação geográfica (implementada)
-4.1. Dentro do Brasil: terra (IBGE) + mar territorial 12 mn (Marine Regions); ZEE é
-     análise de sensibilidade. Incerteza de coordenada considerada.
+4.1. Dentro do Brasil, em quatro zonas: **terra e águas interiores** (IBGE + águas interiores do
+     Marine Regions) / **mar territorial** (12 mn) / **ZEE e plataforma continental** (200 mn +
+     plataforma estendida) / **fora da jurisdição**. Mar territorial + ZEE + plataforma = Amazônia
+     Azul, que vale para todos os grupos animais exceto anfíbios (IBGE 2026); para anfíbios só
+     terra e águas interiores. Incerteza de coordenada considerada.
      **O desfecho geográfico (`prob_geo`) compara só a presença no Brasil**: o registro declara
-     o país como Brasil (BR, BRA, Brasil, Brazil) e as coordenadas caem fora de Brasil + mar
-     territorial (e fora do raio de incerteza). Coordenadas fora do intervalo válido não são
+     o país como Brasil (BR, BRA, Brasil, Brazil) e as coordenadas caem fora da jurisdição
+     (anfíbios: fora da terra e águas interiores), e fora do raio de incerteza. **Só essa
+     categoria é erro estrito.** Terra + 12 mn (critério anterior) e terra + 12 mn + ZEE ficam
+     como análises de sensibilidade. Coordenadas fora do intervalo válido não são
      avaliadas. Coordenadas: `decimalLatitude/Longitude`; na falta do par, `verbatimLatitude/
      Longitude` (número simples, vírgula decimal ou graus-minutos-segundos com S/W/O;
      UTM não é lido). A origem fica em `coord_origem`.
@@ -250,6 +277,19 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
      do padrão, coordenadas com vírgula decimal (recuperáveis), pontuações por coleção e
      relação com os problemas de A1 (Spearman). Figura `conformidade_dwc`.
 
+### 9. Recorte pelo território brasileiro inteiro (implementada; análise paralela)
+9.1. Território: IBGE (malha mais recente, `BR_Pais_2025`, com águas interiores) + Marine Regions
+     (mar territorial 12 mn, zona contígua 24 mn, ZEE de 200 mn com as ilhas oceânicas, plataforma
+     continental estendida), reunidos num polígono único. Buffer de 5 km só na linha de costa.
+9.2. Limpeza prévia com CoordinateCleaner, em etapas, com log de registros removidos: coordenada
+     inválida, 0,0, latitude igual à longitude, centroide de país ou estado, sede de instituição,
+     lat/long invertidas.
+9.3. Recorte: classe terrestre, costeiro (só o buffer) ou marinho, com zona MT, ZC, ZEE, PCE
+     (recomendação da CLCS) e PCE_pleito (só o pleito). Registros sem coordenada formam um conjunto
+     à parte, aceito pelo país declarado (estado confirmado ou só país).
+9.4. Todas as métricas refeitas sobre o recorte e comparadas com a análise anterior.
+     Script: `scripts/recorte_territorial.R`; saídas em `output/recorte/`.
+
 ### 10. Sistema de recomendações coleções ↔ CTFB (em implementação; detalhes em `recomendacoes.md`)
 Usa os resultados das etapas 3, 4, 6 e 8 para gerar, a cada rodada mensal, recomendações
 específicas para cada coleção (COL-01 a COL-10) e para cada grupo do CTFB (CTFB-01 a
@@ -301,7 +341,7 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
 - Não alterar o repositório do Eduardo Dalcin diretamente; só o clone local.
 
 ## Decisões
-1. Limite marinho: 12 mn principal, ZEE sensibilidade.
+1. Limite marinho: 12 mn principal, ZEE sensibilidade. (Substituída pela decisão 19.)
 2. País do registro = `country` Brasil; presença no CTFB é resultado, não filtro.
 3. Python para descoberta de IPTs e validação; R para geografia, estatística, mapas e
    relatório; interface em DuckDB/Parquet.
@@ -330,6 +370,11 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
     normalizado e, se inválido, vem do nome ou do gênero no CTFB. O CTFB só traz status
     `accepted` e `synonym`, então variante ortográfica, duvidoso e mal-aplicado não ocorrem
     como categorias.
+16. (24/11/2026) O recorte territorial (etapa 9) roda em paralelo e não substitui a análise
+    principal, para permitir a comparação. Os registros sem coordenada não são filtrados pelo
+    espaço: o país declarado (filtro do universo) é a evidência, e o estado, quando é uma UF do
+    IBGE, reforça. A camada de águas interiores do Marine Regions não respondeu (servidor
+    travou), então vale a do IBGE.
 
 16. (01/12/2026) Etapa 10 (numerada 9 no primeiro rascunho) acrescentada com autorização do Walter: sistema de recomendações
     para coleções e CTFB (`recomendacoes.md`), com as decisões dele registradas lá.
@@ -346,7 +391,23 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
     As coleções do IPT do SiBBr são usadas, e as de qualquer outro IPT também são exploradas e
     entram. Mudança conceitual: o pipeline já lê todos esses IPTs e não muda.
 
+19. (03/12/2026) Decidido pelo Walter: a busca de IPTs é uma etapa repetível do ciclo mensal e
+    cobre IPTs **brasileiros** (no SiBBr e fora dele; etapa 1.1) e **do exterior** (etapa 1.3).
+    Coleções do exterior entram só se têm espécimes do Brasil. IPTs brasileiros novos e cadastros
+    pelo formulário dependem da aprovação do Walter; IPTs do exterior que cumprem os critérios
+    entram automaticamente, marcados como novos, com veto manual.
+
+19. (04/12/2026) Desfecho geográfico em quatro zonas (terra e águas interiores / mar territorial /
+    ZEE e plataforma continental / fora da jurisdição); só a última é erro estrito. Segue o IBGE
+    (2026), que usa a Amazônia Azul para todos os grupos animais exceto anfíbios; para anfíbios vale
+    só terra e águas interiores. Vale para a etapa 4 (e daí para o artigo, a Tabela 2 e a Figura 1),
+    para o recorte da etapa 9 e para o COL-05 da etapa 10. Terra + 12 mn e terra + ZEE ficam como
+    sensibilidade.
+
 ## Decisões em aberto
+- Com a etapa 1.3, o número de coleções do exterior cresce. A análise de sensibilidade 7.4 (hoje
+  sem os três IPTs "repatriados") pode passar a excluir todas as coleções do exterior, para
+  mostrar o quanto elas mudam os resultados (sugestão, não implementada).
 - B3 (tipos) não foi feito: a tabela `taxon_types_and_specimen` do CTFB veio vazia na ingestão. Reavaliar se uma nova versão do CTFB trouxer os tipos.
 - Sugestões (não implementadas) sobre o SiBBr: (a) reportar a fração das coleções e dos registros
   do universo publicados pelo IPT do SiBBr, para dimensionar a dependência dessa infraestrutura;

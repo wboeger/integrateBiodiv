@@ -16,7 +16,59 @@ O artigo mede o estado atual dessa retroalimentação nos dados de espécimes pu
 IPT por coleções brasileiras. **O CTFB é sempre a referência**: nenhuma outra lista
 (CoL, GBIF) decide se um nome ou uma distribuição está certo.
 
+## A rede de dados: nós e papéis
+A retroalimentação acontece numa rede com quatro nós. Eles têm papéis diferentes, e a
+análise trata cada um de acordo com o papel.
+
+| Nó | Papel na rede | Gera novidade? |
+|---|---|---|
+| **Coleções zoológicas** (brasileiras e do exterior com espécimes do Brasil) | Guardam os espécimes e publicam os dados (nome, identificação, localidade, coordenadas, tipos) | Sim: ocorrências, identificações, nomes ainda não listados |
+| **CTFB** | Registra a opinião atual dos especialistas (nomes válidos, sinonímias, distribuição por UF) | Sim: decisões taxonômicas e de distribuição |
+| **SiBBr** (Sistema de Informação sobre a Biodiversidade Brasileira) | Infraestrutura nacional: hospeda o IPT em que publica grande parte das coleções brasileiras (`ipt.sibbr.gov.br`, instância `colecoes-cientificas`), recebe e redistribui os dados e é o nó brasileiro do GBIF | Não: recebe e usa dados, mas não produz informação taxonômica ou de ocorrência nova |
+| **GBIF** | Agregador global; indexa os recursos publicados pelos IPTs (inclusive o do SiBBr) | Não; aqui só corrobora (etapa 10.3) |
+
+O **SiBBr** é um nó **de infraestrutura**, não de conhecimento. Ele não decide se um nome ou
+uma distribuição está certo (essa referência é sempre o CTFB) e não é fonte independente de
+evidência: um registro visto no SiBBr e no GBIF é o mesmo registro da coleção, contado uma vez.
+Mas a proposta depende dele: é o canal pelo qual muitas coleções publicam, pelo qual esta
+análise lê os dados (etapa 1) e pelo qual as correções feitas pelas coleções voltam a ficar
+visíveis. Por isso:
+- a disponibilidade, a versão e os endereços do IPT do SiBBr afetam a cobertura da análise; uma
+  falha nessa camada é registrada como problema de infraestrutura (bloco D, D4), não da coleção;
+- o SiBBr não é o único ponto de entrada: coleções que publicam em outros IPTs (CRIA, JBRJ,
+  Fiocruz, Pensoft, IPTs institucionais etc.) entram na análise do mesmo modo (ver "Escopo dos
+  dados");
+- coleções do **exterior** (museus estrangeiros) também guardam material do Brasil e entram na
+  rede como coleções, desde que publiquem espécimes preservados de animais do Brasil; recebem
+  recomendações como as coleções brasileiras.
+
+```mermaid
+flowchart LR
+  COL["Coleções<br/>(geram novidade)"] -- "publicam DwC-A" --> SIB["SiBBr: IPT nacional<br/>(infraestrutura)"]
+  COL -. "outros IPTs brasileiros (CRIA, JBRJ...)" .-> GBIF["GBIF<br/>(agregador global)"]
+  EXT["Coleções do exterior<br/>com espécimes do Brasil"] -. "IPTs do exterior" .-> GBIF
+  GBIF -. "descoberta de IPTs (1.1, 1.3)" .-> AN
+  SIB -- "nó nacional; redistribui" --> GBIF
+  CTFB["CTFB<br/>(gera novidade; referência)"] -- "IPT do CTFB / faunabr" --> AN["Esta análise e<br/>recomendações (etapa 10)"]
+  SIB -- "leitura dos DwC-A (etapa 1)" --> AN
+  GBIF -. "só corrobora (10.3)" .-> AN
+  AN -- "recomendações às coleções" --> COL
+  AN -- "recomendações ao CTFB" --> CTFB
+```
+
 ## Escopo dos dados
+- **Fontes (IPTs)**: entram as coleções publicadas no IPT do SiBBr e também as de **qualquer
+  outro IPT** (CRIA, JBRJ, Fiocruz, Pensoft, IPTs institucionais etc.), brasileiro ou do
+  exterior. A busca de IPTs é uma etapa do ciclo mensal (etapas 1.1 e 1.3) e explora ativamente
+  fontes fora do SiBBr; nenhuma coleção fica de fora por não estar no SiBBr. O repositório de
+  origem de cada coleção e se ela é brasileira ou do exterior são registrados.
+- **Coleções do exterior** entram só se publicam espécimes preservados de animais com
+  `country` = Brasil (critério obrigatório da etapa 1.3). Delas, como das brasileiras, a análise
+  usa só os registros do Brasil.
+- **Entrada de fontes novas**: IPTs brasileiros encontrados na busca (1.1) e coleções cadastradas
+  pelos curadores no formulário só entram no CSV de fontes depois da aprovação do Walter; IPTs do
+  exterior que cumprem os critérios da 1.3 entram automaticamente, marcados como novos, e o
+  Walter pode vetar qualquer um (situação `excluida` no registro).
 - Só entram **coleções (recursos IPT) que tenham espécimes do Brasil**. Fontes sem nenhum
   espécime preservado de animal com `country` = Brasil ficam fora, e a lista delas é
   reportada.
@@ -106,6 +158,9 @@ permitir essa repetição, mas o artigo não afirma tendência temporal sem ela.
   `ingest_runs`…). Clone local em `vendor/BiodiversidadeDB`, sem fork no GitHub. Só o
   `ipt_sources.csv` e a ingestão tolerante a linhas malformadas foram alterados
   localmente, com permissão do usuário.
+- **SiBBr** (https://sibbr.gov.br; IPT em https://ipt.sibbr.gov.br/colecoes-cientificas/): IPT
+  nacional que hospeda os recursos de grande parte das coleções do universo; nó brasileiro do GBIF.
+  Papel de infraestrutura (ver "A rede de dados"); lido pelo BiodiversidadeDB como qualquer outro IPT.
 - **validator** (https://github.com/wboeger/validator): biblioteca Python `ctfb_validator`,
   usada para classificar nomes contra o CTFB. O índice do CTFB vem da tabela `taxon` do
   mesmo snapshot.
@@ -117,11 +172,20 @@ Clonar BiodiversidadeDB e validator em `vendor/`; instalar Quarto, pacotes R e `
 Os dados são gerados localmente com o BiodiversidadeDB e a planilha de IPTs dele.
 
 ### 1. Atualizar fontes e obter os dados (implementada)
-1.1. Descobrir IPTs novos de coleções zoológicas (GBIF + inventário de cada IPT) →
-     `ipts_candidatos.csv`, para aprovação manual antes de entrar no CSV local.
+1.1. **IPTs brasileiros** (a cada rodada mensal): descobrir IPTs novos de coleções zoológicas
+     brasileiras, no SiBBr e fora dele (registro do GBIF, publicador com país = BR, + inventário
+     de cada IPT) → `ipts_candidatos.csv`, para aprovação manual antes de entrar no CSV local.
+     Cadastros pelo formulário dos curadores seguem o mesmo caminho.
 1.2. Corrigir endereços mudados, remover fontes mortas e fontes só de plantas/fungos do
      CSV local (com registro em `dados/intermediarios/`), rodar a ingestão e registrar
      data e versão do snapshot.
+1.3. **IPTs do exterior** (a cada rodada mensal; `python/descobrir_ipts_internacionais.py`, em
+     implementação): no registro do GBIF, datasets de ocorrência publicados por IPT de
+     organização sediada fora do Brasil, com ao menos 10 espécimes preservados de Animalia com
+     `country` = Brasil e com Animalia como ao menos metade dos espécimes preservados. O registro
+     persistente `dados/sistema/ipts_internacionais.csv` guarda a primeira e a última vez que cada
+     dataset foi visto e a situação; os que cumprem os critérios entram no `ipt_sources.csv`
+     marcados como novos; recursos muito grandes ficam para revisão manual; `excluida` veta.
 
 ### 2. Filtrar o universo (implementada; escopo acima)
 2.1. Só Animalia (reino do registro; na falta, pela classificação do nome no CTFB).
@@ -208,6 +272,19 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
      do padrão, coordenadas com vírgula decimal (recuperáveis), pontuações por coleção e
      relação com os problemas de A1 (Spearman). Figura `conformidade_dwc`.
 
+### 9. Recorte pelo território brasileiro inteiro (implementada; análise paralela)
+9.1. Território: IBGE (malha mais recente, `BR_Pais_2025`, com águas interiores) + Marine Regions
+     (mar territorial 12 mn, zona contígua 24 mn, ZEE de 200 mn com as ilhas oceânicas, plataforma
+     continental estendida), reunidos num polígono único. Buffer de 5 km só na linha de costa.
+9.2. Limpeza prévia com CoordinateCleaner, em etapas, com log de registros removidos: coordenada
+     inválida, 0,0, latitude igual à longitude, centroide de país ou estado, sede de instituição,
+     lat/long invertidas.
+9.3. Recorte: classe terrestre, costeiro (só o buffer) ou marinho, com zona MT, ZC, ZEE, PCE
+     (recomendação da CLCS) e PCE_pleito (só o pleito). Registros sem coordenada formam um conjunto
+     à parte, aceito pelo país declarado (estado confirmado ou só país).
+9.4. Todas as métricas refeitas sobre o recorte e comparadas com a análise anterior.
+     Script: `scripts/recorte_territorial.R`; saídas em `output/recorte/`.
+
 ### 10. Sistema de recomendações coleções ↔ CTFB (em implementação; detalhes em `recomendacoes.md`)
 Usa os resultados das etapas 3, 4, 6 e 8 para gerar, a cada rodada mensal, recomendações
 específicas para cada coleção (COL-01 a COL-10) e para cada grupo do CTFB (CTFB-01 a
@@ -252,6 +329,9 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
   separa os dois casos pelo critério de coleções independentes.
 - O CTFB é a única referência. A completude dele limita a validação e é parte do
   resultado.
+- O SiBBr e o GBIF repassam os dados das coleções; não são evidência independente nem
+  referência taxonômica. Problemas de disponibilidade do IPT são da infraestrutura, não da
+  coleção.
 - Seed fixo: 2026. Registrar a data do snapshot e as versões do CTFB e das fontes.
 - Não alterar o repositório do Eduardo Dalcin diretamente; só o clone local.
 
@@ -285,6 +365,11 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
     normalizado e, se inválido, vem do nome ou do gênero no CTFB. O CTFB só traz status
     `accepted` e `synonym`, então variante ortográfica, duvidoso e mal-aplicado não ocorrem
     como categorias.
+16. (24/11/2026) O recorte territorial (etapa 9) roda em paralelo e não substitui a análise
+    principal, para permitir a comparação. Os registros sem coordenada não são filtrados pelo
+    espaço: o país declarado (filtro do universo) é a evidência, e o estado, quando é uma UF do
+    IBGE, reforça. A camada de águas interiores do Marine Regions não respondeu (servidor
+    travou), então vale a do IBGE.
 
 16. (01/12/2026) Etapa 10 (numerada 9 no primeiro rascunho) acrescentada com autorização do Walter: sistema de recomendações
     para coleções e CTFB (`recomendacoes.md`), com as decisões dele registradas lá.
@@ -295,5 +380,26 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
     B2 também ≥3 localidades. Vale também para as recomendações da etapa 10 (CTFB-01, CTFB-02, CTFB-04).
     A unidade de análise das etapas 5 (comparação entre coleções) continua sendo o recurso IPT.
 
+18. (02/12/2026) Pedido do Walter: o **SiBBr** entra como nó da rede (ver "A rede de dados"). Ele
+    hospeda os IPTs das coleções brasileiras e recebe e usa os dados, mas não gera novidade; é
+    a camada de infraestrutura da proposta, distinta das coleções e do CTFB, que geram novidade.
+    As coleções do IPT do SiBBr são usadas, e as de qualquer outro IPT também são exploradas e
+    entram. Mudança conceitual: o pipeline já lê todos esses IPTs e não muda.
+
+19. (03/12/2026) Decidido pelo Walter: a busca de IPTs é uma etapa repetível do ciclo mensal e
+    cobre IPTs **brasileiros** (no SiBBr e fora dele; etapa 1.1) e **do exterior** (etapa 1.3).
+    Coleções do exterior entram só se têm espécimes do Brasil. IPTs brasileiros novos e cadastros
+    pelo formulário dependem da aprovação do Walter; IPTs do exterior que cumprem os critérios
+    entram automaticamente, marcados como novos, com veto manual.
+
 ## Decisões em aberto
+- Com a etapa 1.3, o número de coleções do exterior cresce. A análise de sensibilidade 7.4 (hoje
+  sem os três IPTs "repatriados") pode passar a excluir todas as coleções do exterior, para
+  mostrar o quanto elas mudam os resultados (sugestão, não implementada).
 - B3 (tipos) não foi feito: a tabela `taxon_types_and_specimen` do CTFB veio vazia na ingestão. Reavaliar se uma nova versão do CTFB trouxer os tipos.
+- Sugestões (não implementadas) sobre o SiBBr: (a) reportar a fração das coleções e dos registros
+  do universo publicados pelo IPT do SiBBr, para dimensionar a dependência dessa infraestrutura;
+  (b) na descoberta de IPTs (1.1), usar o inventário do IPT do SiBBr como fonte primária, ao lado
+  do registro do GBIF; (c) separar, no D4, falhas da instância do SiBBr de falhas de recursos
+  individuais; (d) incluir o SiBBr como destinatário opcional de um resumo das falhas de
+  infraestrutura encontradas (endereços mudados, recursos fora do ar).

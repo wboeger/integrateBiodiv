@@ -22,6 +22,8 @@ registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediar
         (g.lat IS NOT NULL) AS tem_coord, g.classe AS geo_classe, g.uf, r.\"NM_REGIAO\" AS regiao,
         coalesce(g.dentro_br, false) AS dentro_br, coalesce(g.dentro_zee, false) AS dentro_zee,
         coalesce(g.toca_br, false) AS toca_br, g.inversao,
+        g.zona_jur, coalesce(g.dentro_terra, false) AS dentro_terra, coalesce(g.dentro_jur, false) AS dentro_jur,
+        coalesce(g.toca_terra, false) AS toca_terra, coalesce(g.toca_jur, false) AS toca_jur,
         coalesce(e.erro_tipico, false) AS erro_tipico,
         e.zero, e.lat_igual_lon, e.centroide_pais_uf, e.capital, e.instituicao, e.centroide_uf_mun, e.invalida
       FROM read_parquet('%s') u
@@ -83,10 +85,17 @@ registros_finais <- function(base, outl, ctfb_uf, saida = "dados/intermediarios/
         FROM b LEFT JOIN taxon_tem_dist d ON d.taxonid = CAST(b.taxonid_ctfb AS VARCHAR))
       SELECT c.*,
         (c.categoria_taxonomica NOT IN ('valido', 'so_genero_ou_acima')) AS prob_tax_bruto,
+        -- desfecho geográfico (decisão de 04/12/2026): só fora da jurisdição é erro estrito (anfíbios: fora da terra e águas interiores)
+        %s AS fora_jurisdicao,
+        CASE WHEN c.tem_coord THEN c.zona_jur END AS zona_jurisdicao,
+        CASE WHEN c.classe IN (%s) THEN 'terra_aguas_interiores' ELSE 'amazonia_azul' END AS area_valida,
+        (%s AND c.inversao IS NOT NULL) AS inversao_corrigivel,
+        -- sensibilidade: terra + 12 mn (critério anterior) e terra + 12 mn + ZEE, sem a plataforma e sem a regra dos anfíbios
         (c.tem_coord AND NOT c.dentro_br AND NOT c.toca_br) AS fora_brasil,
         (c.tem_coord AND NOT c.dentro_zee AND NOT c.toca_br) AS fora_zee,
         coalesce(c.outlier, false) AS outlier_f
-      FROM c) TO '%s' (FORMAT PARQUET)", base, outl, saida))
+      FROM c) TO '%s' (FORMAT PARQUET)", base, outl, sql_fora_jurisdicao("c."),
+      paste0("'", CLASSES_SO_TERRA, "'", collapse = ", "), sql_fora_jurisdicao("c."), saida))
   saida
 }
 
@@ -96,9 +105,13 @@ carregar_registros <- function(registros) {
   d |> dplyr::mutate(
     prob_tax = dplyr::if_else(categoria_taxonomica == "so_genero_ou_acima", NA, prob_tax_bruto),
     # Desfecho geográfico = só presença no Brasil: o registro declara o país como Brasil (universo) e as
-    # coordenadas caem fora do Brasil + mar territorial. Erro típico, outlier e UF fora do CTFB seguem
-    # como diagnósticos separados: a lista de UFs do CTFB é incompleta e não pode definir erro do registro.
-    prob_geo = dplyr::if_else(!tem_coord | invalida %in% TRUE, NA, fora_brasil),
+    # coordenadas caem fora da jurisdição brasileira (terra e águas interiores + Amazônia Azul: mar territorial,
+    # ZEE e plataforma continental; anfíbios: só terra e águas interiores). Decisão de 04/12/2026 (IBGE 2026).
+    # Erro típico, outlier e UF fora do CTFB seguem como diagnósticos separados: a lista de UFs do CTFB é
+    # incompleta e não pode definir erro do registro.
+    prob_geo = dplyr::if_else(!tem_coord | invalida %in% TRUE, NA, fora_jurisdicao),
+    # sensibilidade: critério anterior (terra + 12 mn) e terra + 12 mn + ZEE
+    prob_geo_12mn = dplyr::if_else(!tem_coord | invalida %in% TRUE, NA, fora_brasil),
     prob_geo_zee = dplyr::if_else(!tem_coord | invalida %in% TRUE, NA, fora_zee),
     prob_comb = dplyr::case_when(
       prob_tax %in% TRUE | prob_geo %in% TRUE ~ TRUE,

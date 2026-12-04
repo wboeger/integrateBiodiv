@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#37474F"/></marker>
+<marker id="ahG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2E7D5B"/></marker>
+<marker id="ahB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5F99"/></marker>
+<marker id="ahO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B26B00"/></marker>
+<style>
+.t{fill:#1B2730} .h1{font-size:27px;font-weight:700} .h2{font-size:15.5px;fill:#4A5965}
+.band{font-size:12.5px;font-weight:700;letter-spacing:1.6px} .nt{font-size:19px;font-weight:700}
+.ns{font-size:13px;font-weight:600} .nb{font-size:13.5px;fill:#33424D} .nb2{font-size:13px;fill:#33424D}
+.st{font-size:14px;font-weight:700;fill:#1F5F99} .sb{font-size:12.8px;fill:#33424D}
+.lab{font-size:12.5px;fill:#37474F} .labi{font-size:12.5px;fill:#37474F;font-style:italic}
+.rec{font-size:13.5px;font-weight:600} .foot{font-size:12.5px;fill:#4A5965} .foot2{font-size:11.8px;fill:#4A5965}
+</style></defs>
+<rect width="1600" height="1080" fill="#FFFFFF"/>
+<text x="800" y="48" text-anchor="middle" class="t h1">Iluminação recíproca entre coleções zoológicas e o Catálogo Taxonômico da Fauna do Brasil</text>
+<text x="800" y="78" text-anchor="middle" class="h2">Coleções e CTFB geram novidade e se corrigem mutuamente através dos IPTs; um ciclo mensal busca as fontes, contrasta os dados e gera recomendações</text>
+
+<rect x="130" y="102" width="1340" height="290" rx="14" fill="#F3F9F5" stroke="#CFE5D8"/>
+<text x="150" y="126" class="band" fill="#2E7D5B">CONHECIMENTO · GERAM NOVIDADE</text>
+<rect x="150" y="150" width="410" height="220" rx="12" fill="#E3F2E9" stroke="#2E7D5B" stroke-width="2"/>
+<text x="355" y="186" text-anchor="middle" class="t nt">Coleções zoológicas</text>
+<text x="355" y="208" text-anchor="middle" class="ns" fill="#2E7D5B">curadores · no Brasil e no exterior</text>
+<text x="355" y="240" text-anchor="middle" class="nb">Guardam os espécimes e publicam os dados</text>
+<text x="355" y="262" text-anchor="middle" class="nb">ocorrências · identificações · localidades</text>
+<text x="355" y="284" text-anchor="middle" class="nb">tipos · nomes ainda não listados</text>
+<text x="355" y="322" text-anchor="middle" class="foot">Piloto: UFRGS Peixes · MPEG Ophidia e Lacertilia</text>
+<text x="355" y="341" text-anchor="middle" class="foot">DZUP Coleoptera · MCTP Aranhas</text>
+<rect x="1040" y="150" width="410" height="220" rx="12" fill="#E3F2E9" stroke="#2E7D5B" stroke-width="2"/>
+<text x="1245" y="186" text-anchor="middle" class="t nt">CTFB</text>
+<text x="1245" y="208" text-anchor="middle" class="ns" fill="#2E7D5B">coordenadores · única referência taxonômica</text>
+<text x="1245" y="240" text-anchor="middle" class="nb">Catálogo Taxonômico da Fauna do Brasil</text>
+<text x="1245" y="262" text-anchor="middle" class="nb">Registra a opinião atual dos especialistas:</text>
+<text x="1245" y="284" text-anchor="middle" class="nb">nomes válidos · sinonímias · distribuição por UF</text>
+<text x="1245" y="322" text-anchor="middle" class="foot">Cada coordenador recebe só os itens</text>
+<text x="1245" y="341" text-anchor="middle" class="foot">dos seus táxons</text>
+<path d="M1036,218 Q800,160 564,218" fill="none" stroke="#2E7D5B" stroke-width="3" marker-end="url(#ahG)"/>
+<path d="M564,302 Q800,360 1036,302" fill="none" stroke="#2E7D5B" stroke-width="3" marker-end="url(#ahG)"/>
+<text x="800" y="166" text-anchor="middle" class="lab">nomes válidos, sinonímias, distribuição por UF</text>
+<text x="800" y="252" text-anchor="middle" font-size="20" font-weight="700" font-style="italic" fill="#2E7D5B">iluminação recíproca</text>
+<text x="800" y="274" text-anchor="middle" class="labi">a lista atualiza os acervos; os acervos completam a lista</text>
+<text x="800" y="368" text-anchor="middle" class="lab">espécies não listadas, novas UFs, tipos, discordâncias</text>
+
+<rect x="130" y="410" width="1340" height="190" rx="14" fill="#F4F6F8" stroke="#D9DEE3"/>
+<text x="600" y="434" class="band" fill="#5B6B7A">INFRAESTRUTURA · HOSPEDA E REDISTRIBUI, NÃO GERA NOVIDADE</text>
+<!-- IPTs brasileiros -->
+<rect x="150" y="458" width="175" height="120" rx="10" fill="#FFFFFF" stroke="#5B6B7A" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="237" y="488" text-anchor="middle" class="t" font-size="16" font-weight="700">IPTs brasileiros</text>
+<text x="237" y="512" text-anchor="middle" class="nb2">CRIA · JBRJ · Fiocruz</text>
+<text x="237" y="531" text-anchor="middle" class="nb2">institucionais</text>
+<text x="237" y="560" text-anchor="middle" class="foot2">fora do SiBBr</text>
+<!-- IPTs do exterior -->
+<rect x="340" y="458" width="175" height="120" rx="10" fill="#FFFFFF" stroke="#5B6B7A" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="427" y="488" text-anchor="middle" class="t" font-size="16" font-weight="700">IPTs do exterior</text>
+<text x="427" y="512" text-anchor="middle" class="nb2">museus e coleções</text>
+<text x="427" y="531" text-anchor="middle" class="nb2">estrangeiros</text>
+<text x="427" y="560" text-anchor="middle" class="foot2">só com espécimes do Brasil</text>
+<!-- SiBBr -->
+<rect x="530" y="458" width="300" height="120" rx="10" fill="#E6EBF0" stroke="#5B6B7A" stroke-width="2.4"/>
+<text x="680" y="487" text-anchor="middle" class="t" font-size="18" font-weight="700">SiBBr · IPT nacional</text>
+<text x="680" y="510" text-anchor="middle" class="nb2">hospeda a maioria dos IPTs</text>
+<text x="680" y="528" text-anchor="middle" class="nb2">das coleções brasileiras</text>
+<text x="680" y="546" text-anchor="middle" class="nb2">nó brasileiro do GBIF</text>
+<text x="680" y="566" text-anchor="middle" class="foot2">nó-chave; não é evidência independente</text>
+<!-- GBIF -->
+<rect x="860" y="470" width="185" height="96" rx="10" fill="#FFFFFF" stroke="#5B6B7A" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="952" y="498" text-anchor="middle" class="t" font-size="17" font-weight="700">GBIF</text>
+<text x="952" y="520" text-anchor="middle" class="nb2">agregador global</text>
+<text x="952" y="538" text-anchor="middle" class="nb2">índice dos IPTs</text>
+<text x="952" y="556" text-anchor="middle" class="foot2">só corrobora</text>
+<!-- IPT CTFB -->
+<rect x="1065" y="458" width="385" height="120" rx="10" fill="#FFFFFF" stroke="#5B6B7A" stroke-width="1.6"/>
+<text x="1257" y="490" text-anchor="middle" class="t" font-size="17" font-weight="700">IPT do CTFB · {faunabr}</text>
+<text x="1257" y="516" text-anchor="middle" class="nb">checklist, sinonímias e distribuição</text>
+<text x="1257" y="536" text-anchor="middle" class="nb">por UF; versão registrada a cada rodada</text>
+
+<path d="M237,370 L237,454" fill="none" stroke="#37474F" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<path d="M427,370 L427,454" fill="none" stroke="#37474F" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<path d="M545,370 L545,454" fill="none" stroke="#37474F" stroke-width="2" marker-end="url(#ah)"/>
+<text x="555" y="404" class="lab">publicam DwC-A</text>
+<path d="M1257,370 L1257,454" fill="none" stroke="#37474F" stroke-width="2" marker-end="url(#ah)"/>
+<text x="1267" y="404" class="lab">publica</text>
+<path d="M830,518 L856,518" fill="none" stroke="#37474F" stroke-width="2" marker-end="url(#ah)"/>
+
+
+<rect x="130" y="618" width="1340" height="330" rx="14" fill="#F2F7FC" stroke="#CFDFEE"/>
+<text x="1450" y="642" text-anchor="end" class="band" fill="#1F5F99">CICLO MENSAL</text>
+<!-- leitura: barramento dos IPTs -> passo 2 -->
+<path d="M237,578 L237,606 M427,578 L427,606 M620,578 L620,606 M237,606 L620,606" fill="none" stroke="#1F5F99" stroke-width="2"/>
+<path d="M469,606 L469,662" fill="none" stroke="#1F5F99" stroke-width="2" marker-end="url(#ahB)"/>
+<!-- CTFB -> validação -->
+<path d="M1200,578 L1200,612 L690,612 L690,662" fill="none" stroke="#1F5F99" stroke-width="2" marker-end="url(#ahB)"/>
+<text x="1210" y="607" class="lab" fill="#1F5F99">CTFB como referência</text>
+<!-- GBIF -> conferência -->
+<path d="M1040,566 L1040,662" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+<path d="M1040,566 L1040,662" fill="none" stroke="#37474F" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<rect x="150" y="666" width="196" height="124" rx="10" fill="#FFFFFF" stroke="#1F5F99" stroke-width="1.8"/><circle cx="174" cy="691" r="13" fill="#1F5F99"/><text x="174" y="696" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFF">1</text><text x="194" y="696" class="st">Descoberta de IPTs</text><text x="248.0" y="728" text-anchor="middle" class="sb">no Brasil e no exterior</text><text x="248.0" y="747" text-anchor="middle" class="sb">via GBIF e inventários</text><text x="248.0" y="778" text-anchor="middle" class="foot2">a cada rodada</text><path d="M346,726 L367,726" stroke="#1F5F99" stroke-width="2" marker-end="url(#ahB)"/><rect x="371" y="666" width="196" height="124" rx="10" fill="#FFFFFF" stroke="#1F5F99" stroke-width="1.8"/><circle cx="395" cy="691" r="13" fill="#1F5F99"/><text x="395" y="696" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFF">2</text><text x="415" y="696" class="st">Leitura</text><text x="469.0" y="728" text-anchor="middle" class="sb">DwC-A de todos os IPTs</text><text x="469.0" y="747" text-anchor="middle" class="sb">(BiodiversidadeDB)</text><text x="469.0" y="778" text-anchor="middle" class="foot2">espécimes preservados do Brasil</text><path d="M567,726 L588,726" stroke="#1F5F99" stroke-width="2" marker-end="url(#ahB)"/><rect x="592" y="666" width="196" height="124" rx="10" fill="#FFFFFF" stroke="#1F5F99" stroke-width="1.8"/><circle cx="616" cy="691" r="13" fill="#1F5F99"/><text x="616" y="696" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFF">3</text><text x="636" y="696" class="st">Validação</text><text x="690.0" y="728" text-anchor="middle" class="sb">nomes contra o CTFB</text><text x="690.0" y="747" text-anchor="middle" class="sb">coordenadas: país,</text><text x="690.0" y="766" text-anchor="middle" class="sb">erros, outliers, UF</text><path d="M788,726 L809,726" stroke="#1F5F99" stroke-width="2" marker-end="url(#ahB)"/><rect x="813" y="666" width="196" height="124" rx="10" fill="#FFFFFF" stroke="#1F5F99" stroke-width="1.8"/><circle cx="837" cy="691" r="13" fill="#1F5F99"/><text x="837" y="696" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFF">4</text><text x="857" y="696" class="st">Contraste</text><text x="911.0" y="728" text-anchor="middle" class="sb">cobertura, nomes ausentes,</text><text x="911.0" y="747" text-anchor="middle" class="sb">novas UFs, discordâncias</text><text x="911.0" y="778" text-anchor="middle" class="foot2">≥2 instituições · ≥3 localidades</text><path d="M1009,726 L1030,726" stroke="#1F5F99" stroke-width="2" marker-end="url(#ahB)"/><rect x="1034" y="666" width="196" height="124" rx="10" fill="#FFFFFF" stroke="#1F5F99" stroke-width="1.8"/><circle cx="1058" cy="691" r="13" fill="#1F5F99"/><text x="1058" y="696" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFF">5</text><text x="1078" y="696" class="st">Conferência GBIF</text><text x="1132.0" y="728" text-anchor="middle" class="sb">atualidade, issues,</text><text x="1132.0" y="747" text-anchor="middle" class="sb">conjuntos independentes</text><text x="1132.0" y="778" text-anchor="middle" class="foot2">corrobora; não decide</text><path d="M1230,726 L1251,726" stroke="#1F5F99" stroke-width="2" marker-end="url(#ahB)"/><rect x="1255" y="666" width="196" height="124" rx="10" fill="#FFFFFF" stroke="#1F5F99" stroke-width="1.8"/><circle cx="1279" cy="691" r="13" fill="#1F5F99"/><text x="1279" y="696" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFF">6</text><text x="1299" y="696" class="st">Recomendações</text><text x="1353.0" y="728" text-anchor="middle" class="sb">sugestões, não exigências</text><text x="1353.0" y="747" text-anchor="middle" class="sb">COL-01…11 · CTFB-01…07</text><text x="1353.0" y="778" text-anchor="middle" class="foot2">nova · persistente · resolvida</text>
+<!-- novas fontes -->
+<rect x="150" y="812" width="370" height="66" rx="8" fill="#FFFFFF" stroke="#5B6B7A" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="164" y="832" class="foot2">Novas fontes: IPTs brasileiros e cadastros por</text>
+<text x="164" y="850" class="foot2">formulário entram após aprovação do coordenador;</text>
+<text x="164" y="868" class="foot2">do exterior, se publicam espécimes do Brasil (com veto).</text>
+<path d="M248,812 L248,794" fill="none" stroke="#5B6B7A" stroke-width="1.6" marker-end="url(#ah)"/>
+<!-- passo 6 -> revisão -->
+<path d="M1353,790 L1353,826 L1040,826 L1040,850" fill="none" stroke="#1F5F99" stroke-width="2" marker-end="url(#ahB)"/>
+<rect x="545" y="854" width="540" height="80" rx="10" fill="#FFF4E0" stroke="#B26B00" stroke-width="2"/>
+<text x="815" y="879" text-anchor="middle" class="t" font-size="16" font-weight="700">Revisão humana antes do envio</text>
+<text x="815" y="900" text-anchor="middle" class="nb2">relatório HTML + planilha .xlsx por destinatário, na periodicidade de cada um</text>
+<text x="815" y="920" text-anchor="middle" class="foot2">rascunhos de e-mail, sem envio automático · respostas opcionais voltam ao ciclo</text>
+<path d="M545,906 L96,906 L96,260 L146,260" fill="none" stroke="#B26B00" stroke-width="3" marker-end="url(#ahO)"/>
+<path d="M1085,906 L1504,906 L1504,260 L1454,260" fill="none" stroke="#B26B00" stroke-width="3" marker-end="url(#ahO)"/>
+<text transform="translate(84,560) rotate(-90)" text-anchor="middle" class="rec" fill="#B26B00">recomendações aos curadores das coleções</text>
+<text transform="translate(1516,560) rotate(90)" text-anchor="middle" class="rec" fill="#B26B00">recomendações aos coordenadores do CTFB</text>
+
+<g transform="translate(150,980)">
+<rect x="0" y="-12" width="22" height="14" rx="3" fill="#E3F2E9" stroke="#2E7D5B"/><text x="30" y="0" class="foot">gera novidade</text>
+<rect x="175" y="-12" width="22" height="14" rx="3" fill="#E6EBF0" stroke="#5B6B7A"/><text x="205" y="0" class="foot">infraestrutura</text>
+<line x1="335" y1="-5" x2="375" y2="-5" stroke="#1F5F99" stroke-width="2"/><text x="383" y="0" class="foot">fluxo de dados da análise</text>
+<line x1="560" y1="-5" x2="600" y2="-5" stroke="#37474F" stroke-width="1.8" stroke-dasharray="5 4"/><text x="608" y="0" class="foot">corroboração / fontes adicionais</text>
+<line x1="832" y1="-5" x2="872" y2="-5" stroke="#B26B00" stroke-width="3"/><text x="880" y="0" class="foot">recomendações (sugestões)</text>
+</g>
+<text x="150" y="1012" class="foot">O CTFB é a única referência taxonômica. SiBBr e GBIF repassam os dados das coleções: um registro visto nos dois conta uma vez. Coleções independentes = instituições distintas.</text>
+<text x="150" y="1032" class="foot">Correspondência com arquitetura.md: passo 1 = etapas 1.1 e 1.3 · passo 2 = etapas 1.2 e 2 · passo 3 = etapas 3–4 · passo 4 = etapa 6 · passo 5 = etapa 10.3 · passo 6 = etapa 10.</text>
+</svg>
