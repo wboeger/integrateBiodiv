@@ -6,7 +6,9 @@ from __future__ import annotations
 import io
 from datetime import date
 
-from jinja2 import Environment, PackageLoader, select_autoescape
+from pathlib import Path
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from openpyxl import Workbook
 from openpyxl.styles import Font
 from openpyxl.worksheet.datavalidation import DataValidation
@@ -21,7 +23,7 @@ COLUNAS = [("chave", "chave"), ("codigo", "código"), ("rotulo", "sugestão"), (
            ("nome_publicado", "nome publicado"), ("nome_ctfb", "nome no CTFB"), ("taxon", "táxon"), ("uf", "UF"),
            ("detalhe", "detalhe"), ("link_gbif", "GBIF")]
 
-_env = Environment(loader=PackageLoader("portal", "templates"), autoescape=select_autoescape(["html"]))
+_env = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"), autoescape=select_autoescape(["html"]))
 
 
 def _valor(l: Linha, campo: str):

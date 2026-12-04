@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from datetime import date
 
-from jinja2 import Environment, PackageLoader
+from pathlib import Path
+
+from jinja2 import Environment, FileSystemLoader
 from sqlalchemy import select
 
 from . import correio, relatorios, servicos
 from .config import Config
 from .db import Preferencia, Usuario, agora
 
-_env = Environment(loader=PackageLoader("portal", "templates"), autoescape=False)
+_env = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"), autoescape=False)
 
 
 def _resumo_convite(s, u: Usuario) -> list[str]:
