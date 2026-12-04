@@ -776,3 +776,36 @@ saidas_destinatarios <- function(recs, snapshot_info, data_rodada = Sys.Date(), 
   readr::write_csv(man, file.path(raiz, "destinatarios_da_rodada.csv"), na = "")
   c(arqs, file.path(raiz, "destinatarios_da_rodada.csv"))
 }
+
+# ===========================================================================
+# 10.7 Portal dos curadores e coordenadores (portal/, docs/portal.md)
+# ===========================================================================
+
+# Exporta a rodada inteira para o portal: uma linha por recomendação (todas as coleções e todos os grupos do
+# CTFB, não só os destinatários "devidos"), porque no portal cada pessoa vê o mais recente quando quiser.
+# A coluna `hierarquia` (";classe;ordem;família;...;") deixa o portal filtrar pelos táxons de cada coordenador
+# com a mesma regra de casa_taxa(). Formato neutro (CSV + JSON), lido pelo Python sem depender do R.
+# arquitetura.md: 10.7 Portal
+exportar_portal <- function(recs, snapshot_info = list(), data_rodada = Sys.Date(), dir = file.path(OUT, "portal"),
+                            extra = ler_csv_sis("hierarquia_extra.csv")) {
+  data_rodada <- as.Date(data_rodada)
+  pasta <- file.path(dir, format(data_rodada, "%Y-%m")); dir.create(pasta, showWarnings = FALSE, recursive = TRUE)
+  r <- recs
+  r$hierarquia <- if (nrow(r)) hierarquia_tokens(r, extra) else character()
+  if (!"gbif_id" %in% names(r)) r$gbif_id <- NA_character_
+  r$link_gbif <- ifelse(!is.na(r$gbif_id), paste0("https://www.gbif.org/occurrence/", r$gbif_id), NA_character_)
+  r$rotulo <- unname(ROTULO[r$codigo])
+  r$so_planilha <- r$codigo %in% SO_PLANILHA
+  atom <- vapply(r, function(x) is.atomic(x) && !is.matrix(x), TRUE)
+  r <- r[, atom, drop = FALSE]
+  r[] <- lapply(r, function(x) if (inherits(x, "Date")) format(x, "%Y-%m-%d") else x)
+  csv <- file.path(pasta, "recomendacoes.csv")
+  readr::write_csv(r, csv, na = "")
+  meta <- list(rodada = format(data_rodada, "%Y-%m"), data_rodada = format(data_rodada, "%Y-%m-%d"), n_itens = nrow(r),
+               ctfb_versao = snapshot_info$ctfb_versao %||% NA_character_,
+               data_snapshot = snapshot_info$data_snapshot %||% NA_character_,
+               rotulos = as.list(ROTULO), so_planilha = SO_PLANILHA)
+  js <- file.path(pasta, "rodada.json")
+  jsonlite::write_json(meta, js, auto_unbox = TRUE, pretty = TRUE, na = "null")
+  c(csv, js)
+}

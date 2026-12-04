@@ -32,3 +32,6 @@ dados/sistema/cache_gbif/
 dados/sistema/respostas_recebidas/
 .pytest_cache/
 dados/sistema/historico/
+# portal (etapa 10.7)
+.env
+dados/portal/

@@ -1,0 +1,22 @@
+# Portal dos curadores e coordenadores (docs/portal.md).
+# Local:    cp .env.exemplo .env && docker compose up --build   -> http://localhost:8000
+# Servidor: o mesmo arquivo, com BASE_URL https://..., SECRET_KEY, EMAIL_MODO=smtp e, se quiser, PostgreSQL
+#           (descomente o serviço db e DATABASE_URL). Ponha um proxy HTTPS (Caddy, nginx) na frente.
+services:
+  portal:
+    build: .
+    env_file: .env
+    ports: ["8000:8000"]
+    volumes:
+      - portal_dados:/dados                     # banco SQLite e caixa de saída dos e-mails
+      - ./output/portal:/rodadas:ro             # rodadas exportadas pelo pipeline (exportar_portal)
+      - ./output/destinatarios:/destinatarios:ro  # relatórios completos do pipeline (opcional)
+      - ./dados/sistema:/sistema                # destinatarios.csv (convites) e respostas.csv (volta ao pipeline)
+    restart: unless-stopped
+  # db:
+  #   image: postgres:16
+  #   environment: {POSTGRES_DB: portal, POSTGRES_USER: portal, POSTGRES_PASSWORD: troque-esta-senha}
+  #   volumes: [pg:/var/lib/postgresql/data]
+volumes:
+  portal_dados:
+  # pg:

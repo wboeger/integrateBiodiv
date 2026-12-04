@@ -1,0 +1,13 @@
+Olá{% if nome %}, {{ nome }}{% endif %},
+
+Resumo das sugestões coleções ↔ CTFB (rodada {{ rodada }}){% if desde %}, desde {{ desde }}{% endif %}:
+
+  - {{ c.novas }} novas
+  - {{ c.pendentes }} pendentes no total ({{ c.alta }} de confiança alta)
+  - {{ c.resolvidas }} resolvidas
+{% if c.reabertas %}  - {{ c.reabertas }} reabertas porque a evidência mudou
+{% endif %}
+Veja e responda no painel: {{ base }}/painel
+{% if anexos %}O relatório e a planilha estão anexados.{% else %}O relatório e a planilha estão no painel, para baixar.{% endif %}
+
+São sugestões, nunca exigências. Para mudar a frequência ou parar os e-mails: {{ base }}/preferencias

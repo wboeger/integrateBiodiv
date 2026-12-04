@@ -1,0 +1,7 @@
+# Portal dos curadores e coordenadores (portal/; arquitetura.md, etapa 10.7)
+flask>=3.0,<4
+sqlalchemy>=2.0,<3
+openpyxl>=3.1
+requests>=2.31
+gunicorn>=22
+psycopg[binary]>=3.1  # só se DATABASE_URL apontar para PostgreSQL

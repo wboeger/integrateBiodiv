@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block corpo %}
+<h1>Meu cadastro</h1>
+<div class="duas">
+<section class="cartao">
+  <h2>Sou curador(a): IPT da minha coleção</h2>
+  <p class="nota">Cole o endereço do recurso no IPT (ex.: https://ipt.sibbr.gov.br/sibbr/resource?r=nome_do_recurso).
+  Se o seu e-mail estiver entre os contatos dos metadados (EML) do recurso, a confirmação é imediata; senão, a
+  coordenação confere. Pode cadastrar mais de um recurso.</p>
+  <form method="post" action="{{ url_for('cadastro_ipt') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Endereço do recurso<input type="url" name="url" required></label>
+    <label>Nome da coleção (opcional)<input name="colecao" maxlength="300"></label>
+    <button>Cadastrar recurso</button>
+  </form>
+</section>
+<section class="cartao">
+  <h2>Sou coordenador(a) no CTFB: meus táxons</h2>
+  <p class="nota">Um táxon por vez, em qualquer nível (ordem, superfamília, família…). Você verá só as sugestões
+  dentro deles. A coordenação geral do CTFB confirma.</p>
+  <form method="post" action="{{ url_for('cadastro_taxon') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Táxon<input name="taxon" required placeholder="Siluriformes"></label>
+    <button>Cadastrar táxon</button>
+  </form>
+</section>
+</div>
+<section class="cartao">
+  <h2>Cadastrados</h2>
+  <table class="itens"><thead><tr><th>Tipo</th><th>Coleção / táxon</th><th>Situação</th><th>Verificação</th><th></th></tr></thead><tbody>
+  {% for v in vinculos %}
+  <tr><td>{{ 'Curador(a)' if v.tipo == 'curador' else 'Coordenador(a) CTFB' }}</td>
+      <td>{% if v.tipo == 'curador' %}{{ v.colecao or '' }} <code>{{ v.tag_ipt }}</code>{% if v.fora_das_fontes %}<br><span class="nota">ainda sem dados na rodada: entra na próxima, depois da conferência</span>{% endif %}{% else %}{{ v.taxon }}{% endif %}</td>
+      <td><span class="estado {{ v.estado }}">{{ v.estado }}</span></td>
+      <td class="nota">{{ v.detalhe_verificacao or '' }}</td>
+      <td><form method="post" action="{{ url_for('cadastro_remover', vid=v.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">remover</button></form></td></tr>
+  {% else %}<tr><td colspan="5" class="nota">Nada cadastrado ainda.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}
