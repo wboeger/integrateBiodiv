@@ -170,3 +170,28 @@ def test_estatisticas_para_o_artigo(sessao, usuario):
     est = {e["codigo"]: e for e in servicos.estatisticas(sessao)}
     assert est["COL-01"]["taxa_aceitacao"] == 1.0 and est["COL-03"]["taxa_aceitacao"] == 0.0
     assert est["COL-02"]["respondidos"] == 0
+
+
+def test_coordenador_ve_vouchers_no_painel_relatorio_e_planilha(sessao, usuario):
+    """CTFB-01/02/03: vouchers (número de catálogo + link GBIF) para o coordenador citar no CTFB."""
+    from io import BytesIO
+    from openpyxl import load_workbook
+    coord = usuario("coord@x.br")
+    aprovar(sessao, coord, tipo="coordenador", taxon="Coleoptera")
+    ls = servicos.itens_visiveis(sessao, coord)
+    c1 = next(l.item for l in ls if l.item.chave == "CTFB-01|Novogenus bonus")
+    assert c1.pede_voucher
+    assert c1.vouchers_lista == [("MZSP 5555", "https://www.gbif.org/occurrence/search?catalog_number=MZSP%205555"),
+                                 ("UFPR DZUP CAT-04", "https://www.gbif.org/occurrence/999")]
+    c3 = next(l.item for l in ls if l.item.chave == "CTFB-03|2|RS")
+    assert c3.pede_voucher and c3.vouchers_lista == []
+    html = relatorios.relatorio_html(ls, "teste", servicos.rodada_atual(sessao), "Coord")
+    assert "Vouchers para citar no CTFB" in html
+    assert '<a href="https://www.gbif.org/occurrence/999">UFPR DZUP CAT-04</a>' in html
+    assert "nenhum voucher publicado" in html                      # CTFB-03 sem voucher fica visível
+    wb = load_workbook(BytesIO(relatorios.planilha(ls, "teste")))
+    sg = wb["Sugestões"]
+    cab = [c.value for c in sg[1]]
+    iv = cab.index("vouchers (citar no CTFB)")
+    vals = [r[iv] for r in sg.iter_rows(min_row=2, values_only=True)]
+    assert "MZSP 5555; UFPR DZUP CAT-04" in vals

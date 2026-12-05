@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>{{ titulo }}</title>
+<style>
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 1100px; margin: 2em auto; padding: 0 1em; color: #222; line-height: 1.45; }
+h1 { font-size: 1.4em; } h2 { font-size: 1.15em; margin-top: 1.6em; border-bottom: 1px solid #ddd; padding-bottom: .2em; }
+table { border-collapse: collapse; width: 100%; font-size: .9em; } th, td { border-bottom: 1px solid #e5e5e5; padding: .35em .5em; text-align: left; vertical-align: top; }
+th { background: #f6f6f6; } .cod { font-family: ui-monospace, monospace; font-weight: 600; }
+.nota { color: #666; font-size: .9em; } .vouchers { background: #f3f7ee; border-left: 3px solid #6a8f3c; padding: .2em .4em; }
+.aviso { background: #f3f7ee; border-left: 4px solid #6a8f3c; padding: .6em .8em; }
+</style>
+</head>
+<body>
+<!-- arquitetura.md: 10.7 Portal (relatório gerado na hora, a partir do painel da pessoa) -->
+<h1>{{ titulo }}</h1>
+<p>{% if nome %}Prezado(a) {{ nome }},{% endif %}</p>
+<p>Este relatório traz as sugestões que você vê no painel{% if rodada %} na rodada {{ rodada.id }}{% if rodada.ctfb_versao %} (CTFB {{ rodada.ctfb_versao }}){% endif %}{% endif %}.
+As recomendações são <b>sugestões, não exigências</b>: quem conhece o grupo pode ter outra opinião taxonômica, e essa opinião é legítima.</p>
+
+<h2>Situação</h2>
+<ul>
+  <li>{{ c.novas }} novas</li>
+  <li>{{ c.pendentes }} pendentes ({{ c.alta }} de confiança alta)</li>
+  <li>{{ c.respondidas }} respondidas</li>
+  <li>{{ c.resolvidas }} resolvidas</li>
+  {% if c.reabertas %}<li>{{ c.reabertas }} reabertas porque a evidência mudou</li>{% endif %}
+</ul>
+
+{% set com_voucher = pendentes | selectattr("item.pede_voucher") | list %}
+{% if com_voucher %}
+<div class="aviso"><b>Vouchers para citar no CTFB.</b> Cada sugestão de espécie nova para o Brasil (CTFB-01) ou de UF nova
+(CTFB-02, CTFB-03) traz até três espécimes-testemunho, com instituição, coleção e número de catálogo, e o link do registro no GBIF.
+Se adotar a sugestão, cite no CTFB pelo menos um destes números de catálogo para justificar a presença da espécie no Brasil ou naquela UF.</div>
+{% endif %}
+
+<h2>Sugestões pendentes{% if n_pendentes > max_texto %} (as {{ max_texto }} primeiras de {{ n_pendentes }}; todas na planilha){% endif %}</h2>
+{% if pendentes %}
+<table>
+<thead><tr><th>Sugestão</th><th>Registro ou táxon</th><th>Detalhe</th></tr></thead>
+<tbody>
+{% for l in pendentes %}{% set it = l.item %}
+<tr>
+  <td><span class="cod">{{ it.codigo }}</span> {{ it.rotulo or '' }}<br><span class="nota">{{ it.confianca or '' }}</span></td>
+  <td>{% if it.tipo_destino == 'colecao' %}{{ it.catalog_number or it.occurrence_id or '' }}<br><i>{{ it.nome_publicado or '' }}</i>
+      {% if it.nome_ctfb and it.nome_ctfb != it.nome_publicado %} → <i>{{ it.nome_ctfb }}</i>{% endif %}
+      {% else %}<i>{{ it.taxon or it.nome_ctfb or '' }}</i>{% endif %}{% if it.uf %} · {{ it.uf }}{% endif %}
+      {% if it.link_gbif %}<br><a href="{{ it.link_gbif }}">GBIF</a>{% endif %}</td>
+  <td>{{ it.detalhe or '' }}
+      {% if it.pede_voucher %}<div class="vouchers"><b>Voucher(s) para citar no CTFB:</b>
+        {% for t, u in it.vouchers_lista %}{% if u %}<a href="{{ u }}">{{ t }}</a>{% else %}{{ t }}{% endif %}{{ '; ' if not loop.last }}{% else %}<i>nenhum voucher publicado com número de catálogo</i>{% endfor %}
+      </div>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p>Nenhuma sugestão pendente.</p>
+{% endif %}
+
+<p class="nota">Responda no painel (Aceito, Discordo, Já corrigido, Vou verificar) ou pela planilha. Não responder também está tudo bem.
+Gerado em {{ hoje.strftime("%d/%m/%Y") }}.</p>
+</body>
+</html>

@@ -116,6 +116,10 @@ Saídas em `output/destinatarios/AAAA-MM/<pessoa>_<curador|ctfb>/`: planilha `.x
 (números para o texto do e-mail), mais o manifesto `destinatarios_da_rodada.csv`. Nada é enviado automaticamente.
 Destinatários em `dados/sistema/destinatarios.csv`; ligação de famílias a superfamílias em `dados/sistema/hierarquia_extra.csv`.
 
+Sugestões de espécie nova para o Brasil (CTFB-01) ou de UF nova (CTFB-02, CTFB-03) trazem os **vouchers** a citar no CTFB:
+até 3 espécimes por condição (instituição, coleção, `catalogNumber` e link do registro no GBIF), nas colunas `vouchers` e
+`vouchers_gbif` da planilha, numa coluna das tabelas do relatório e em cada item do portal. Detalhes em `recomendacoes.md`.
+
 ## Portal dos curadores e coordenadores (etapa 10.7)
 
 A entrega das sugestões é feita por um portal em que cada pessoa decide como e quando recebe (decisão 20).

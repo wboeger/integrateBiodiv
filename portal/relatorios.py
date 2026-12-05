@@ -21,6 +21,7 @@ COLUNAS = [("chave", "chave"), ("codigo", "código"), ("rotulo", "sugestão"), (
            ("situacao", "situação"), ("estado", "estado na rodada"), ("primeira_vez", "primeira vez"),
            ("destino", "coleção (recurso IPT)"), ("catalog_number", "catalogNumber"), ("occurrence_id", "occurrenceID"),
            ("nome_publicado", "nome publicado"), ("nome_ctfb", "nome no CTFB"), ("taxon", "táxon"), ("uf", "UF"),
+           ("vouchers_texto", "vouchers (citar no CTFB)"), ("vouchers_links", "vouchers no GBIF"),
            ("detalhe", "detalhe"), ("link_gbif", "GBIF")]
 
 _env = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"), autoescape=select_autoescape(["html"]))
@@ -68,7 +69,7 @@ def planilha(linhas: list[Linha], titulo: str) -> bytes:
         dv.add(f"{letra}2:{letra}{len(linhas) + 1}")
     sg.freeze_panes = "A2"
     for i, (_, rot) in enumerate(COLUNAS + [("", "resposta"), ("", "justificativa")], 1):
-        sg.column_dimensions[sg.cell(row=1, column=i).column_letter].width = 14 if rot not in ("detalhe", "chave") else 50
+        sg.column_dimensions[sg.cell(row=1, column=i).column_letter].width = 50 if rot in ("detalhe", "chave") or rot.startswith("vouchers") else 14
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

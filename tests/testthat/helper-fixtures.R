@@ -74,5 +74,16 @@ fx_dest <- function() tibble::tibble(
 fx_recs_brutas <- function() {
   col <- regras_colecoes(fx_registros(), fx_ausentes(), fx_ufw()); col$tipo_destino <- "colecao"
   i <- fx_ctfb_in()
-  list(col = col, ctfb = regras_ctfb(i$aus, i$dist, i$sin, i$cob))
+  list(col = col, ctfb = anexar_vouchers(regras_ctfb(i$aus, i$dist, i$sin, i$cob), fx_vouchers()))
 }
+
+# candidatos a voucher (formato de candidatos_voucher()): CTFB-01 Novogenus bonus; CTFB-02 Calosoma granulatum em SC
+fx_vouchers <- function() tibble::tibble(
+  chave_voucher = c("N|Novogenus bonus", "N|Novogenus bonus", "N|Novogenus bonus", "N|Novogenus bonus", "U|1|SC", "U|1|SC"),
+  occurrenceID = c("urn:occ:04", "urn:occ:20", "urn:occ:21", "urn:occ:22", "urn:occ:30", "urn:occ:31"),
+  colecao = c("ufpr_dzup_coleoptera_01", "ufpr_dzup_coleoptera_01", "outra_col", "outra_col", "ufpr_dzup_coleoptera_01", "x"),
+  instituicao = c("UFPR", "UFPR", "MZSP", "MZSP", "UFPR", NA),
+  institutionCode = c("UFPR", "UFPR", "MZSP", "MZSP", "UFPR", "MCN"),
+  collectionCode = c("DZUP", "DZUP", "Coleoptera", "Coleoptera", "DZUP", "MCN"),
+  catalogNumber = c("CAT-04", "CAT-20", NA, "MZSP 5555", "DZUP 30", NA),
+  dentro = c(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE))

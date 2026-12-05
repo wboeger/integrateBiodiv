@@ -62,6 +62,16 @@ voltou porque a evidência mudou.
 
 Use o filtro por tipo e a busca (nome, tombo) para achar itens. A lista vem ordenada por confiança.
 
+**Coordenadores do CTFB: vouchers para citar no catálogo.** Cada sugestão de espécie nova para o Brasil (CTFB-01)
+ou de UF nova (CTFB-02, CTFB-03) traz, no detalhe, um quadro **Voucher(s) para citar no CTFB** com até três
+espécimes-testemunho daquela espécie (ou daquela espécie naquela UF): instituição, coleção e número de catálogo,
+cada um com o link do registro no GBIF. **Se aceitar a sugestão, cite no CTFB pelo menos um desses números de
+catálogo**: é o que justifica a presença da espécie no Brasil ou na UF. Os mesmos vouchers estão no relatório e na
+planilha (coluna "vouchers (citar no CTFB)"). "Sem catalogNumber publicado" quer dizer que a coleção ainda não
+publica o número desse espécime no IPT; "nenhum voucher publicado", que nenhum registro aproveitável traz o número.
+
+![Vouchers no painel do coordenador (dados fictícios)](img/portal_vouchers.png)
+
 ## 4. Responder
 
 Em cada linha, escolha uma resposta e clique em **Salvar**:

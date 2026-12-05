@@ -65,6 +65,17 @@ nova** marks an item you had declined that came back because the evidence change
 
 Use the filter by type and the search box (name, catalogue number) to find items. The list is sorted by confidence.
 
+**CTFB coordinators: vouchers to cite in the catalogue.** Every suggestion of a species new to Brazil (CTFB-01) or
+of a new state (CTFB-02, CTFB-03) shows, in its detail, a box **Voucher(s) para citar no CTFB** (vouchers to cite in
+the CTFB) with up to three voucher specimens of that species (or of that species in that state): institution,
+collection and catalogue number, each linked to the record on GBIF. **If you accept the suggestion, cite at least one
+of these catalogue numbers in the CTFB**: it is what justifies the species' presence in Brazil or in that state. The
+same vouchers are in the report and in the spreadsheet (column "vouchers (citar no CTFB)"). "Sem catalogNumber
+publicado" means the collection does not yet publish that specimen's number on its IPT; "nenhum voucher publicado"
+means no usable record carries a number.
+
+![Vouchers on the coordinator's dashboard (fictitious data)](img/portal_vouchers.png)
+
 ## 4. Answer
 
 In each row, choose an answer and click **Salvar** (save):

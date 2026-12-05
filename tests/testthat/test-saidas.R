@@ -55,7 +55,18 @@ test_that("saídas por pessoa-papel: pastas, planilhas, resumo.json e manifesto"
     hc <- paste(readLines(file.path(raiz_r, "ana_curadora_ctfb", "relatorio_ana_curadora_ctfb.html"), warn = FALSE), collapse = "\n")
     expect_match(hc, "Coccinelloidea")
     expect_false(grepl("Calosoma", hc, fixed = TRUE))                 # Carabidae não é da Ana
+    # coordenador de Coleoptera: vouchers de CTFB-01/02 no texto, com link ao GBIF, e o pedido de citá-los no CTFB
+    hb <- paste(readLines(file.path(raiz_r, "bia_coleop_ctfb", "relatorio_bia_coleop_ctfb.html"), warn = FALSE), collapse = "\n")
+    expect_match(hb, "Vouchers para citar no CTFB", fixed = TRUE)
+    expect_match(hb, "MZSP 5555", fixed = TRUE)
+    expect_match(hb, "https://www.gbif.org/occurrence/search?dataset_key=k-dzup&amp;catalog_number=DZUP%2030", fixed = TRUE)
+    expect_false(grepl("Vouchers para citar no CTFB", html, fixed = TRUE))  # curadora não recebe esta seção
   }
+  # planilha do coordenador: colunas vouchers e vouchers_gbif em CTFB-01
+  pb <- file.path(raiz_r, "bia_coleop_ctfb", "recomendacoes_bia_coleop_ctfb.xlsx")
+  c1 <- openxlsx::read.xlsx(pb, sheet = "CTFB-01 Inclusão de espécie")
+  expect_true(all(c("vouchers", "vouchers_gbif") %in% names(c1)))
+  expect_match(c1$vouchers[1], "MZSP 5555", fixed = TRUE)
 })
 
 test_that("a versão do CTFB nos relatórios vem do faunabr, não do dwcaVersion antigo", {

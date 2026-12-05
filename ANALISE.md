@@ -309,3 +309,31 @@ aceitou as sugestões de verificar o vínculo pelo EML, entrar sem senha, respon
 - **Manual de uso** (04/12/2026, pedido do Walter): `docs/manual_usuario.md` (pt) e `docs/user_manual.md` (en),
   servidos no portal em `/manual` e `/manual/en` (sem login), com link no topo, no rodapé e na página inicial.
   As telas seguem em português; o manual em inglês dá a tradução de cada botão.
+
+## Vouchers nas sugestões de espécie nova e de UF nova (05/12/2026; código pronto, pipeline a reexecutar)
+
+Pedido do Walter: quando o relatório sugere uma espécie nova para o Brasil/CTFB (CTFB-01) ou uma UF nova (CTFB-02,
+CTFB-03), ele indica pelo menos um número de catálogo de um espécime **de cada condição** (cada espécie; cada espécie × UF).
+O CTFB precisa desse dado para justificar a presença; quem o inclui no CTFB é o coordenador. Escolhas do código:
+
+- **Candidatos = a própria evidência da regra** (`candidatos_voucher()`): para CTFB-01, os registros do nome ausente do
+  CTFB (`ausente_ctfb`), preferindo os dentro da jurisdição (`fora_jurisdicao` falso); para CTFB-02/03, os registros
+  validados da etapa 6.4 na UF (mesmo filtro de `distribuicao_corrigida()`). Assim o voucher citado é sempre um dos
+  espécimes que sustentam a sugestão. `catalogNumber` vem do snapshot pelo `occurrenceID`, como nas sugestões às coleções.
+- **Até 3 por condição, de instituições diferentes** (`escolher_vouchers()`): um voucher de cada instituição antes do
+  segundo da mesma, primeiro os que têm `catalogNumber`. Três dão ao coordenador escolha (e mostram a independência
+  exigida pelo limiar de ≥ 2 instituições) sem encher a planilha. Constante `MAX_VOUCHERS`.
+- **Texto** `INSTITUIÇÃO COLEÇÃO catalogNumber`, sem repetir a sigla quando o número já a traz (`texto_voucher()`). Sem
+  `catalogNumber`, o texto diz "sem catalogNumber publicado" e mostra o `occurrenceID` (sinal para o curador publicar o
+  número); condição sem nenhum candidato fica com `n_vouchers = 0` e "sem voucher publicado".
+- **Link no GBIF**: a conferência (`conferencia_gbif.py`, `conferir_vouchers()`) procura cada voucher pelo `occurrenceID` no
+  conjunto de dados da coleção, depois pelo `catalogNumber`, e devolve a chave do registro (`gbif_voucher_ids`). Quando não
+  acha (ou o item não passou pela conferência, como CTFB-03 de confiança baixa), o link é a busca no GBIF pelo conjunto e
+  pelo número (`links_vouchers()`), que não depende de rede na hora de gerar o relatório.
+- **Fora da `evidencia`**: trocar de voucher entre rodadas não reabre uma sugestão marcada como não adotada.
+- **Onde aparece**: planilha (colunas `vouchers`, `vouchers_gbif`), relatório do coordenador (seção "Vouchers para citar no
+  CTFB" e coluna nas tabelas de CTFB-01/02/03) e portal (cada item, relatório e planilha gerados na hora). O modelo
+  `portal/templates/relatorio.html`, que o `.gitignore` excluía por engano (por isso o CI do portal falhava), foi refeito
+  e versionado.
+- **Testes**: `tests/testthat/test-vouchers.R`, asserções novas em `test-saidas.R`, `tests/python` (chave GBIF de cada
+  voucher) e `tests/portal` (painel, relatório e planilha do coordenador).

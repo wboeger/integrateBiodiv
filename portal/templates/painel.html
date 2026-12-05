@@ -44,7 +44,10 @@
       {% if it.nome_ctfb and it.nome_ctfb != it.nome_publicado %} → <i>{{ it.nome_ctfb }}</i>{% endif %}
       {% else %}<i>{{ it.taxon or it.nome_ctfb or '' }}</i>{% endif %}{% if it.uf %} · {{ it.uf }}{% endif %}
       {% if it.link_gbif %}<br><a href="{{ it.link_gbif }}" target="_blank" rel="noopener">GBIF</a>{% endif %}</td>
-  <td class="det">{{ it.detalhe or '' }}</td>
+  <td class="det">{{ it.detalhe or '' }}
+      {% if it.pede_voucher %}<div class="vouchers"><b>Voucher(s) para citar no CTFB:</b>
+        {% for t, u in it.vouchers_lista %}{% if u %}<a href="{{ u }}" target="_blank" rel="noopener">{{ t }}</a>{% else %}{{ t }}{% endif %}{{ '; ' if not loop.last }}{% else %}<i>nenhum voucher publicado com número de catálogo</i>{% endfor %}
+      </div>{% endif %}</td>
   <td>
     {% if l.situacao == 'resolvida' %}<span class="nota">Resolvida na rodada{% if it.resolvida_em %} ({{ it.resolvida_em }}){% endif %}</span>
     {% else %}
