@@ -122,6 +122,31 @@ class Item(Base):
         return [(t, links[i] if i < len(links) and links[i] else None) for i, t in enumerate(txt)]
 
     @property
+    def serie(self) -> dict | None:
+        """CTFB-01: série de espécimes do nome novo (texto agrupado por coleção, totais, material-tipo e lista)."""
+        if self.codigo != "CTFB-01":
+            return None
+        import json
+        e = self.extra_dict()
+        try:
+            lista = json.loads(e["serie_json"]) if e.get("serie_json") else []
+        except ValueError:
+            lista = []
+
+        def _n(x):
+            try:
+                return int(float(x))
+            except (TypeError, ValueError):
+                return 0
+        return {"texto": e.get("serie_especimes"), "n": _n(e.get("n_especimes_serie")),
+                "n_colecoes": _n(e.get("n_colecoes_serie")), "material_tipo": e.get("material_tipo"), "lista": lista}
+
+    @property
+    def serie_texto(self) -> str | None:
+        s = self.serie
+        return s["texto"] if s else None
+
+    @property
     def vouchers_texto(self) -> str | None:
         return "; ".join(t for t, _ in self.vouchers_lista) or None
 

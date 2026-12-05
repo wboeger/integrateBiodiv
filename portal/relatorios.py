@@ -22,6 +22,7 @@ COLUNAS = [("chave", "chave"), ("codigo", "código"), ("rotulo", "sugestão"), (
            ("destino", "coleção (recurso IPT)"), ("catalog_number", "catalogNumber"), ("occurrence_id", "occurrenceID"),
            ("nome_publicado", "nome publicado"), ("nome_ctfb", "nome no CTFB"), ("taxon", "táxon"), ("uf", "UF"),
            ("vouchers_texto", "vouchers (citar no CTFB)"), ("vouchers_links", "vouchers no GBIF"),
+           ("serie_texto", "série de espécimes (nome novo)"),
            ("detalhe", "detalhe"), ("link_gbif", "GBIF")]
 
 _env = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"), autoescape=select_autoescape(["html"]))
@@ -69,7 +70,20 @@ def planilha(linhas: list[Linha], titulo: str) -> bytes:
         dv.add(f"{letra}2:{letra}{len(linhas) + 1}")
     sg.freeze_panes = "A2"
     for i, (_, rot) in enumerate(COLUNAS + [("", "resposta"), ("", "justificativa")], 1):
-        sg.column_dimensions[sg.cell(row=1, column=i).column_letter].width = 50 if rot in ("detalhe", "chave") or rot.startswith("vouchers") else 14
+        sg.column_dimensions[sg.cell(row=1, column=i).column_letter].width = 50 if rot in ("detalhe", "chave") or rot.startswith(("vouchers", "série")) else 14
+    # CTFB-01: série completa de espécimes de cada nome novo, um espécime por linha
+    linhas_serie = [(l.item, e) for l in linhas if l.item.serie for e in l.item.serie["lista"]]
+    if linhas_serie:
+        ws2 = wb.create_sheet("Serie de especimes")
+        cab2 = ["chave", "táxon", "instituição", "coleção (recurso IPT)", "institutionCode", "collectionCode",
+                "catalogNumber", "typeStatus", "UF", "occurrenceID"]
+        ws2.append(cab2)
+        for cel in ws2[1]:
+            cel.font = Font(bold=True)
+        for it, e in linhas_serie:
+            ws2.append([it.chave, it.taxon, e.get("instituicao"), e.get("colecao"), e.get("institutionCode"),
+                        e.get("collectionCode"), e.get("catalogNumber"), e.get("typeStatus"), e.get("uf"), e.get("occurrenceID")])
+        ws2.freeze_panes = "A2"
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

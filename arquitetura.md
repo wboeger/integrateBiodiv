@@ -302,8 +302,11 @@ pode ter outra opinião taxonômica.
      espécie nova para o Brasil ou de UF nova (CTFB-01, CTFB-02, CTFB-03) cita pelo menos um voucher
      por condição (cada espécie; cada espécie × UF): instituição, coleção e número de catálogo
      (`catalogNumber`), com o link do registro no GBIF, até 3 por condição e de instituições diferentes
-     quando possível. É o número que o coordenador cita no CTFB para justificar a presença da espécie
-     no Brasil ou na UF. Aparece no relatório, na planilha e no portal.
+     quando possível, com o material-tipo primeiro quando a coleção publica `typeStatus`. É o número que o
+     coordenador cita no CTFB para justificar a presença da espécie no Brasil ou na UF. Para os nomes novos
+     (CTFB-01), que também se apoiam em espécimes depositados, a recomendação lista ainda a série completa de
+     espécimes que usa o nome, com as respectivas coleções e o material-tipo destacado. Aparece no relatório,
+     na planilha (aba "Serie de especimes") e no portal.
 10.3. Conferência no GBIF (`python/conferencia_gbif.py`): atualidade do registro, issues do
      GBIF e espécimes de conjuntos independentes. O GBIF corrobora; o CTFB é a referência.
 10.4. Estado (nova, persistente, resolvida, reaberta) por chave estável; respostas opcionais

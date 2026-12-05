@@ -118,6 +118,25 @@ justificar a presença da espécie no Brasil ou na UF, e é o coordenador quem o
   cada item.
 - Os vouchers **não** entram na `evidencia` do item: trocar de voucher não reabre uma sugestão
   marcada como não adotada.
+- **Material-tipo primeiro:** quando a coleção publica `typeStatus` (holótipo, parátipo, síntipo…),
+  o espécime-tipo é escolhido antes dos demais e aparece com o tipo entre parênteses.
+
+### Série de espécimes dos nomes novos (CTFB-01)
+
+Pedido do Walter (05/12/2026): como um nome novo também se apoia em espécimes depositados, a
+sugestão de inclusão lista a **série de espécimes** que usa o nome, com as respectivas coleções,
+para justificar a inclusão. Para cada CTFB-01:
+
+- `n_especimes_serie` e `n_colecoes_serie`: quantos espécimes e em quantas coleções;
+- `serie_especimes`: a série agrupada por coleção (`MZSP Coleoptera: MZSP 5555, MZSP 5560; UFPR DZUP: …`),
+  com o material-tipo primeiro; no texto, até 60 espécimes e o aviso de quantos faltam;
+- `material_tipo`: os espécimes-tipo publicados, se houver;
+- aba **Serie de especimes** da planilha: um espécime por linha (instituição, coleção, `catalogNumber`,
+  `typeStatus`, UF, `occurrenceID` e link no GBIF), até 500 por nome.
+
+No relatório do coordenador, a seção "Séries de espécimes dos nomes novos" lista as séries; no portal,
+cada CTFB-01 tem um quadro "Série de espécimes" que se abre com um clique. Os vouchers (até 3) continuam
+sendo o resumo para citar; a série é a documentação completa.
 
 ## Formato das saídas
 

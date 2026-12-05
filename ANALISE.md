@@ -337,3 +337,18 @@ O CTFB precisa desse dado para justificar a presença; quem o inclui no CTFB é 
   e versionado.
 - **Testes**: `tests/testthat/test-vouchers.R`, asserções novas em `test-saidas.R`, `tests/python` (chave GBIF de cada
   voucher) e `tests/portal` (painel, relatório e planilha do coordenador).
+
+### Série de espécimes dos nomes novos e material-tipo (05/12/2026)
+
+Pedido do Walter: nomes novos também se apoiam em espécimes depositados, então a sugestão de inclusão (CTFB-01) lista a
+série de espécimes que usa o nome, com as coleções. Escolhas:
+
+- **Série = todos os registros do nome ausente do CTFB** (os mesmos candidatos de `candidatos_voucher()`), agrupados por
+  coleção (`serie_especimes()`). No texto (relatório, portal) até 60 espécimes, com o aviso de quantos faltam; na planilha,
+  um por linha, até 500 por nome (`MAX_SERIE_JSON`), em formato JSON na coluna `serie_json`. Os limites evitam células e
+  arquivos gigantes para nomes muito usados; o total exato fica em `n_especimes_serie`.
+- **Só CTFB-01.** Para UF nova (CTFB-02/03) os vouchers bastam: a pergunta é a presença na UF, não a validade do nome.
+- **Material-tipo** (`typeStatus` do snapshot, quando existe): reconhecido por `eh_tipo()` (contém "typ"/"tipo" e não é
+  "not a type"/"não tipo"), vem primeiro na série e na escolha dos vouchers, e aparece entre parênteses e na coluna
+  `material_tipo`. Se o snapshot não tiver a coluna, tudo funciona sem ela.
+- Testes novos em `tests/testthat/test-vouchers.R`, `test-saidas.R` e `tests/portal`.
