@@ -103,7 +103,7 @@ if (!eh_ctfb && n_planilha > 0)
 
 ```{r}
 #| results: asis
-tem_v <- eh_ctfb && any(r$codigo %in% c("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10") & r$estado_dest != "resolvida")
+tem_v <- eh_ctfb && any(r$codigo %in% c("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11") & r$estado_dest != "resolvida")
 if (tem_v) {
   cat("## Vouchers para citar no CTFB\n\n")
   cat("Cada sugestão de **espécie nova para o Brasil** (CTFB-01) ou de **UF nova** (CTFB-02 e CTFB-03) vem com até três",
@@ -113,7 +113,9 @@ if (tem_v) {
       "(links na coluna `vouchers_gbif`). Quando aparece \"sem voucher publicado\" ou \"sem catalogNumber publicado\",",
       "a coleção ainda não publica o número de catálogo desse registro no IPT.",
       "O mesmo vale para as sugestões dos outros campos do CTFB: **bacia hidrográfica** (CTFB-08, um voucher por espécie e bacia),",
-      "**hábitat marinho** (CTFB-09) e **material-tipo** publicado pelas coleções (CTFB-10, os próprios espécimes-tipo).",
+      "**hábitat marinho** (CTFB-09), **material-tipo** publicado pelas coleções (CTFB-10, os próprios espécimes-tipo) e",
+      "**domínio biogeográfico marinho** (CTFB-11: ecorregião e província MEOW do campo \"Marine Biogeographic Domain\";",
+      "o campo não é exportado pelo CTFB, então confira se já está marcado).",
       "Nas UFs novas sustentadas por registros no mar, a UF é a costeira defronte, como o CTFB registra a distribuição marinha.\n\n")
   nn <- r[r$codigo == "CTFB-01" & r$estado_dest != "resolvida" & !is.na(r$serie_especimes), , drop = FALSE]
   if (nrow(nn)) {
@@ -150,7 +152,8 @@ if (!nrow(prioridade)) {
                              `Outros conjuntos no GBIF` = gbif_outros_conjuntos)
       if (cod == "CTFB-08" && "bacia" %in% names(ex)) tab$UF <- NULL
       if (cod == "CTFB-08" && "bacia" %in% names(ex)) tab <- dplyr::mutate(tab, Bacia = ex$bacia, .after = Táxon)
-      if (cod %in% c("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10"))
+      if (cod == "CTFB-11" && "dominios_ctfb" %in% names(ex)) { tab$UF <- NULL; tab <- dplyr::mutate(tab, `Marcar no CTFB` = ex$dominios_ctfb, .after = Táxon) }
+      if (cod %in% c("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11"))
         tab$`Voucher(s) a citar no CTFB` <- celula_vouchers(ex$vouchers, ex$vouchers_gbif)
       if (cod %in% c("CTFB-01", "CTFB-10"))
         tab$`Série de espécimes` <- ifelse(is.na(ex$n_especimes_serie), "—",

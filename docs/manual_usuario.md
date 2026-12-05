@@ -9,8 +9,8 @@ resultados no GBIF. Dessa comparação saem **sugestões**:
 
 - **para os curadores:** nomes que o CTFB trata como sinônimos, grafias, coordenadas que caem fora do Brasil,
   erros típicos de georreferência, ajustes de Darwin Core e de publicação no IPT (códigos COL-01 a COL-11);
-- **para os coordenadores do CTFB:** espécies, distribuições por UF (também pelo mar, na UF costeira), bacias hidrográficas, substrato marinho e material-tipo que as coleções documentam e o catálogo
-  ainda não lista, sinonímias pouco adotadas e lacunas de acervo (códigos CTFB-01 a CTFB-10).
+- **para os coordenadores do CTFB:** espécies, distribuições por UF (também pelo mar, na UF costeira), bacias hidrográficas, domínio biogeográfico marinho, substrato marinho e material-tipo que as coleções documentam e o catálogo
+  ainda não lista, sinonímias pouco adotadas e lacunas de acervo (códigos CTFB-01 a CTFB-11).
 
 São sugestões, nunca exigências. A sua opinião taxonômica pode ser diferente, e isso é legítimo. O CTFB é a
 referência de comparação, e o GBIF só confirma ou não um sinal; ele não decide.

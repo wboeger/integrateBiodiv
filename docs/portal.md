@@ -67,7 +67,7 @@ flowchart LR
 | Papel | Vê | Regra |
 |---|---|---|
 | Curador(a) | Sugestões COL-01 a COL-11 dos recursos IPT aprovados no cadastro dele(a) | `tipo_destino = colecao` e `destino` no cadastro |
-| Coordenador(a) do CTFB | Sugestões CTFB-01 a CTFB-10 dentro dos táxons cadastrados | o táxon aparece na `hierarquia` do item (mesma regra de `casa_taxa()` no R, com `hierarquia_extra.csv`) |
+| Coordenador(a) do CTFB | Sugestões CTFB-01 a CTFB-11 dentro dos táxons cadastrados | o táxon aparece na `hierarquia` do item (mesma regra de `casa_taxa()` no R, com `hierarquia_extra.csv`) |
 | Coordenação geral (`ADMIN_EMAILS`) | Cadastros pendentes, pessoas, rodadas e estatísticas de resposta | aprova ou recusa vínculos |
 
 Uma pessoa pode ter os dois papéis (ex.: curadora de uma coleção e coordenadora de um grupo).

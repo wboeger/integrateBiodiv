@@ -9,15 +9,40 @@
 #    da linha de costa a cada `passo_km`), recortados pela área marinha brasileira. As ilhas oceânicas já estão na
 #    malha das UFs (PE, RN, ES), então o mar em volta delas fica com essas UFs. Com a UF do mar, os registros
 #    marinhos validados passam a ser evidência de distribuição por UF (etapa 6.4; CTFB-02/03);
-#  - também no mar, a ecorregião marinha (MEOW; Spalding et al. 2007) vai como informação descritiva (o CTFB não
-#    tem esse campo). A MEOW cobre a costa e a plataforma; ponto mais longe fica "oceanico_fora_meow";
+#  - também no mar, a ecorregião marinha MEOW (Spalding et al. 2007). O workspace do CTFB tem o campo "Marine
+#    Biogeographic Domain" com as províncias e ecorregiões MEOW do Brasil e "Oceanic islands" (print enviado pelo
+#    Walter em 05/12/2026); o campo não sai no IPT nem na busca pública, então a etapa 6.11 sugere os domínios com
+#    evidência (CTFB-11) sem poder comparar com o que já está marcado. Ponto no mar brasileiro fora dos polígonos
+#    da MEOW recebe a ecorregião mais próxima (`meow_por_proximidade`);
 #  - em terra e águas interiores, a bacia hidrográfica: Divisão Hidrográfica Nacional do IBGE (DHN250, 2021),
 #    macrorregião (as 12 regiões hidrográficas da Resolução CNRH 32/2003) e mesorregião hidrográfica (etapa 6.8).
 
 DHN250_URL <- "https://geoftp.ibge.gov.br/informacoes_ambientais/estudos_ambientais/bacias_e_divisoes_hidrograficas_do_brasil/2021/Divisao_Hidrografica_Nacional_DHN250/vetores"
 MEOW_WFS <- "https://geo.vliz.be/geoserver/Ecoregions/wfs"
 CLASSES_MARINHAS <- c("aguas_interiores", "mar_territorial", "zee", "plataforma")
-DIST_MAR_ABERTO_M <- 5000   # registro "no mar aberto": a >= 5 km da terra (mesmo buffer de costa do recorte, etapa 9)
+DIST_MAR_ABERTO_M <- 5000
+# Ecorregiões MEOW do Brasil -> província (Spalding et al. 2007) e rótulos do campo "Marine Biogeographic Domain" do
+# CTFB (workspace). "Oceanic islands" do CTFB = as três ecorregiões de ilhas oceânicas.
+MEOW_BR <- tibble::tribble(
+  ~ecoregion,                                ~provincia,                             ~dominio_ctfb,
+  "Guianan",                                 "North Brazil Shelf",                   "Guianan",
+  "Amazonia",                                "North Brazil Shelf",                   "Amazonian",
+  "Sao Pedro and Sao Paulo Islands",         "Tropical Southwestern Atlantic",       "Sao Pedro and Sao Paulo Islands",
+  "Fernando de Naronha and Atoll das Rocas", "Tropical Southwestern Atlantic",       "Fernando de Naronha and Atoll das Rocas",
+  "Northeastern Brazil",                     "Tropical Southwestern Atlantic",       "Northeastern Brazil",
+  "Eastern Brazil",                          "Tropical Southwestern Atlantic",       "Eastern Brazil",
+  "Trindade and Martin Vaz Islands",         "Tropical Southwestern Atlantic",       "Trindade and Martin Vaz Islands",
+  "Southeastern Brazil",                     "Warm Temperate Southwestern Atlantic", "Southeastern Brazil",
+  "Rio Grande",                              "Warm Temperate Southwestern Atlantic", "Rio Grande")
+PROVINCIA_CTFB <- c("North Brazil Shelf" = "Northern Brazil Continental Shelf",
+                    "Tropical Southwestern Atlantic" = "Tropical Southwestern Atlantic",
+                    "Warm Temperate Southwestern Atlantic" = "Warm Temperate Southwestern Atlantic")
+ILHAS_OCEANICAS <- c("Sao Pedro and Sao Paulo Islands", "Fernando de Naronha and Atoll das Rocas", "Trindade and Martin Vaz Islands")
+# Grafias do Marine Regions podem variar (acentos, "Noronha"/"Naronha", "Martim"/"Martin"): normaliza para casar
+norm_eco <- function(x) {
+  x <- tolower(iconv(x, to = "ASCII//TRANSLIT")); x <- gsub("noronha", "naronha", x); x <- gsub("martim", "martin", x)
+  gsub("[^a-z]", "", x)
+}   # registro "no mar aberto": a >= 5 km da terra (mesmo buffer de costa do recorte, etapa 9)
 
 baixar_regioes <- function(dir = "dados/poligonos/regioes") {
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
@@ -41,8 +66,8 @@ baixar_regioes <- function(dir = "dados/poligonos/regioes") {
                            typeName = "Ecoregions:ecoregions", BBOX = "-60,-40,-20,10") |>
       httr2::req_timeout(600)
     ok <- tryCatch({ httr2::req_perform(u, path = meow); TRUE }, error = function(e) { unlink(meow); FALSE })
-    # camada descritiva: se não responder, fica vazia (registrado em versoes_regioes.csv) e o resto segue
-    if (!ok) writeLines('{"type":"FeatureCollection","features":[]}', meow)
+    # é o campo "Marine Biogeographic Domain" do CTFB: obrigatória
+    if (!ok) stop("Falha ao baixar as ecorregiões MEOW do Marine Regions (", MEOW_WFS, ").")
   }
   arq <- c(macro_rh = baixa_zip("macro_RH"), meso_rh = baixa_zip("meso_RH"), meow = meow)
   dir.create(file.path(OUT, "tabelas"), showWarnings = FALSE, recursive = TRUE)
@@ -133,7 +158,7 @@ carregar_regioes <- function(setores, regioes, poligonos) {
 classificar_regioes <- function(g, reg, bloco = 50000L) {
   n <- nrow(g)
   out <- tibble::tibble(lat = g$lat, lon = g$lon, inc = g$inc, uf_mar = NA_character_, ecorregiao_marinha = NA_character_,
-                        mar_aberto = FALSE, cd_macrorh = NA_character_, nm_macrorh = NA_character_,
+                        meow_por_proximidade = FALSE, mar_aberto = FALSE, cd_macrorh = NA_character_, nm_macrorh = NA_character_,
                         cd_mesorh = NA_character_, nm_mesorh = NA_character_)
   if (!n) return(out)
   primeiro <- function(pts, camada, col) {
@@ -156,7 +181,12 @@ classificar_regioes <- function(g, reg, bloco = 50000L) {
       uf[sem] <- as.character(reg$setores$sigla_uf[sf::st_nearest_feature(pts[sem, ], reg$setores)])
     out$uf_mar[i] <- uf
     eco <- primeiro(pts, reg$meow, "ecoregion")
-    out$ecorregiao_marinha[i] <- ifelse(is.na(eco) & !is.null(reg$meow), "oceanico_fora_meow", eco)
+    sem_eco <- which(is.na(eco))
+    if (length(sem_eco) && !is.null(reg$meow) && nrow(reg$meow)) {
+      eco[sem_eco] <- as.character(reg$meow$ecoregion[sf::st_nearest_feature(pts[sem_eco, ], reg$meow)])
+      out$meow_por_proximidade[i[sem_eco]] <- TRUE
+    }
+    out$ecorregiao_marinha[i] <- eco
     out$mar_aberto[i] <- if (length(reg$terra)) lengths(sf::st_is_within_distance(pts, reg$terra, dist = DIST_MAR_ABERTO_M)) == 0 else FALSE
   }
   for (i in split(terra, ceiling(seq_along(terra) / bloco))) {
@@ -174,6 +204,9 @@ classificar_regioes <- function(g, reg, bloco = 50000L) {
       out$nm_macrorh[i[falta]] <- primeiro(pts[falta, ], reg$macro, "nm_macrorh")
     }
   }
+  m <- match(norm_eco(out$ecorregiao_marinha), norm_eco(MEOW_BR$ecoregion))
+  out$provincia_marinha <- MEOW_BR$provincia[m]
+  out$dominio_ctfb <- MEOW_BR$dominio_ctfb[m]
   out
 }
 
@@ -205,6 +238,13 @@ geometrias_gbif <- function(setores, regioes, saida = "dados/intermediarios/geom
     sf::st_geometry(m) <- names(m)[vapply(m, \(x) inherits(x, "sfc"), TRUE)][1]
     out$bacia <- tibble::tibble(unidade = paste0("BACIA|", m$cd_mesorh),
                                 wkt = vapply(seq_len(nrow(m)), \(i) wkt_simplificado(sf::st_geometry(m)[i]), ""))
+  }
+  if (!is.na(regioes[["meow"]]) && file.exists(regioes[["meow"]])) {
+    e <- sf::st_read(regioes[["meow"]], quiet = TRUE); names(e) <- tolower(names(e))
+    sf::st_geometry(e) <- names(e)[vapply(e, \(x) inherits(x, "sfc"), TRUE)][1]
+    e <- e[norm_eco(e$ecoregion) %in% norm_eco(MEOW_BR$ecoregion), ]
+    if (nrow(e)) out$meow <- tibble::tibble(unidade = paste0("MEOW|", MEOW_BR$ecoregion[match(norm_eco(e$ecoregion), norm_eco(MEOW_BR$ecoregion))]),
+                                            wkt = vapply(seq_len(nrow(e)), \(i) wkt_simplificado(sf::st_geometry(e)[i]), ""))
   }
   x <- dplyr::bind_rows(out)
   arrow::write_parquet(x, saida)

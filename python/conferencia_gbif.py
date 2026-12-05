@@ -168,7 +168,7 @@ def main(entrada, saida):
             out.update(conferir_registro(r))
             if r.codigo in ("COL-04", "COL-07", "COL-11"):
                 out.update(outros_conjuntos(r.taxon, excluir, gids.get(r.uf) if r.codigo in ("COL-07", "COL-11") else None))
-        if r.codigo in ("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10"):
+        if r.codigo in ("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11"):
             out.update(conferir_vouchers(r))
         wkt = getattr(r, "gbif_wkt", None) or None
         if r.codigo == "CTFB-01":
@@ -178,7 +178,7 @@ def main(entrada, saida):
                 out["gbif_backbone"] = f'{m.get("matchType")}: {m.get("scientificName", "")}'
         elif r.codigo in ("CTFB-02", "CTFB-03"):
             out.update(outros_conjuntos(r.taxon, excluir, gids.get(r.uf), wkt))
-        elif r.codigo == "CTFB-08" and wkt:
+        elif r.codigo in ("CTFB-08", "CTFB-11") and wkt:
             out.update(outros_conjuntos(r.taxon, excluir, wkt=wkt))
         return out
 

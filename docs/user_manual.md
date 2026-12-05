@@ -10,8 +10,8 @@ results against GBIF. The comparison produces **suggestions**:
 
 - **for curators:** names that the CTFB treats as synonyms, spelling, coordinates that fall outside Brazil, typical
   georeferencing errors, Darwin Core and IPT publication fixes (codes COL-01 to COL-11);
-- **for CTFB coordinators:** species, state distributions (also from the sea, by coastal state), river basins, marine substrate and type material that collections document and the catalogue does not
-  yet list, little-adopted synonymies and gaps in the collections (codes CTFB-01 to CTFB-10).
+- **for CTFB coordinators:** species, state distributions (also from the sea, by coastal state), river basins, marine biogeographic domain, marine substrate and type material that collections document and the catalogue does not
+  yet list, little-adopted synonymies and gaps in the collections (codes CTFB-01 to CTFB-11).
 
 They are suggestions, never requirements. Your taxonomic opinion may differ, and that is legitimate. The CTFB is the
 reference for comparison, and GBIF only corroborates a signal or not; it does not decide.

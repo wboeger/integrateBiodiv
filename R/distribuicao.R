@@ -16,11 +16,13 @@ sql_registros_validados <- function(registros) {
     uf <- "uf_dist"
     onde <- sprintf("(geo_classe = 'terra' OR (geo_classe IN ('aguas_interiores', 'mar_territorial', 'zee', 'plataforma')
                       AND coalesce(classe, '') NOT IN (%s)))", so_terra)
-    extra <- "mar_aberto, cd_macrorh, nm_macrorh, cd_mesorh, nm_mesorh, ecorregiao_marinha"
+    extra <- paste("mar_aberto, cd_macrorh, nm_macrorh, cd_mesorh, nm_mesorh", opc("ecorregiao_marinha"), opc("provincia_marinha"),
+                   opc("dominio_ctfb"), sep = ", ")
   } else {
     uf <- "uf"; onde <- "geo_classe = 'terra'"
     extra <- "false AS mar_aberto, NULL::VARCHAR AS cd_macrorh, NULL::VARCHAR AS nm_macrorh, NULL::VARCHAR AS cd_mesorh,
-              NULL::VARCHAR AS nm_mesorh, NULL::VARCHAR AS ecorregiao_marinha"
+              NULL::VARCHAR AS nm_mesorh, NULL::VARCHAR AS ecorregiao_marinha, NULL::VARCHAR AS provincia_marinha,
+              NULL::VARCHAR AS dominio_ctfb"
   }
   sprintf("
     SELECT \"occurrenceID\", colecao, CAST(taxonid_ctfb AS VARCHAR) AS taxonid, %5$s, %6$s, %1$s AS uf,
@@ -174,4 +176,32 @@ material_tipo_colecoes <- function(registros, snapshot_db, instituicoes = NULL, 
   t <- t[eh_tipo(t$typeStatus), , drop = FALSE]; t$taxonid <- as.character(t$taxonid)
   readr::write_csv(t, file.path(dir, "material_tipo_colecoes.csv"))
   list(tabela = t)
+}
+
+# arquitetura.md: 6.11 Domínio biogeográfico marinho (campo "Marine Biogeographic Domain" do workspace do CTFB)
+# O campo usa as ecorregiões e províncias MEOW do Brasil e "Oceanic islands" (print do Walter, 05/12/2026), mas não
+# sai no IPT nem na busca pública: não dá para saber o que já está marcado. Por espécie e ecorregião, com os registros
+# validados no mar (anfíbios não): `forte` = >= 2 instituições e >= 3 localidades (CTFB-11, "conferir e marcar").
+# A sugestão traz a ecorregião, a província e, nas ilhas oceânicas, também "Oceanic islands".
+dominio_marinho <- function(registros, instituicoes = NULL, dir = file.path(OUT, "tabelas"), min_colecoes = 2, min_localidades = 3) {
+  dir.create(dir, showWarnings = FALSE, recursive = TRUE)
+  con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
+  val_com_instituicao(con, registros, instituicoes)
+  tab <- tibble::as_tibble(DBI::dbGetQuery(con, sprintf("
+    SELECT v.taxonid, any_value(v.nome_validado) AS especie, any_value(v.classe) AS classe, v.ecorregiao_marinha,
+           any_value(v.provincia_marinha) AS provincia_marinha, any_value(v.dominio_ctfb) AS dominio_ctfb,
+           count(*) AS n_registros, count(DISTINCT v.colecao) AS n_colecoes, count(DISTINCT v.instituicao) AS n_instituicoes,
+           count(DISTINCT (v.lon, v.lat)) AS n_localidades, string_agg(DISTINCT v.colecao, '; ') AS colecoes,
+           string_agg(DISTINCT v.uf, '; ') AS ufs_costeiras,
+           CASE WHEN count(DISTINCT v.instituicao) >= %d AND count(DISTINCT (v.lon, v.lat)) >= %d THEN 'forte' ELSE 'fraca' END AS status
+    FROM val v WHERE v.ambiente = 'marinho' AND v.ecorregiao_marinha IS NOT NULL
+    GROUP BY v.taxonid, v.ecorregiao_marinha ORDER BY especie, ecorregiao_marinha", min_colecoes, min_localidades)))
+  tab$taxonid <- as.character(tab$taxonid)
+  if (nrow(tab)) {
+    tab$dominios_ctfb <- paste0(dplyr::coalesce(tab$dominio_ctfb, tab$ecorregiao_marinha), "; ",
+                                dplyr::coalesce(unname(PROVINCIA_CTFB[tab$provincia_marinha]), tab$provincia_marinha, "?"),
+                                ifelse(tab$ecorregiao_marinha %in% ILHAS_OCEANICAS, "; Oceanic islands", ""))
+  } else tab$dominios_ctfb <- character()
+  readr::write_csv(tab, file.path(dir, "dominio_marinho.csv"))
+  list(tabela = tab, resumo = dplyr::count(tab, status))
 }

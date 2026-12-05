@@ -157,21 +157,22 @@ são avaliadas por mesorregião hidrográfica do IBGE (DHN250), como proposta de
 ```{r}
 dt <- tar_read(distribuicao)$tabela
 if (!"n_registros_mar" %in% names(dt)) dt$n_registros_mar <- 0
-bc <- tar_read(dist_bacias); hb <- tar_read(hab_marinho); tp <- tar_read(tipos_col)
+bc <- tar_read(dist_bacias); hb <- tar_read(hab_marinho); tp <- tar_read(tipos_col); dm <- tar_read(dom_marinho)
 tibble(Indicador = c("Pares espécie-UF nova_forte sustentados por registros no mar",
                      "Espécies de água doce com registro validado em alguma bacia",
                      "Pares espécie-bacia com evidência forte (≥ 2 instituições, ≥ 3 localidades)",
                      "Espécies sem 'marinho' no CTFB com evidência forte no mar aberto",
-                     "Espécimes-tipo publicados (espécies do CTFB)"),
+                     "Espécimes-tipo publicados (espécies do CTFB)",
+                     "Pares espécie-ecorregião MEOW com evidência forte (campo Marine Biogeographic Domain)"),
        Valor = c(sum(dt$status == "nova_forte" & dt$n_registros_mar > 0), n_distinct(bc$tabela$taxonid),
-                 sum(bc$tabela$status == "forte"), sum(hb$tabela$status == "forte"), nrow(tp$tabela))) |>
+                 sum(bc$tabela$status == "forte"), sum(hb$tabela$status == "forte"), nrow(tp$tabela), sum(dm$tabela$status == "forte"))) |>
   mutate(Valor = fmt(Valor)) |> gt()
 ```
 
 ![Novidades pelo mar (UF costeira) e por bacia hidrográfica](`r tar_read(fig_reg)[1]`)
 
 Tabelas: `output/tabelas/distribuicao_bacias.csv`, `distribuicao_bacias_macro.csv`,
-`habitat_marinho_candidatas.csv` e `material_tipo_colecoes.csv`.
+`habitat_marinho_candidatas.csv`, `material_tipo_colecoes.csv` e `dominio_marinho.csv`.
 
 # Problemas encontrados nas fontes IPT
 

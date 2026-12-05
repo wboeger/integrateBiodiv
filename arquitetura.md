@@ -115,7 +115,8 @@ Cada pergunta usa o CTFB como referência. Os blocos A a C estão em ordem de de
   tipos citados não aparecem em nenhuma coleção publicada?
 - **B4. Outros campos do CTFB.** Além da UF, que campos do CTFB os dados das coleções podem
   alimentar? Hoje: bacia hidrográfica das espécies de água doce (campo que o CTFB não tem;
-  proposta de campo novo), substrato marinho (espécies com espécimes no mar aberto que o CTFB não
+  proposta de campo novo), domínio biogeográfico marinho (ecorregião e província MEOW, campo do
+  workspace do CTFB que não é exportado), substrato marinho (espécies com espécimes no mar aberto que o CTFB não
   dá como marinhas) e material-tipo publicado pelas coleções (`typeStatus`). Países e endemismo
   dependem dos registros de fora do Brasil (etapa futura).
 
@@ -237,13 +238,15 @@ homônimo/ambíguo, ausente no CTFB, identificado só até gênero ou acima. Ep�
      - **UF costeira no mar** (`uf_mar`): setores marinhos por UF, pela UF mais próxima da costa (Voronoi de
        pontos da linha de costa a cada 5 km, recortado por águas interiores + mar territorial + ZEE + plataforma
        estendida). As ilhas oceânicas já estão nas UFs do IBGE. `uf_dist` = UF do IBGE em terra, `uf_mar` no mar;
-     - **ecorregião marinha** (MEOW, Spalding et al. 2007; Marine Regions/VLIZ), descritiva; ponto além da
-       plataforma fica "oceânico fora da MEOW";
+     - **domínio biogeográfico marinho**: ecorregião e província MEOW (Spalding et al. 2007; Marine
+       Regions/VLIZ). É a regionalização do campo "Marine Biogeographic Domain" do workspace do CTFB (províncias,
+       ecorregiões do Brasil e "Oceanic islands"), que não sai no IPT nem na busca pública. Ponto no mar
+       brasileiro fora dos polígonos da MEOW recebe a ecorregião mais próxima (marcado);
      - **mar aberto**: ponto no mar a ≥ 5 km da terra (para o substrato marinho, 6.9);
      - **bacia hidrográfica** em terra: Divisão Hidrográfica Nacional do IBGE (DHN250, 2021), macrorregião
        (as 12 regiões hidrográficas da Resolução CNRH 32/2003) e mesorregião hidrográfica.
-     A conferência no GBIF de UF pelo mar e de bacia usa a geometria simplificada do setor ou da bacia (o GADM é
-     só terra e o GBIF não indexa bacias).
+     A conferência no GBIF de UF pelo mar, de bacia e de ecorregião usa a geometria simplificada do setor, da
+     bacia ou da ecorregião (o GADM é só terra e o GBIF não indexa bacias nem a MEOW).
 
 ### 5. Comparação entre coleções (implementada)
 Desfechos: problema taxonômico, geográfico e combinado. GLMM binomial
@@ -289,6 +292,10 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
      material-tipo, para o campo de tipos do CTFB (que veio vazio, 6.5). Saída `material_tipo_colecoes.csv`.
      Países e endemismo (registros de espécies do CTFB fora do Brasil) ficam para uma etapa futura: o
      universo só tem registros do Brasil.
+6.11. **Domínio biogeográfico marinho** (B4): por espécie e ecorregião MEOW, registros validados no mar
+     (anfíbios não), `forte` = ≥ 2 instituições e ≥ 3 localidades. Como o campo do CTFB não é exportado, a
+     sugestão (CTFB-11) é conferir e, se faltar, marcar a ecorregião, a província e, nas ilhas oceânicas,
+     "Oceanic islands". Saída `dominio_marinho.csv`.
 
 ### 7. Apoio ao artigo (implementada)
 7.1. Categorias por nome distinto e por registro, comparáveis a Goodwin et al. (2015) e Zermoglio et al. (2016).
@@ -333,7 +340,7 @@ pode ter outra opinião taxonômica.
 10.2. Recomendações para o CTFB (inclusão de espécie, ampliação de UF, distribuição ausente,
      sinonímia pouco adotada, lacunas de acervo, discordâncias de curadores; desde 05/12/2026 também
      UF pela costa a partir de registros marinhos, bacia hidrográfica CTFB-08, substrato marinho CTFB-09 e
-     material-tipo CTFB-10). Bacia e substrato seguem as regras da UF nova: ≥ 2 instituições, ≥ 3
+     material-tipo CTFB-10, domínio biogeográfico marinho CTFB-11). Bacia e substrato seguem as regras da UF nova: ≥ 2 instituições, ≥ 3
      localidades, voucher por condição (cada espécie × bacia; cada espécie no mar) e conferência no GBIF. Toda sugestão de
      espécie nova para o Brasil ou de UF nova (CTFB-01, CTFB-02, CTFB-03) cita pelo menos um voucher
      por condição (cada espécie; cada espécie × UF): instituição, coleção e número de catálogo
@@ -376,7 +383,7 @@ suspensos até o portal estar no ar. Rodada mensal no GitHub Actions (etapa futu
   listas de candidatas a omissão e a ampliação de distribuição (para o CTFB).
 - **Unidades regionais e outros campos do CTFB (4.5, 6.8–6.10)**: `distribuicao_bacias.csv`,
   `distribuicao_bacias_macro.csv`, `habitat_marinho_candidatas.csv`, `material_tipo_colecoes.csv`,
-  `versoes_regioes.csv` e a figura `novidades_mar_e_bacias` (UF nova pelo mar por setor costeiro; espécies de
+  `dominio_marinho.csv`, `versoes_regioes.csv` e a figura `novidades_mar_e_bacias` (UF nova pelo mar por setor costeiro; espécies de
   água doce com evidência consistente por mesorregião hidrográfica).
 - **Bloco D**: `conformidade_dwc_colecoes.csv` (uma linha por coleção), `conformidade_dwc_valores.csv`,
   `conformidade_dwc_pacote.csv`, `conformidade_dwc_termos.csv`, `conformidade_dwc_coord_virgula.csv`,
@@ -474,15 +481,17 @@ suspensos até o portal estar no ar. Rodada mensal no GitHub Actions (etapa futu
 21. (05/12/2026) Pedido do Walter: além da UF, avaliar regiões marinhas e bacias hidrográficas a partir das
     coordenadas, e considerar sempre todos os campos do CTFB que os dados das coleções podem alimentar. Como
     o CTFB publicado não tem campo de região marinha nem de bacia (a distribuição marinha está por UF costeira),
-    os registros no mar passam a contar para a UF costeira defronte (4.5, 6.4; CTFB-02/03), a ecorregião MEOW
-    entra como descritiva, a bacia (IBGE DHN250) vira proposta de campo novo para espécies de água doce
+    os registros no mar passam a contar para a UF costeira defronte (4.5, 6.4; CTFB-02/03), a bacia (IBGE DHN250) vira proposta de campo novo para espécies de água doce
     (6.8; CTFB-08), e entram o substrato marinho (6.9; CTFB-09) e o material-tipo publicado (6.10; CTFB-10).
-    Países e endemismo ficam para depois. A regionalização marinha foi perguntada ao Walter (setor por UF
-    costeira + MEOW recomendado; aguarda confirmação).
+    Países e endemismo ficam para depois. O Walter mostrou (print, 05/12/2026) que o workspace do CTFB tem o
+    campo "Marine Biogeographic Domain" com as províncias e ecorregiões MEOW e "Oceanic islands": as regiões
+    marinhas seguem a MEOW (6.11; CTFB-11), além da UF costeira.
 
 ## Decisões em aberto
-- Regionalização marinha (decisão 21): setor marinho pela UF costeira mais próxima (implementado) ou as linhas
-  de projeção dos limites estaduais no mar do IBGE (usadas nos royalties), ou só a MEOW. Aguarda o Walter.
+- O campo "Marine Biogeographic Domain" do CTFB não é exportado (IPT, busca pública): com uma exportação (API ou
+  IPT) o CTFB-11 compararia com o que já está marcado, em vez de pedir conferência.
+- UF costeira no mar (decisão 21): setor pela UF mais próxima (implementado) ou as linhas de projeção dos limites
+  estaduais no mar do IBGE (royalties).
 - Países e endemismo do CTFB a partir dos registros de fora do Brasil (B4): exige validar também esses registros.
 - Com a etapa 1.3, o número de coleções do exterior cresce. A análise de sensibilidade 7.4 (hoje
   sem os três IPTs "repatriados") pode passar a excluir todas as coleções do exterior, para

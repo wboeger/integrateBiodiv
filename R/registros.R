@@ -16,6 +16,7 @@ registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediar
   DBI::dbWriteTable(con, "uf_regiao", uf_regiao(), temporary = TRUE)
   rg_sql <- if (!is.null(regioes) && file.exists(regioes)) sprintf("read_parquet('%s')", regioes) else
     "(SELECT NULL::DOUBLE AS lat, NULL::DOUBLE AS lon, NULL::DOUBLE AS inc, NULL::VARCHAR AS uf_mar, NULL::VARCHAR AS ecorregiao_marinha,
+             NULL::VARCHAR AS provincia_marinha, NULL::VARCHAR AS dominio_ctfb, NULL::BOOLEAN AS meow_por_proximidade,
              NULL::BOOLEAN AS mar_aberto, NULL::VARCHAR AS cd_macrorh, NULL::VARCHAR AS nm_macrorh, NULL::VARCHAR AS cd_mesorh,
              NULL::VARCHAR AS nm_mesorh WHERE false)"
   DBI::dbExecute(con, sprintf("
@@ -32,7 +33,8 @@ registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediar
         coalesce(g.toca_terra, false) AS toca_terra, coalesce(g.toca_jur, false) AS toca_jur,
         coalesce(e.erro_tipico, false) AS erro_tipico,
         e.zero, e.lat_igual_lon, e.centroide_pais_uf, e.capital, e.instituicao, e.centroide_uf_mun, e.invalida,
-        rg.uf_mar, coalesce(g.uf, rg.uf_mar) AS uf_dist, rg.ecorregiao_marinha, coalesce(rg.mar_aberto, false) AS mar_aberto,
+        rg.uf_mar, coalesce(g.uf, rg.uf_mar) AS uf_dist, rg.ecorregiao_marinha, rg.provincia_marinha, rg.dominio_ctfb,
+        coalesce(rg.meow_por_proximidade, false) AS meow_por_proximidade, coalesce(rg.mar_aberto, false) AS mar_aberto,
         rg.cd_macrorh, rg.nm_macrorh, rg.cd_mesorh, rg.nm_mesorh
       FROM read_parquet('%s') u
       LEFT JOIN read_parquet('%s') t USING (\"occurrenceID\")

@@ -62,6 +62,7 @@ list(
   tar_target(dist_bacias, distribuicao_bacias(registros, ctfb_atrib, instituicoes)),      # 6.8 bacias (água doce)
   tar_target(hab_marinho, habitat_marinho(registros, ctfb_atrib, instituicoes)),          # 6.9 hábitat marinho
   tar_target(tipos_col, material_tipo_colecoes(registros, snapshot_duckdb, instituicoes)), # 6.10 material-tipo
+  tar_target(dom_marinho, dominio_marinho(registros, instituicoes)),                      # 6.11 domínio marinho (MEOW)
 
   # 5. Coleções ---------------------------------------------------------------
   tar_target(tab_universo, tabela_universo(universo$contagem)),
@@ -138,7 +139,7 @@ list(
                                                                recorte_registros = f("recorte_registros.parquet"))}),
   tar_target(recs_ctf, {cobertura; recs_ctfb(registros, universo$universo, nomes_ausentes, distribuicao, ctfb_duckdb, instituicoes,
                                                   snapshot_db = snapshot_duckdb, bacias = dist_bacias, habitat = hab_marinho,
-                                                  tipos = tipos_col)}),  # 10.2 + vouchers (CTFB-01/02/03/08/09/10)
+                                                  tipos = tipos_col, dominio = dom_marinho)}),  # 10.2 + vouchers (CTFB-01/02/03/08-11)
   tar_target(recs_gbif_in, {sis_destinatarios; sis_hierarquia; recs_para_gbif(recs_col, recs_ctf, geometrias = geom_gbif)}, format = "file"),
   # rede (api.gbif.org): roda no computador do Walter; respostas em cache por 25 dias em dados/sistema/cache_gbif/
   tar_target(recs_gbif, rodar_python("python/conferencia_gbif.py", recs_gbif_in, f("gbif_conferencia.parquet")), format = "file"),

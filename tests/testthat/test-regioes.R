@@ -22,7 +22,8 @@ test_that("classificar_regioes: UF costeira e mar aberto no mar; bacia em terra"
   names(set) <- tolower(names(set)); sf::st_geometry(set) <- "geometry"
   meso <- sf::st_sf(cd_mesorh = c("M1", "M2"), nm_mesorh = c("Rio Norte", "Rio Sul"), cd_macrorh = c("A", "A"),
                     nm_macrorh = c("Atlântico Teste", "Atlântico Teste"), geometry = c(quad(-50, -45, -8, -5), quad(-50, -45, -11, -8)))
-  meow <- sf::st_sf(ecoregion = "Eastern Teste", eco_code = 1, geometry = quad(-45, -43, -12, -4))
+  meow <- sf::st_sf(ecoregion = c("Northeastern Brazil", "Eastern Brazil"), eco_code = 1:2,
+                    geometry = c(quad(-45, -43, -8, -4), quad(-45, -43, -12, -8)))
   reg <- list(setores = set, meow = meow, macro = NULL, meso = meso, terra = sf::st_union(ufs_teste()))
   g <- tibble::tibble(lat = c(-6, -10, -6, -6, -9), lon = c(-47, -47, -44.99, -41, -44.5), inc = NA_real_,
                       classe = c("terra", "terra", "mar_territorial", "zee", "aguas_interiores"),
@@ -31,7 +32,11 @@ test_that("classificar_regioes: UF costeira e mar aberto no mar; bacia em terra"
   expect_equal(r$cd_mesorh, c("M1", "M2", NA, NA, NA))
   expect_equal(r$nm_macrorh[1:2], c("Atlântico Teste", "Atlântico Teste"))
   expect_equal(r$uf_mar, c(NA, NA, "NN", "NN", "SS"))
-  expect_equal(r$ecorregiao_marinha, c(NA, NA, "Eastern Teste", "oceanico_fora_meow", "Eastern Teste"))
+  # fora dos polígonos da MEOW: a ecorregião mais próxima, marcada
+  expect_equal(r$ecorregiao_marinha, c(NA, NA, "Northeastern Brazil", "Northeastern Brazil", "Eastern Brazil"))
+  expect_equal(r$meow_por_proximidade, c(FALSE, FALSE, FALSE, TRUE, FALSE))
+  expect_equal(r$provincia_marinha[3], "Tropical Southwestern Atlantic")
+  expect_equal(r$dominio_ctfb[5], "Eastern Brazil")
   # mar aberto = a >= 5 km da terra: o ponto a ~1 km da costa não conta
   expect_equal(r$mar_aberto, c(FALSE, FALSE, FALSE, TRUE, TRUE))
 })
@@ -105,7 +110,7 @@ test_that("SQL: mar conta para a UF costeira; bacias, substrato marinho, materia
      ('o7','colA',3,'Rana c','Amphibia','valido','mar_territorial',NULL,'BA',-13.3,-38.9,true,NULL,NULL,NULL,NULL,'Eastern Brazil'))
    t(\"occurrenceID\",colecao,taxonid_ctfb,nome_validado,classe,categoria_taxonomica,geo_classe,uf,uf_dist,lat,lon,mar_aberto,
      cd_mesorh,nm_mesorh,cd_macrorh,nm_macrorh,ecorregiao_marinha)", "reg0.parquet")
-  q(sprintf("SELECT *, NULL::VARCHAR AS ordem, true AS tem_coord, false AS erro_tipico, false AS outlier_f, false AS fora_jurisdicao FROM read_parquet('%s')",
+  q(sprintf("SELECT *, CASE WHEN ecorregiao_marinha IS NOT NULL THEN 'Tropical Southwestern Atlantic' END AS provincia_marinha, ecorregiao_marinha AS dominio_ctfb, NULL::VARCHAR AS ordem, true AS tem_coord, false AS erro_tipico, false AS outlier_f, false AS fora_jurisdicao FROM read_parquet('%s')",
             file.path(d, "reg0.parquet")), "reg.parquet")
   q("SELECT * FROM (VALUES ('1','Astyanax a','Actinopterygii','Characiformes','Characidae','AGUA_DOCE',false,true),
                            ('2','Mar b','Malacostraca','Decapoda','X','AGUA_DOCE',false,true),
@@ -132,8 +137,30 @@ test_that("SQL: mar conta para a UF costeira; bacias, substrato marinho, materia
   DBI::dbDisconnect(cs, shutdown = TRUE)
   v <- candidatos_voucher(con, reg, file.path(d, "uni.parquet"), snap, inst)
   expect_setequal(v$chave_voucher[v$occurrenceID == "o1"], c("U|1|BA", "B|1|M1"))
-  expect_setequal(v$chave_voucher[v$occurrenceID == "o4"], c("U|2|BA", "H|2"))
+  expect_setequal(v$chave_voucher[v$occurrenceID == "o4"], c("U|2|BA", "H|2", "D|2|Eastern Brazil"))
   expect_false(any(v$occurrenceID == "o7"))
+  dm <- dominio_marinho(reg, inst, dir = out)
+  expect_equal(dm$tabela$ecorregiao_marinha, "Eastern Brazil"); expect_equal(dm$tabela$status, "forte")
+  expect_equal(dm$tabela$dominios_ctfb, "Eastern Brazil; Tropical Southwestern Atlantic")
+  expect_true("D|2|Eastern Brazil" %in% v$chave_voucher[v$occurrenceID == "o4"])
   tp <- material_tipo_colecoes(reg, snap, inst, dir = out)
   expect_equal(tp$tabela$occurrenceID, "o1"); expect_equal(tp$tabela$typeStatus, "Holotype")
+})
+
+test_that("CTFB-11: domínio biogeográfico marinho (MEOW) com ecorregião, província e ilhas oceânicas", {
+  expect_equal(norm_eco(c("Fernando de Noronha and Atol das Rocas", "Trindade and Martim Vaz Islands"))[2],
+               norm_eco("Trindade and Martin Vaz Islands"))
+  dom <- tibble::tibble(taxonid = c("7", "7"), especie = "Mar d", classe = "Actinopterygii", ordem = "P", familia = "F",
+                        ecorregiao_marinha = c("Fernando de Naronha and Atoll das Rocas", "Eastern Brazil"),
+                        provincia_marinha = "Tropical Southwestern Atlantic", dominio_ctfb = c("Fernando de Naronha and Atoll das Rocas", "Eastern Brazil"),
+                        n_registros = c(5, 1), n_colecoes = c(2, 1), n_instituicoes = c(2, 1), n_localidades = c(3, 1),
+                        colecoes = "colA; colB", ufs_costeiras = "PE", status = c("forte", "fraca"),
+                        dominios_ctfb = c("Fernando de Naronha and Atoll das Rocas; Tropical Southwestern Atlantic; Oceanic islands",
+                                          "Eastern Brazil; Tropical Southwestern Atlantic"))
+  d <- regras_ctfb(dom = dom)
+  expect_equal(nrow(d), 1); expect_equal(d$codigo, "CTFB-11")
+  expect_match(d$detalhe, "Oceanic islands", fixed = TRUE); expect_match(d$detalhe, "pode já estar marcado", fixed = TRUE)
+  v <- tibble::tibble(chave_voucher = "D|7|Fernando de Naronha and Atoll das Rocas", occurrenceID = "x", colecao = "colA",
+                      instituicao = "A", institutionCode = "IA", collectionCode = NA, catalogNumber = "9", typeStatus = NA, uf = "PE", dentro = TRUE)
+  expect_equal(anexar_vouchers(d, v)$vouchers, "IA 9")
 })

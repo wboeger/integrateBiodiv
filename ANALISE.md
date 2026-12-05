@@ -366,13 +366,17 @@ válidas com hábitat só marinho têm UF; 1.509 não têm nenhuma. Até aqui a 
 os espécimes marinhos nunca geravam sugestão de UF.
 
 **Escolhas (registradas como manda o CLAUDE.md):**
-- *UF costeira no mar*: setores marinhos pela UF mais próxima da costa (Voronoi de pontos da costa a cada 5 km, em
+- *UF costeira no mar* (mantida além da MEOW, porque as espécies marinhas do CTFB também têm UF): setores marinhos pela UF mais próxima da costa (Voronoi de pontos da costa a cada 5 km, em
   EPSG:5880, recortado por águas interiores + mar territorial + ZEE + plataforma estendida). Justificativa: é como o CTFB
   já codifica a distribuição marinha, e permite usar os registros marinhos nas mesmas regras de UF nova. Alternativa: as
   linhas de projeção dos limites estaduais no mar do IBGE (royalties), que diferem do critério de proximidade longe da
-  costa; perguntado ao Walter (decisão 21 em aberto).
-- *Ecorregião marinha*: MEOW (Spalding et al. 2007), camada `Ecoregions:ecoregions` do Marine Regions (VLIZ), só
-  descritiva, porque o CTFB não tem o campo; além da plataforma o ponto fica "oceânico fora da MEOW".
+  costa.
+- *Domínio biogeográfico marinho*: o Walter mostrou (print) que o workspace do CTFB tem o campo "Marine Biogeographic
+  Domain" com as províncias MEOW (Northern Brazil Continental Shelf, Tropical e Warm Temperate Southwestern Atlantic),
+  as ecorregiões do Brasil e "Oceanic islands"; o campo não sai no IPT nem na busca pública. Usamos a camada
+  `Ecoregions:ecoregions` do Marine Regions (VLIZ; Spalding et al. 2007), com a província por tabela fixa
+  (`MEOW_BR`); ponto no mar brasileiro fora dos polígonos recebe a ecorregião mais próxima (`meow_por_proximidade`).
+  Sem exportação do campo, o CTFB-11 pede "conferir e marcar" em vez de afirmar que falta.
 - *Bacia*: IBGE, Bacias e Divisões Hidrográficas do Brasil (DHN250, 2021): macrorregião (as 12 regiões hidrográficas da
   Resolução CNRH 32/2003, também as da ANA) e mesorregião hidrográfica. Sugestões (CTFB-08) por espécie × mesorregião,
   só para espécies de água doce no CTFB (hábitat), porque a bacia não descreve espécies terrestres. Alternativa não usada:
