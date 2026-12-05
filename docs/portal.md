@@ -76,7 +76,9 @@ Uma pessoa pode ter os dois papéis (ex.: curadora de uma coleção e coordenado
 `vouchers` e `vouchers_gbif` da rodada (até 3 espécimes por condição, separados por ` | `), guardadas em `Item.extra`
 e lidas por `Item.vouchers_lista`. O painel mostra, no detalhe do item, o quadro "Voucher(s) para citar no CTFB" com
 os links ao GBIF; o relatório e a planilha gerados na hora trazem os mesmos vouchers. O coordenador que aceitar a
-sugestão cita pelo menos um desses números de catálogo no CTFB. Regras em `recomendacoes.md`.
+sugestão cita pelo menos um desses números de catálogo no CTFB. Os nomes novos (CTFB-01) trazem também a série de
+espécimes (`serie_especimes`, `serie_json`; `Item.serie`), num quadro que se abre no item, e a planilha gerada na hora
+ganha a aba "Serie de especimes". Regras em `recomendacoes.md`.
 
 ![Vouchers no painel do coordenador (dados fictícios dos testes)](img/portal_vouchers.png)
 

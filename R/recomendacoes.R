@@ -315,20 +315,99 @@ escolher_vouchers <- function(v, n = MAX_VOUCHERS) {
   if (is.null(v) || !nrow(v)) return(tibble::tibble(chave_voucher = character(), vouchers = character(),
                                                      voucher_occurrenceIDs = character(), voucher_catalogos = character(),
                                                      voucher_colecoes = character(), n_vouchers = integer()))
-  for (c in c("instituicao", "institutionCode", "collectionCode", "catalogNumber")) if (!c %in% names(v)) v[[c]] <- NA_character_
+  for (c in c("instituicao", "institutionCode", "collectionCode", "catalogNumber", "typeStatus")) if (!c %in% names(v)) v[[c]] <- NA_character_
   if (!"dentro" %in% names(v)) v$dentro <- TRUE
   v$instituicao <- dplyr::coalesce(v$instituicao, v$institutionCode, paste0("RECURSO:", v$colecao))
   v$.tem_cat <- !is.na(v$catalogNumber) & nzchar(trimws(v$catalogNumber))
-  v <- v[order(v$chave_voucher, !v$.tem_cat, !(v$dentro %in% TRUE), v$instituicao, v$catalogNumber, v$occurrenceID), , drop = FALSE]
+  v$.tipo <- eh_tipo(v$typeStatus)
+  # material-tipo primeiro (é o voucher mais forte para um nome novo), depois com catalogNumber e dentro da área
+  v <- v[order(v$chave_voucher, !v$.tipo, !v$.tem_cat, !(v$dentro %in% TRUE), v$instituicao, v$catalogNumber, v$occurrenceID), , drop = FALSE]
   v$.rank_inst <- stats::ave(seq_len(nrow(v)), v$chave_voucher, v$instituicao, FUN = seq_along)
-  v <- v[order(v$chave_voucher, v$.rank_inst, !v$.tem_cat, !(v$dentro %in% TRUE), v$instituicao), , drop = FALSE]
+  v <- v[order(v$chave_voucher, v$.rank_inst, !v$.tipo, !v$.tem_cat, !(v$dentro %in% TRUE), v$instituicao), , drop = FALSE]
   v <- v[stats::ave(seq_len(nrow(v)), v$chave_voucher, FUN = seq_along) <= n, , drop = FALSE]
-  v$.txt <- texto_voucher(v$institutionCode, v$collectionCode, v$catalogNumber, v$occurrenceID)
+  v$.txt <- paste0(texto_voucher(v$institutionCode, v$collectionCode, v$catalogNumber, v$occurrenceID),
+                   ifelse(v$.tipo, paste0(" (", trimws(v$typeStatus), ")"), ""))
   j <- function(x) paste(dplyr::coalesce(as.character(x), ""), collapse = SEP_VOUCHER)
   v |> dplyr::group_by(chave_voucher) |>
     dplyr::summarise(vouchers = paste(.txt, collapse = SEP_VOUCHER), voucher_occurrenceIDs = j(occurrenceID),
                      voucher_catalogos = j(catalogNumber), voucher_colecoes = j(colecao), n_vouchers = dplyr::n(),
                      .groups = "drop")
+}
+
+# typeStatus que indica material-tipo (holótipo, parátipo, síntipo...); "not a type", "não tipo" etc. não contam
+eh_tipo <- function(x) {
+  x <- tolower(trimws(dplyr::coalesce(as.character(x), "")))
+  nzchar(x) & !grepl("^(not? |non|não|nao|none|no type|-)", x) & grepl("typ|tipo", x)
+}
+
+# ---------------------------------------------------------------------------
+# Série de espécimes dos nomes novos (CTFB-01; pedido do Walter, 05/12/2026): como um nome novo também se apoia
+# em espécimes depositados, a recomendação lista a série inteira de espécimes que usam o nome, por coleção,
+# com o material-tipo destacado quando a coleção publica typeStatus. Os vouchers (até 3) continuam sendo o
+# resumo para citar; a série completa vai para a aba "Serie de especimes" da planilha.
+# ---------------------------------------------------------------------------
+MAX_SERIE_JSON <- 500L   # espécimes guardados por nome (a planilha lista estes); o total vem em n_especimes_serie
+MAX_SERIE_TEXTO <- 60L   # espécimes escritos no texto agrupado (relatório e portal)
+
+serie_especimes <- function(v) {
+  vazio <- tibble::tibble(chave_voucher = character(), n_especimes_serie = integer(), n_colecoes_serie = integer(),
+                          serie_especimes = character(), material_tipo = character(), serie_json = character())
+  if (is.null(v) || !nrow(v)) return(vazio)
+  v <- v[startsWith(v$chave_voucher, "N|"), , drop = FALSE]
+  if (!nrow(v)) return(vazio)
+  for (c in c("instituicao", "institutionCode", "collectionCode", "catalogNumber", "typeStatus", "uf")) if (!c %in% names(v)) v[[c]] <- NA_character_
+  v$instituicao <- dplyr::coalesce(v$instituicao, v$institutionCode, paste0("RECURSO:", v$colecao))
+  v$.tipo <- eh_tipo(v$typeStatus)
+  v$.rot <- trimws(paste(dplyr::coalesce(v$institutionCode, ""), ifelse(toupper(dplyr::coalesce(v$collectionCode, "")) ==
+                     toupper(dplyr::coalesce(v$institutionCode, "")), "", dplyr::coalesce(v$collectionCode, ""))))
+  v$.rot <- ifelse(nzchar(v$.rot), v$.rot, v$colecao)
+  v$.num <- ifelse(!is.na(v$catalogNumber) & nzchar(trimws(v$catalogNumber)), trimws(v$catalogNumber),
+                   paste0("[sem catalogNumber; ", v$occurrenceID, "]"))
+  v$.num <- paste0(v$.num, ifelse(v$.tipo, paste0(" (", trimws(v$typeStatus), ")"), ""))
+  v <- v[order(v$chave_voucher, !v$.tipo, v$.rot, v$catalogNumber, v$occurrenceID), , drop = FALSE]
+  partes <- split(v, v$chave_voucher)
+  out <- lapply(names(partes), function(k) {
+    d <- partes[[k]]
+    n <- nrow(d)
+    txt_d <- utils::head(d, MAX_SERIE_TEXTO)
+    grupos <- vapply(split(txt_d$.num, factor(txt_d$.rot, levels = unique(txt_d$.rot))),
+                     function(x) paste(x, collapse = ", "), "")
+    txt <- paste(paste0(names(grupos), ": ", grupos), collapse = "; ")
+    if (n > MAX_SERIE_TEXTO) txt <- paste0(txt, sprintf("; ... e mais %d (lista completa na planilha)", n - MAX_SERIE_TEXTO))
+    tipos <- d[d$.tipo, , drop = FALSE]
+    js <- utils::head(d, MAX_SERIE_JSON)
+    tibble::tibble(chave_voucher = k, n_especimes_serie = n, n_colecoes_serie = length(unique(d$colecao)),
+                   serie_especimes = txt,
+                   material_tipo = if (nrow(tipos)) paste(paste(tipos$.rot, tipos$.num), collapse = "; ") else NA_character_,
+                   serie_json = as.character(jsonlite::toJSON(data.frame(
+                     colecao = js$colecao, instituicao = js$instituicao, institutionCode = js$institutionCode,
+                     collectionCode = js$collectionCode, catalogNumber = js$catalogNumber, typeStatus = js$typeStatus,
+                     uf = js$uf, occurrenceID = js$occurrenceID, stringsAsFactors = FALSE), na = "null")))
+  })
+  dplyr::bind_rows(out)
+}
+
+# Série em formato longo (uma linha por espécime), para a aba da planilha
+serie_longa <- function(r, chaves = chaves_gbif()) {
+  if (!nrow(r) || !"serie_json" %in% names(r)) return(NULL)
+  r <- r[!is.na(r$serie_json) & nzchar(r$serie_json), , drop = FALSE]
+  if (!nrow(r)) return(NULL)
+  enc <- function(x) utils::URLencode(x, reserved = TRUE)
+  out <- lapply(seq_len(nrow(r)), function(i) {
+    d <- jsonlite::fromJSON(r$serie_json[i])
+    if (!length(d) || !NROW(d)) return(NULL)
+    d <- tibble::as_tibble(d)
+    for (c in c("institutionCode", "collectionCode", "catalogNumber", "typeStatus", "uf", "instituicao")) if (!c %in% names(d)) d[[c]] <- NA_character_
+    ds <- chaves$gbif_key[match(d$colecao, chaves$tag)]
+    q <- ifelse(!is.na(d$catalogNumber) & nzchar(d$catalogNumber), paste0("catalog_number=", vapply(d$catalogNumber, enc, "")),
+                paste0("occurrence_id=", vapply(d$occurrenceID, enc, "")))
+    tibble::tibble(chave = r$chave[i], codigo = r$codigo[i], taxon = r$taxon[i], instituicao = d$instituicao,
+                   colecao = d$colecao, institutionCode = d$institutionCode, collectionCode = d$collectionCode,
+                   catalogNumber = d$catalogNumber, material_tipo = ifelse(eh_tipo(d$typeStatus), d$typeStatus, NA_character_),
+                   uf = d$uf, occurrenceID = d$occurrenceID,
+                   link_gbif = paste0("https://www.gbif.org/occurrence/search?", ifelse(is.na(ds), "", paste0("dataset_key=", ds, "&")), q))
+  })
+  dplyr::bind_rows(out)
 }
 
 # Chave do voucher de cada recomendação: o nome (CTFB-01) ou taxonid|UF (CTFB-02, CTFB-03)
@@ -342,6 +421,10 @@ anexar_vouchers <- function(d, v) {
   ev <- escolher_vouchers(v)
   d <- dplyr::left_join(d[, setdiff(names(d), setdiff(names(ev), "chave_voucher")), drop = FALSE], ev, by = "chave_voucher")
   d$n_vouchers[d$codigo %in% CODIGOS_VOUCHER & is.na(d$n_vouchers)] <- 0L
+  # CTFB-01: série completa de espécimes do nome novo
+  se <- serie_especimes(v)
+  d <- dplyr::left_join(d[, setdiff(names(d), setdiff(names(se), "chave_voucher")), drop = FALSE], se, by = "chave_voucher")
+  d$n_especimes_serie[d$codigo == "CTFB-01" & is.na(d$n_especimes_serie)] <- 0L
   dplyr::select(d, -chave_voucher)
 }
 
@@ -349,14 +432,18 @@ anexar_vouchers <- function(d, v) {
 #  CTFB-01: registros do nome ausente do CTFB (categoria ausente_ctfb), preferindo os dentro da jurisdição brasileira;
 #  CTFB-02/03: registros validados da etapa 6.4 (terra, sem erro típico nem outlier, nome válido ou sinônimo) na UF.
 candidatos_voucher <- function(con, registros, universo, snapshot_db = NULL, instituicoes = NULL) {
-  cat_sql <- "NULL::VARCHAR"
+  cat_sql <- "NULL::VARCHAR"; tipo_sql <- "NULL::VARCHAR"
   if (!is.null(snapshot_db) && file.exists(snapshot_db)) {
     DBI::dbExecute(con, sprintf("ATTACH '%s' AS snapv (READ_ONLY)", snapshot_db))
+    # typeStatus (material-tipo), quando o snapshot o guarda
+    cols_o <- DBI::dbGetQuery(con, "SELECT * FROM snapv.occurrence LIMIT 0")
+    tipo_o <- if ("typeStatus" %in% names(cols_o)) "any_value(o.\"typeStatus\")" else "NULL::VARCHAR"
     DBI::dbExecute(con, sprintf("
-      CREATE TEMP TABLE catv AS SELECT o.\"occurrenceID\", any_value(o.\"catalogNumber\") AS \"catalogNumber\"
+      CREATE TEMP TABLE catv AS SELECT o.\"occurrenceID\", any_value(o.\"catalogNumber\") AS \"catalogNumber\",
+             %s AS \"typeStatus\"
       FROM snapv.occurrence o SEMI JOIN read_parquet('%s') r ON r.\"occurrenceID\" = o.\"occurrenceID\"
-        AND r.categoria_taxonomica IN ('ausente_ctfb', 'valido', 'sinonimo') GROUP BY 1", registros))
-    cat_sql <- "c.\"catalogNumber\""
+        AND r.categoria_taxonomica IN ('ausente_ctfb', 'valido', 'sinonimo') GROUP BY 1", tipo_o, registros))
+    cat_sql <- "c.\"catalogNumber\""; tipo_sql <- "c.\"typeStatus\""
   }
   junta_cat <- if (cat_sql == "NULL::VARCHAR") "" else "LEFT JOIN catv c ON c.\"occurrenceID\" = r.\"occurrenceID\""
   cols_r <- DBI::dbGetQuery(con, sprintf("SELECT * FROM read_parquet('%s') LIMIT 0", registros))
@@ -371,12 +458,12 @@ candidatos_voucher <- function(con, registros, universo, snapshot_db = NULL, ins
                 THEN 'N|' || trim(u.genus) || ' ' || lower(trim(u.\"specificEpithet\"))
                 ELSE 'U|' || CAST(r.taxonid_ctfb AS VARCHAR) || '|' || r.uf END AS chave_voucher,
            r.\"occurrenceID\", r.colecao, %s AS instituicao, u.\"institutionCode\", u.\"collectionCode\",
-           %s AS \"catalogNumber\", %s AS dentro
+           %s AS \"catalogNumber\", %s AS \"typeStatus\", r.uf, %s AS dentro
     FROM read_parquet('%s') r JOIN read_parquet('%s') u USING (\"occurrenceID\", colecao) %s %s
     WHERE (r.categoria_taxonomica = 'ausente_ctfb' AND u.genus IS NOT NULL AND u.\"specificEpithet\" IS NOT NULL)
        OR (r.categoria_taxonomica IN ('valido', 'sinonimo') AND r.tem_coord AND %s AND NOT r.erro_tipico
            AND NOT r.outlier_f AND r.uf IS NOT NULL AND r.taxonid_ctfb IS NOT NULL)",
-    inst_sql, cat_sql, dentro_sql, registros, universo, junta_cat, junta_inst, geo_sql)))
+    inst_sql, cat_sql, tipo_sql, dentro_sql, registros, universo, junta_cat, junta_inst, geo_sql)))
 }
 
 # Links dos vouchers no GBIF: o registro exato quando a conferência no GBIF o encontrou (gbif_voucher_ids);
@@ -788,6 +875,7 @@ resumo_destinatario <- function(r, p, snapshot_info = list()) {
 COLS_PLANILHA <- c("chave", "codigo", "confianca", "estado_dest", "primeira_vez", "resolvida_em", "occurrenceID", "catalogNumber",
                    "nome_publicado", "nome_ctfb", "taxon", "classe", "ordem", "familia", "uf", "lat", "lon",
                    "n_registros", "n_colecoes", "n_instituicoes", "n_localidades", "n_especies", "colecoes", "vouchers", "vouchers_gbif",
+                   "n_especimes_serie", "n_colecoes_serie", "material_tipo", "serie_especimes",
                    "exemplos", "detalhe", "atualidade",
                    "gbif_issues", "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone", "link_gbif",
                    "resposta", "justificativa")
@@ -853,6 +941,16 @@ planilha_destinatario <- function(r, arq, titulo) {
                                value = '"adotada,nao_adotada,ja_corrigida_base_interna,a_verificar"'))
     openxlsx::freezePane(wb, aba, firstRow = TRUE)
     openxlsx::setColWidths(wb, aba, cols = seq_along(d), widths = "auto")
+  }
+  # CTFB-01: série completa de espécimes de cada nome novo (uma linha por espécime)
+  sl <- serie_longa(if ("estado_dest" %in% names(r)) r[r$estado_dest != "resolvida", , drop = FALSE] else r)
+  if (!is.null(sl) && nrow(sl)) {
+    openxlsx::addWorksheet(wb, "Serie de especimes")
+    openxlsx::writeData(wb, "Serie de especimes",
+      "Série de espécimes que sustenta cada nome novo sugerido (CTFB-01), por coleção. O material-tipo, quando a coleção publica typeStatus, aparece na coluna material_tipo.")
+    openxlsx::writeDataTable(wb, "Serie de especimes", as.data.frame(sl), startRow = 3, tableStyle = "TableStyleLight9")
+    openxlsx::freezePane(wb, "Serie de especimes", firstActiveRow = 4)
+    openxlsx::setColWidths(wb, "Serie de especimes", cols = seq_along(sl), widths = "auto")
   }
   openxlsx::saveWorkbook(wb, arq, overwrite = TRUE)
   arq

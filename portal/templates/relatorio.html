@@ -8,7 +8,7 @@ body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width:
 h1 { font-size: 1.4em; } h2 { font-size: 1.15em; margin-top: 1.6em; border-bottom: 1px solid #ddd; padding-bottom: .2em; }
 table { border-collapse: collapse; width: 100%; font-size: .9em; } th, td { border-bottom: 1px solid #e5e5e5; padding: .35em .5em; text-align: left; vertical-align: top; }
 th { background: #f6f6f6; } .cod { font-family: ui-monospace, monospace; font-weight: 600; }
-.nota { color: #666; font-size: .9em; } .vouchers { background: #f3f7ee; border-left: 3px solid #6a8f3c; padding: .2em .4em; }
+details.serie { margin-top: .3em; font-size: .9em; } .nota { color: #666; font-size: .9em; } .vouchers { background: #f3f7ee; border-left: 3px solid #6a8f3c; padding: .2em .4em; }
 .aviso { background: #f3f7ee; border-left: 4px solid #6a8f3c; padding: .6em .8em; }
 </style>
 </head>
@@ -32,7 +32,8 @@ As recomendações são <b>sugestões, não exigências</b>: quem conhece o grup
 {% if com_voucher %}
 <div class="aviso"><b>Vouchers para citar no CTFB.</b> Cada sugestão de espécie nova para o Brasil (CTFB-01) ou de UF nova
 (CTFB-02, CTFB-03) traz até três espécimes-testemunho, com instituição, coleção e número de catálogo, e o link do registro no GBIF.
-Se adotar a sugestão, cite no CTFB pelo menos um destes números de catálogo para justificar a presença da espécie no Brasil ou naquela UF.</div>
+Se adotar a sugestão, cite no CTFB pelo menos um destes números de catálogo para justificar a presença da espécie no Brasil ou naquela UF.
+Para os nomes novos (CTFB-01), a série completa de espécimes que usa o nome vem agrupada por coleção, com o material-tipo destacado quando publicado.</div>
 {% endif %}
 
 <h2>Sugestões pendentes{% if n_pendentes > max_texto %} (as {{ max_texto }} primeiras de {{ n_pendentes }}; todas na planilha){% endif %}</h2>
@@ -50,7 +51,8 @@ Se adotar a sugestão, cite no CTFB pelo menos um destes números de catálogo p
   <td>{{ it.detalhe or '' }}
       {% if it.pede_voucher %}<div class="vouchers"><b>Voucher(s) para citar no CTFB:</b>
         {% for t, u in it.vouchers_lista %}{% if u %}<a href="{{ u }}">{{ t }}</a>{% else %}{{ t }}{% endif %}{{ '; ' if not loop.last }}{% else %}<i>nenhum voucher publicado com número de catálogo</i>{% endfor %}
-      </div>{% endif %}</td>
+      </div>{% endif %}
+      {% if it.serie and it.serie.n %}<details class="serie" open><summary>Série de espécimes: {{ it.serie.n }} em {{ it.serie.n_colecoes }} coleção(ões){% if it.serie.material_tipo %}, com material-tipo{% endif %}</summary>{{ it.serie.texto }}</details>{% endif %}</td>
 </tr>
 {% endfor %}
 </tbody>

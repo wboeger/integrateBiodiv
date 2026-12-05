@@ -86,4 +86,6 @@ fx_vouchers <- function() tibble::tibble(
   institutionCode = c("UFPR", "UFPR", "MZSP", "MZSP", "UFPR", "MCN"),
   collectionCode = c("DZUP", "DZUP", "Coleoptera", "Coleoptera", "DZUP", "MCN"),
   catalogNumber = c("CAT-04", "CAT-20", NA, "MZSP 5555", "DZUP 30", NA),
+  typeStatus = c(NA, "Paratype", NA, "not a type", NA, NA),
+  uf = c("PR", "PR", "SP", "SP", "SC", "SC"),
   dentro = c(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE))

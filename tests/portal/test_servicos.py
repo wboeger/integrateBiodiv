@@ -195,3 +195,8 @@ def test_coordenador_ve_vouchers_no_painel_relatorio_e_planilha(sessao, usuario)
     iv = cab.index("vouchers (citar no CTFB)")
     vals = [r[iv] for r in sg.iter_rows(min_row=2, values_only=True)]
     assert "MZSP 5555; UFPR DZUP CAT-04" in vals
+    assert c1.serie["n"] == 3 and c1.serie["material_tipo"] == "UFPR DZUP CAT-20 (Paratype)"
+    assert c3.serie is None
+    assert "Série de espécimes: 3 em 2 coleção(ões), com material-tipo" in html
+    se = list(wb["Serie de especimes"].iter_rows(values_only=True))
+    assert len(se) == 4 and ("CAT-20" in se[1]) and ("Paratype" in se[1])

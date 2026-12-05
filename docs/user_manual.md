@@ -74,6 +74,10 @@ same vouchers are in the report and in the spreadsheet (column "vouchers (citar 
 publicado" means the collection does not yet publish that specimen's number on its IPT; "nenhum voucher publicado"
 means no usable record carries a number.
 
+For **new names** (CTFB-01), below the vouchers there is a **Série de espécimes** (specimen series) box: click it to see
+every specimen that uses the name, grouped by collection, with type material (holotype, paratype…) in brackets when the
+collection publishes it. The full series, one specimen per row, is in the **Serie de especimes** sheet of the spreadsheet.
+
 ![Vouchers on the coordinator's dashboard (fictitious data)](img/portal_vouchers.png)
 
 ## 4. Answer

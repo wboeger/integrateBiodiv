@@ -70,6 +70,10 @@ catálogo**: é o que justifica a presença da espécie no Brasil ou na UF. Os m
 planilha (coluna "vouchers (citar no CTFB)"). "Sem catalogNumber publicado" quer dizer que a coleção ainda não
 publica o número desse espécime no IPT; "nenhum voucher publicado", que nenhum registro aproveitável traz o número.
 
+Nos **nomes novos** (CTFB-01), abaixo dos vouchers há o quadro **Série de espécimes**: clique para ver todos os espécimes
+que usam o nome, agrupados por coleção, com o material-tipo (holótipo, parátipo…) entre parênteses quando a coleção o
+publica. A série completa, um espécime por linha, está na aba **Serie de especimes** da planilha.
+
 ![Vouchers no painel do coordenador (dados fictícios)](img/portal_vouchers.png)
 
 ## 4. Responder

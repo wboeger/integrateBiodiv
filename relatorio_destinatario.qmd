@@ -39,7 +39,8 @@ celula_vouchers <- function(v, l) {
     paste(ifelse(seq_along(t) <= length(u) & nzchar(u[seq_along(t)]), sprintf("[%s](%s)", t, u[seq_along(t)]), t), collapse = "; ")
   }, "")
 }
-for (v in c("vouchers", "vouchers_gbif")) if (!v %in% names(r)) r[[v]] <- NA_character_
+for (v in c("vouchers", "vouchers_gbif", "serie_especimes", "material_tipo")) if (!v %in% names(r)) r[[v]] <- NA_character_
+for (v in c("n_especimes_serie", "n_colecoes_serie")) if (!v %in% names(r)) r[[v]] <- NA_real_
 ```
 
 **`r x$titulo`**
@@ -111,6 +112,21 @@ if (tem_v) {
       "justificar a presença da espécie no Brasil ou naquela UF. A lista completa está na coluna `vouchers` da planilha",
       "(links na coluna `vouchers_gbif`). Quando aparece \"sem voucher publicado\" ou \"sem catalogNumber publicado\",",
       "a coleção ainda não publica o número de catálogo desse registro no IPT.\n\n")
+  nn <- r[r$codigo == "CTFB-01" & r$estado_dest != "resolvida" & !is.na(r$serie_especimes), , drop = FALSE]
+  if (nrow(nn)) {
+    nn <- nn[order(-as.numeric(nn$n_colecoes_serie), -as.numeric(nn$n_especimes_serie)), , drop = FALSE]
+    cat("### Séries de espécimes dos nomes novos (CTFB-01)\n\n")
+    cat("Um nome novo também se apoia nos espécimes depositados. Para cada nome sugerido, esta é a série de espécimes",
+        "que o usa, agrupada por coleção; o **material-tipo** aparece entre parênteses quando a coleção publica `typeStatus`.",
+        "A lista completa, um espécime por linha e com o link no GBIF, está na aba **Serie de especimes** da planilha.\n\n")
+    for (i in seq_len(min(nrow(nn), 30))) {
+      cat(sprintf("- ***%s*** (%s espécime(s) em %s coleção(ões)%s): %s\n", nn$taxon[i], fmt(as.numeric(nn$n_especimes_serie[i])),
+                  fmt(as.numeric(nn$n_colecoes_serie[i])), if (!is.na(nn$material_tipo[i])) "; inclui material-tipo" else "",
+                  gsub("([*_])", "\\\\\\1", nn$serie_especimes[i])))
+    }
+    if (nrow(nn) > 30) cat(sprintf("\n*… e mais %s nomes na planilha.*\n", fmt(nrow(nn) - 30)))
+    cat("\n")
+  }
 }
 ```
 
@@ -131,6 +147,10 @@ if (!nrow(prioridade)) {
                              `Outros conjuntos no GBIF` = gbif_outros_conjuntos)
       if (cod %in% c("CTFB-01", "CTFB-02", "CTFB-03"))
         tab$`Voucher(s) a citar no CTFB` <- celula_vouchers(ex$vouchers, ex$vouchers_gbif)
+      if (cod == "CTFB-01")
+        tab$`Série de espécimes` <- ifelse(is.na(ex$n_especimes_serie), "—",
+          paste0(fmt(as.numeric(ex$n_especimes_serie)), " em ", fmt(as.numeric(ex$n_colecoes_serie)), " coleção(ões)",
+                 ifelse(is.na(ex$material_tipo), "", "; com material-tipo")))
       print(knitr::kable(tab))
     } else {
       print(knitr::kable(ex |> transmute(Catálogo = coalesce(catalogNumber, occurrenceID), `Nome publicado` = nome_publicado,

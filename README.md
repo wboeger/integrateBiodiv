@@ -118,7 +118,9 @@ Destinatários em `dados/sistema/destinatarios.csv`; ligação de famílias a su
 
 Sugestões de espécie nova para o Brasil (CTFB-01) ou de UF nova (CTFB-02, CTFB-03) trazem os **vouchers** a citar no CTFB:
 até 3 espécimes por condição (instituição, coleção, `catalogNumber` e link do registro no GBIF), nas colunas `vouchers` e
-`vouchers_gbif` da planilha, numa coluna das tabelas do relatório e em cada item do portal. Detalhes em `recomendacoes.md`.
+`vouchers_gbif` da planilha, numa coluna das tabelas do relatório e em cada item do portal. Os nomes novos (CTFB-01) trazem
+também a série completa de espécimes que usa o nome, por coleção e com o material-tipo destacado (aba `Serie de especimes`
+da planilha). Detalhes em `recomendacoes.md`.
 
 ## Portal dos curadores e coordenadores (etapa 10.7)
 

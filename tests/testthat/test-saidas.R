@@ -61,12 +61,17 @@ test_that("saídas por pessoa-papel: pastas, planilhas, resumo.json e manifesto"
     expect_match(hb, "MZSP 5555", fixed = TRUE)
     expect_match(hb, "https://www.gbif.org/occurrence/search?dataset_key=k-dzup&amp;catalog_number=DZUP%2030", fixed = TRUE)
     expect_false(grepl("Vouchers para citar no CTFB", html, fixed = TRUE))  # curadora não recebe esta seção
+    expect_match(hb, "Séries de espécimes dos nomes novos", fixed = TRUE)
+    expect_match(hb, "CAT-20 (Paratype)", fixed = TRUE)
   }
   # planilha do coordenador: colunas vouchers e vouchers_gbif em CTFB-01
   pb <- file.path(raiz_r, "bia_coleop_ctfb", "recomendacoes_bia_coleop_ctfb.xlsx")
   c1 <- openxlsx::read.xlsx(pb, sheet = "CTFB-01 Inclusão de espécie")
   expect_true(all(c("vouchers", "vouchers_gbif") %in% names(c1)))
   expect_match(c1$vouchers[1], "MZSP 5555", fixed = TRUE)
+  expect_true("Serie de especimes" %in% openxlsx::getSheetNames(pb))
+  se <- openxlsx::read.xlsx(pb, sheet = "Serie de especimes", startRow = 3)
+  expect_equal(nrow(se), 4); expect_true("material_tipo" %in% names(se))
 })
 
 test_that("a versão do CTFB nos relatórios vem do faunabr, não do dwcaVersion antigo", {
