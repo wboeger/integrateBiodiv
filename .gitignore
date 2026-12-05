@@ -3,7 +3,7 @@ _targets_teste/
 output/
 output_teste/
 relatorio_files/
-relatorio.html
+/relatorio.html
 renv/library/
 .Rhistory
 .venv/

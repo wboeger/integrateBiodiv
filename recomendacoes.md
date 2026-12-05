@@ -94,13 +94,38 @@ do CTFB, para que cada coordenador receba só o seu grupo.
 O CTFB **nunca** recebe recomendação de retirar uma UF ou um nome: falta de registro não
 é prova de ausência (`ctfb_sem_registro` só aparece como contexto).
 
+### Vouchers para citar no CTFB (CTFB-01, CTFB-02, CTFB-03)
+
+Pedido do Walter (05/12/2026): toda sugestão de **espécie nova para o Brasil/CTFB** ou de
+**UF nova** indica pelo menos um espécime-testemunho (voucher) **para cada condição**: cada
+espécie (CTFB-01) e cada par espécie–UF (CTFB-02, CTFB-03). O CTFB precisa desse dado para
+justificar a presença da espécie no Brasil ou na UF, e é o coordenador quem o inclui no CTFB.
+
+- **De onde vêm:** dos mesmos registros que formam a evidência da regra. CTFB-01: registros do
+  nome ausente do CTFB, preferindo os dentro da jurisdição brasileira. CTFB-02/03: registros
+  validados da etapa 6.4 naquela UF (terra, sem erro típico nem outlier, nome válido ou sinônimo).
+- **Quantos:** até 3 por condição, de instituições diferentes quando possível, primeiro os que
+  têm `catalogNumber` publicado.
+- **Como aparecem:** `INSTITUIÇÃO COLEÇÃO catalogNumber` (sem repetir a sigla quando o número já a
+  traz, ex.: `MZSP 5555`), com o link do registro no GBIF. A conferência no GBIF procura o registro
+  pelo `occurrenceID` no conjunto de dados da coleção (ou pelo `catalogNumber`); se não achar, o
+  link é a busca no GBIF pelo conjunto e pelo número. Sem `catalogNumber`, o voucher diz
+  "sem catalogNumber publicado" e mostra o `occurrenceID`; condição sem nenhum registro
+  aproveitável aparece como "sem voucher publicado" (`n_vouchers = 0`).
+- **Onde:** colunas `vouchers` e `vouchers_gbif` (separadas por ` | `) da planilha; coluna
+  "Voucher(s) a citar no CTFB" nas tabelas do relatório, com uma seção que pede ao coordenador
+  citar pelo menos um destes números no CTFB se adotar a sugestão; e no painel do portal, em
+  cada item.
+- Os vouchers **não** entram na `evidencia` do item: trocar de voucher não reabre uma sugestão
+  marcada como não adotada.
+
 ## Formato das saídas
 
 - **Planilha** (`.xlsx`), uma por destinatário: aba `Resumo`; uma aba por código de
   recomendação; colunas comuns `chave`, `codigo`, `confianca`, `estado`, `resposta`, `justificativa`
   (nova/persistente/resolvida), `primeira_vez` (data da rodada), mais as colunas
   específicas (nome publicado, nome válido do CTFB, UF, coordenadas, link para o
-  registro no GBIF e no IPT).
+  registro no GBIF e no IPT; para CTFB-01/02/03, os vouchers a citar no CTFB).
 - **Relatório curto** (Quarto → HTML e PDF), um por destinatário: o que mudou desde o
   último relatório, as recomendações de confiança alta e média em texto, gráficos simples
   e uma nota de método com as versões do CTFB e do snapshot.

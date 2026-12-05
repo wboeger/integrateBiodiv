@@ -101,6 +101,34 @@ class Item(Base):
     link_gbif: Mapped[str | None] = mapped_column(String(300))
     extra: Mapped[str | None] = mapped_column(Text)  # demais colunas, em JSON
 
+    def extra_dict(self) -> dict:
+        import json
+        try:
+            return json.loads(self.extra) if self.extra else {}
+        except ValueError:
+            return {}
+
+    @property
+    def pede_voucher(self) -> bool:
+        """Sugestão de espécie nova (CTFB-01) ou UF nova (CTFB-02/03): o coordenador cita um voucher no CTFB."""
+        return self.codigo in ("CTFB-01", "CTFB-02", "CTFB-03")
+
+    @property
+    def vouchers_lista(self) -> list[tuple[str, str | None]]:
+        """[(texto do voucher, link GBIF)] a partir das colunas vouchers / vouchers_gbif (separadas por " | ")."""
+        e = self.extra_dict()
+        txt = [t.strip() for t in (e.get("vouchers") or "").split(" | ") if t.strip()]
+        links = [u.strip() for u in (e.get("vouchers_gbif") or "").split(" | ")]
+        return [(t, links[i] if i < len(links) and links[i] else None) for i, t in enumerate(txt)]
+
+    @property
+    def vouchers_texto(self) -> str | None:
+        return "; ".join(t for t, _ in self.vouchers_lista) or None
+
+    @property
+    def vouchers_links(self) -> str | None:
+        return "; ".join(u for _, u in self.vouchers_lista if u) or None
+
 
 class Resposta(Base):
     """Resposta de uma pessoa a uma recomendação. A mais recente por chave vale (como no pipeline)."""

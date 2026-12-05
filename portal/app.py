@@ -206,6 +206,13 @@ def criar_app(cfg: Config | None = None) -> Flask:
         html = markdown.markdown(arq.read_text(encoding="utf-8"), extensions=["tables"])
         return render_template("manual.html", corpo=Markup(html), lingua=lingua, titulo=MANUAIS[lingua][1])
 
+    # figuras do manual (docs/img/): o Markdown usa "img/..." relativo; vale em /manual e em /manual/en
+    @app.get("/img/<path:nome>")
+    @app.get("/manual/img/<path:nome>")
+    def manual_img(nome):
+        from flask import send_from_directory
+        return send_from_directory(Path(cfg.dir_manuais) / "img", nome)
+
     @app.get("/privacidade")
     def privacidade():
         return render_template("privacidade.html")

@@ -298,7 +298,12 @@ pode ter outra opinião taxonômica.
 10.1. Recomendações para as coleções (sinônimo, nome ambíguo, grafia, nome ausente, país ×
      coordenada, erro típico, fora da distribuição, coordenada verbatim, Darwin Core, IPT).
 10.2. Recomendações para o CTFB (inclusão de espécie, ampliação de UF, distribuição ausente,
-     sinonímia pouco adotada, lacunas de acervo, discordâncias de curadores).
+     sinonímia pouco adotada, lacunas de acervo, discordâncias de curadores). Toda sugestão de
+     espécie nova para o Brasil ou de UF nova (CTFB-01, CTFB-02, CTFB-03) cita pelo menos um voucher
+     por condição (cada espécie; cada espécie × UF): instituição, coleção e número de catálogo
+     (`catalogNumber`), com o link do registro no GBIF, até 3 por condição e de instituições diferentes
+     quando possível. É o número que o coordenador cita no CTFB para justificar a presença da espécie
+     no Brasil ou na UF. Aparece no relatório, na planilha e no portal.
 10.3. Conferência no GBIF (`python/conferencia_gbif.py`): atualidade do registro, issues do
      GBIF e espécimes de conjuntos independentes. O GBIF corrobora; o CTFB é a referência.
 10.4. Estado (nova, persistente, resolvida, reaberta) por chave estável; respostas opcionais
