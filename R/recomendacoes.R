@@ -217,7 +217,7 @@ regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL) {
     out$c1 <- dplyr::filter(aus, categoria == "candidato_omissao_forte") |>
       dplyr::transmute(chave = chave_rec("CTFB-01", nome), codigo = "CTFB-01", taxon = nome, classe, ordem, familia,
                        uf = NA_character_, n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
-                       detalhe = "Nome bem formado, ausente do CTFB, usado por coleções de pelo menos duas instituições; avaliar inclusão",
+                       detalhe = "Nome bem formado, ausente do CTFB, usado por coleções de pelo menos duas instituições; avaliar inclusão e, se incluir, citar no CTFB o(s) voucher(s) indicado(s)",
                        confianca_base = "media", evidencia = paste(n_instituicoes, n_localidades))
   }
   if (!is.null(dist) && nrow(dist)) {
@@ -225,16 +225,16 @@ regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL) {
       dplyr::summarise(tem_uf_ctfb = any(status %in% c("confirmada", "ctfb_sem_registro")), .groups = "drop")
     dist <- dplyr::left_join(dist, tem, by = "taxonid")
     out$c2 <- dist |> dplyr::filter(status == "nova_forte", tem_uf_ctfb) |>
-      dplyr::transmute(chave = chave_rec("CTFB-02", taxonid, uf), codigo = "CTFB-02", taxon = especie, classe, ordem, familia, uf,
+      dplyr::transmute(chave = chave_rec("CTFB-02", taxonid, uf), codigo = "CTFB-02", taxonid, taxon = especie, classe, ordem, familia, uf,
                        n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
-                       detalhe = "UF não listada no CTFB com evidência consistente (registros validados de ≥ 2 instituições e ≥ 3 localidades); avaliar ampliação da distribuição",
+                       detalhe = "UF não listada no CTFB com evidência consistente (registros validados de ≥ 2 instituições e ≥ 3 localidades); avaliar ampliação da distribuição e, se ampliar, citar no CTFB o(s) voucher(s) da UF",
                        confianca_base = "media", evidencia = paste(n_instituicoes, n_localidades))
     # CTFB-03: sem UF nenhuma no CTFB. Com evidência fraca (nova_fraca) fica em confiança baixa (só planilha),
     # para respeitar o limiar de >= 2 coleções e >= 3 localidades (ANALISE.md, 02/12/2026).
     out$c3 <- dist |> dplyr::filter(status %in% c("nova_forte", "nova_fraca"), !tem_uf_ctfb) |>
-      dplyr::transmute(chave = chave_rec("CTFB-03", taxonid, uf), codigo = "CTFB-03", taxon = especie, classe, ordem, familia, uf,
+      dplyr::transmute(chave = chave_rec("CTFB-03", taxonid, uf), codigo = "CTFB-03", taxonid, taxon = especie, classe, ordem, familia, uf,
                        n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
-                       detalhe = "Espécie sem distribuição por UF no CTFB; registros validados sugerem esta UF",
+                       detalhe = "Espécie sem distribuição por UF no CTFB; registros validados sugerem esta UF (citar no CTFB o(s) voucher(s) da UF)",
                        confianca_base = ifelse(status == "nova_forte", "media", "baixa"),
                        evidencia = paste(n_instituicoes, n_localidades))
   }
@@ -281,9 +281,129 @@ hierarquia_ctfb <- function(ctfb_db) {
   tibble::as_tibble(DBI::dbGetQuery(con, sprintf("SELECT CAST(\"taxonID\" AS VARCHAR) AS taxonid, %s FROM taxon GROUP BY 1", sel)))
 }
 
+# ---------------------------------------------------------------------------
+# Vouchers (decisão do Walter, 05/12/2026): toda sugestão de espécie nova para o Brasil/CTFB (CTFB-01) ou de
+# UF nova (CTFB-02, CTFB-03) cita pelo menos um espécime-testemunho por condição (cada espécie; cada espécie × UF),
+# com instituição, coleção e catalogNumber, e o link do registro no GBIF. É esse número de catálogo que o
+# coordenador cita no CTFB para justificar a presença da espécie no Brasil ou na UF.
+# ---------------------------------------------------------------------------
+SEP_VOUCHER <- " | "
+CODIGOS_VOUCHER <- c("CTFB-01", "CTFB-02", "CTFB-03")
+MAX_VOUCHERS <- 3L
+
+# Texto de um voucher: "INST COLEÇÃO catalogNumber" sem repetir a sigla quando o número já a traz (ex.: "MCP 1234",
+# "UFPR DZUP 30" e não "UFPR DZUP DZUP 30")
+texto_voucher <- function(institutionCode, collectionCode, catalogNumber, occurrenceID) {
+  inst <- trimws(dplyr::coalesce(institutionCode, "")); colc <- trimws(dplyr::coalesce(collectionCode, ""))
+  cat <- trimws(dplyr::coalesce(catalogNumber, ""))
+  colc[toupper(colc) == toupper(inst) | (nzchar(colc) & startsWith(toupper(cat), toupper(colc)))] <- ""
+  pref <- trimws(paste(inst, colc))
+  ja_tem <- nzchar(inst) & startsWith(toupper(cat), toupper(inst))
+  num <- ifelse(nzchar(cat), ifelse(ja_tem, cat, trimws(paste(pref, cat))),
+                paste0(ifelse(nzchar(pref), paste0(pref, " "), ""), "sem catalogNumber publicado (occurrenceID ",
+                       dplyr::coalesce(occurrenceID, "?"), ")"))
+  num
+}
+
+# v: candidatos (chave_voucher, occurrenceID, colecao, instituicao, institutionCode, collectionCode, catalogNumber,
+#    dentro = registro dentro da área que justifica a condição). Escolhe até n por chave: primeiro os com catalogNumber
+#    e dentro da área, um por instituição (vouchers independentes), depois completa com os demais.
+escolher_vouchers <- function(v, n = MAX_VOUCHERS) {
+  if (is.null(v) || !nrow(v)) return(tibble::tibble(chave_voucher = character(), vouchers = character(),
+                                                     voucher_occurrenceIDs = character(), voucher_catalogos = character(),
+                                                     voucher_colecoes = character(), n_vouchers = integer()))
+  for (c in c("instituicao", "institutionCode", "collectionCode", "catalogNumber")) if (!c %in% names(v)) v[[c]] <- NA_character_
+  if (!"dentro" %in% names(v)) v$dentro <- TRUE
+  v$instituicao <- dplyr::coalesce(v$instituicao, v$institutionCode, paste0("RECURSO:", v$colecao))
+  v$.tem_cat <- !is.na(v$catalogNumber) & nzchar(trimws(v$catalogNumber))
+  v <- v[order(v$chave_voucher, !v$.tem_cat, !(v$dentro %in% TRUE), v$instituicao, v$catalogNumber, v$occurrenceID), , drop = FALSE]
+  v$.rank_inst <- stats::ave(seq_len(nrow(v)), v$chave_voucher, v$instituicao, FUN = seq_along)
+  v <- v[order(v$chave_voucher, v$.rank_inst, !v$.tem_cat, !(v$dentro %in% TRUE), v$instituicao), , drop = FALSE]
+  v <- v[stats::ave(seq_len(nrow(v)), v$chave_voucher, FUN = seq_along) <= n, , drop = FALSE]
+  v$.txt <- texto_voucher(v$institutionCode, v$collectionCode, v$catalogNumber, v$occurrenceID)
+  j <- function(x) paste(dplyr::coalesce(as.character(x), ""), collapse = SEP_VOUCHER)
+  v |> dplyr::group_by(chave_voucher) |>
+    dplyr::summarise(vouchers = paste(.txt, collapse = SEP_VOUCHER), voucher_occurrenceIDs = j(occurrenceID),
+                     voucher_catalogos = j(catalogNumber), voucher_colecoes = j(colecao), n_vouchers = dplyr::n(),
+                     .groups = "drop")
+}
+
+# Chave do voucher de cada recomendação: o nome (CTFB-01) ou taxonid|UF (CTFB-02, CTFB-03)
+chave_voucher_rec <- function(d) ifelse(d$codigo == "CTFB-01", paste0("N|", d$taxon),
+                                        paste0("U|", dplyr::coalesce(as.character(d$taxonid), ""), "|", dplyr::coalesce(d$uf, "")))
+
+anexar_vouchers <- function(d, v) {
+  if (is.null(d) || !nrow(d)) return(d)
+  if (!"taxonid" %in% names(d)) d$taxonid <- NA_character_
+  d$chave_voucher <- ifelse(d$codigo %in% CODIGOS_VOUCHER, chave_voucher_rec(d), NA_character_)
+  ev <- escolher_vouchers(v)
+  d <- dplyr::left_join(d[, setdiff(names(d), setdiff(names(ev), "chave_voucher")), drop = FALSE], ev, by = "chave_voucher")
+  d$n_vouchers[d$codigo %in% CODIGOS_VOUCHER & is.na(d$n_vouchers)] <- 0L
+  dplyr::select(d, -chave_voucher)
+}
+
+# Candidatos a voucher, dos mesmos registros que formam a evidência de cada regra:
+#  CTFB-01: registros do nome ausente do CTFB (categoria ausente_ctfb), preferindo os dentro da jurisdição brasileira;
+#  CTFB-02/03: registros validados da etapa 6.4 (terra, sem erro típico nem outlier, nome válido ou sinônimo) na UF.
+candidatos_voucher <- function(con, registros, universo, snapshot_db = NULL, instituicoes = NULL) {
+  cat_sql <- "NULL::VARCHAR"
+  if (!is.null(snapshot_db) && file.exists(snapshot_db)) {
+    DBI::dbExecute(con, sprintf("ATTACH '%s' AS snapv (READ_ONLY)", snapshot_db))
+    DBI::dbExecute(con, sprintf("
+      CREATE TEMP TABLE catv AS SELECT o.\"occurrenceID\", any_value(o.\"catalogNumber\") AS \"catalogNumber\"
+      FROM snapv.occurrence o SEMI JOIN read_parquet('%s') r ON r.\"occurrenceID\" = o.\"occurrenceID\"
+        AND r.categoria_taxonomica IN ('ausente_ctfb', 'valido', 'sinonimo') GROUP BY 1", registros))
+    cat_sql <- "c.\"catalogNumber\""
+  }
+  junta_cat <- if (cat_sql == "NULL::VARCHAR") "" else "LEFT JOIN catv c ON c.\"occurrenceID\" = r.\"occurrenceID\""
+  cols_r <- DBI::dbGetQuery(con, sprintf("SELECT * FROM read_parquet('%s') LIMIT 0", registros))
+  tem <- function(x) x %in% names(cols_r)
+  dentro_sql <- if (tem("fora_jurisdicao")) "NOT coalesce(r.fora_jurisdicao, false)" else "true"
+  # instituição pela tabela de instituições (R/instituicoes.R); r.instituicao é outra coisa (coordenada na sede)
+  inst_sql <- if (!is.null(instituicoes)) "i.instituicao" else "NULL::VARCHAR"
+  junta_inst <- if (!is.null(instituicoes)) sprintf("LEFT JOIN read_parquet('%s') i ON i.colecao = r.colecao", instituicoes) else ""
+  geo_sql <- if (tem("geo_classe")) "r.geo_classe = 'terra'" else "true"
+  tibble::as_tibble(DBI::dbGetQuery(con, sprintf("
+    SELECT CASE WHEN r.categoria_taxonomica = 'ausente_ctfb'
+                THEN 'N|' || trim(u.genus) || ' ' || lower(trim(u.\"specificEpithet\"))
+                ELSE 'U|' || CAST(r.taxonid_ctfb AS VARCHAR) || '|' || r.uf END AS chave_voucher,
+           r.\"occurrenceID\", r.colecao, %s AS instituicao, u.\"institutionCode\", u.\"collectionCode\",
+           %s AS \"catalogNumber\", %s AS dentro
+    FROM read_parquet('%s') r JOIN read_parquet('%s') u USING (\"occurrenceID\", colecao) %s %s
+    WHERE (r.categoria_taxonomica = 'ausente_ctfb' AND u.genus IS NOT NULL AND u.\"specificEpithet\" IS NOT NULL)
+       OR (r.categoria_taxonomica IN ('valido', 'sinonimo') AND r.tem_coord AND %s AND NOT r.erro_tipico
+           AND NOT r.outlier_f AND r.uf IS NOT NULL AND r.taxonid_ctfb IS NOT NULL)",
+    inst_sql, cat_sql, dentro_sql, registros, universo, junta_cat, junta_inst, geo_sql)))
+}
+
+# Links dos vouchers no GBIF: o registro exato quando a conferência no GBIF o encontrou (gbif_voucher_ids);
+# senão, a busca no GBIF pelo conjunto de dados da coleção e o catalogNumber (ou occurrenceID).
+links_vouchers <- function(recs, chaves = chaves_gbif()) {
+  if (!nrow(recs) || !"voucher_occurrenceIDs" %in% names(recs)) { recs$vouchers_gbif <- rep(NA_character_, nrow(recs)); return(recs) }
+  if (!"gbif_voucher_ids" %in% names(recs)) recs$gbif_voucher_ids <- NA_character_
+  sp <- function(x) strsplit(dplyr::coalesce(as.character(x), ""), SEP_VOUCHER, fixed = TRUE)
+  occ <- sp(recs$voucher_occurrenceIDs); cat <- sp(recs$voucher_catalogos); col <- sp(recs$voucher_colecoes)
+  ids <- sp(recs$gbif_voucher_ids)
+  enc <- function(x) utils::URLencode(x, reserved = TRUE)
+  recs$vouchers_gbif <- vapply(seq_len(nrow(recs)), function(i) {
+    if (is.na(recs$voucher_occurrenceIDs[i]) || !nzchar(recs$voucher_occurrenceIDs[i])) return(NA_character_)
+    k <- length(occ[[i]])
+    l <- vapply(seq_len(k), function(j) {
+      id <- if (length(ids[[i]]) >= j) ids[[i]][j] else ""
+      if (!is.na(id) && nzchar(id)) return(paste0("https://www.gbif.org/occurrence/", id))
+      ds <- chaves$gbif_key[match(if (length(col[[i]]) >= j) col[[i]][j] else NA, chaves$tag)]
+      cn <- if (length(cat[[i]]) >= j) cat[[i]][j] else ""
+      q <- if (nzchar(cn)) paste0("catalog_number=", enc(cn)) else paste0("occurrence_id=", enc(occ[[i]][j]))
+      paste0("https://www.gbif.org/occurrence/search?", if (!is.na(ds)) paste0("dataset_key=", ds, "&") else "", q)
+    }, "")
+    paste(l, collapse = SEP_VOUCHER)
+  }, "")
+  recs
+}
+
 # Leitura dos resultados da análise -> regras_ctfb()
 recs_ctfb <- function(registros, universo, nomes_ausentes, distribuicao, ctfb_db = NULL, instituicoes = NULL,
-                      cobertura_arq = file.path(OUT, "tabelas", "cobertura_especies_ctfb.csv")) {
+                      cobertura_arq = file.path(OUT, "tabelas", "cobertura_especies_ctfb.csv"), snapshot_db = NULL) {
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   gen <- DBI::dbGetQuery(con, sprintf("SELECT trim(genus) AS genero, any_value(class) AS classe, any_value(\"order\") AS ordem,
                                        mode(family) AS familia
@@ -330,7 +450,9 @@ recs_ctfb <- function(registros, universo, nomes_ausentes, distribuicao, ctfb_db
     d$familia <- dplyr::coalesce(d$familia_ctfb, if ("familia" %in% names(d)) d$familia else NA_character_, d$familia_univ)
     dplyr::select(d, -genero_tmp, -familia_ctfb, -familia_univ)
   }
-  regras_ctfb(aus, fam(dist), fam(sin), fam(cob))
+  d <- regras_ctfb(aus, fam(dist), fam(sin), fam(cob))
+  # vouchers para CTFB-01/02/03 (um por condição; até MAX_VOUCHERS, de instituições diferentes quando possível)
+  anexar_vouchers(d, candidatos_voucher(con, registros, universo, snapshot_db, instituicoes))
 }
 
 # ===========================================================================
@@ -397,7 +519,7 @@ recs_discordancias <- function(col, resp, nomes_colecao = NULL) {
 # arquitetura.md: 10.3 Conferência no GBIF
 aplicar_gbif <- function(recs, gbif) {
   cols <- c("gbif_consultado", "gbif_publicado", "gbif_id", "gbif_issues", "gbif_nome_publicado",
-            "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone")
+            "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone", "gbif_voucher_ids")
   recs <- recs[, setdiff(names(recs), cols), drop = FALSE]
   if (!is.null(gbif) && nrow(gbif)) recs <- dplyr::left_join(recs, gbif, by = "chave")
   for (v in cols) if (!v %in% names(recs)) recs[[v]] <- NA
@@ -431,11 +553,7 @@ recs_para_gbif <- function(col, ctfb, saida = file.path(INT, "recs_para_gbif.par
                            dest = ler_csv_sis("destinatarios.csv"), ipts_cand = "dados/ipts_candidatos.csv") {
   alvo_col <- unique(stats::na.omit(dest$tag_ipt[dest$papel %in% c("curador", "tecnico_copia")]))
   taxa <- taxa_lista(dest$taxa[dest$papel == "coordenador_ctfb"])
-  chaves <- dplyr::distinct(dplyr::filter(dest, !is.na(tag_ipt), !is.na(gbif_key)), tag = tag_ipt, gbif_key)
-  if (file.exists(ipts_cand)) {
-    cand <- readr::read_csv(ipts_cand, show_col_types = FALSE, col_types = readr::cols(.default = "c"))
-    chaves <- dplyr::distinct(dplyr::bind_rows(chaves, dplyr::filter(dplyr::select(cand, tag, gbif_key), !is.na(gbif_key))), tag, .keep_all = TRUE)
-  }
+  chaves <- chaves_gbif(dest, ipts_cand)
   a <- col |> dplyr::filter(destino %in% alvo_col, codigo %in% c("COL-01", "COL-03", "COL-04", "COL-05", "COL-06", "COL-07", "COL-08", "COL-11")) |>
     dplyr::left_join(chaves, by = c("destino" = "tag")) |>
     dplyr::transmute(chave, codigo, gbif_key, occurrenceID, catalogNumber, taxon = dplyr::coalesce(nome_ctfb, nome_publicado), uf,
@@ -445,12 +563,29 @@ recs_para_gbif <- function(col, ctfb, saida = file.path(INT, "recs_para_gbif.par
   # chaves GBIF das coleções que já são evidência (para contar só conjuntos independentes)
   b$gbif_keys_evidencia <- vapply(strsplit(dplyr::coalesce(b$colecoes, ""), "; "), function(t)
     paste(stats::na.omit(chaves$gbif_key[match(t, chaves$tag)]), collapse = ";"), "")
+  # vouchers: conjunto de dados (datasetKey) de cada um, para achar o registro exato no GBIF
+  for (v in c("voucher_occurrenceIDs", "voucher_catalogos", "voucher_colecoes")) if (!v %in% names(b)) b[[v]] <- NA_character_
+  b$voucher_gbif_keys <- vapply(strsplit(dplyr::coalesce(b$voucher_colecoes, ""), SEP_VOUCHER, fixed = TRUE), function(t)
+    paste(dplyr::coalesce(chaves$gbif_key[match(t, chaves$tag)], ""), collapse = SEP_VOUCHER), "")
   b <- dplyr::transmute(b, chave, codigo, gbif_key = NA_character_, occurrenceID = NA_character_, catalogNumber = NA_character_,
-                        taxon, uf, gbif_keys_evidencia)
+                        taxon, uf, gbif_keys_evidencia, voucher_occurrenceIDs, voucher_catalogos, voucher_gbif_keys)
   x <- dplyr::bind_rows(a, b)
   dir.create(dirname(saida), showWarnings = FALSE, recursive = TRUE)
   arrow::write_parquet(x, saida)
   saida
+}
+# Recurso IPT (tag) -> datasetKey do GBIF, de destinatarios.csv e dos IPTs candidatos
+chaves_gbif <- function(dest = ler_csv_sis("destinatarios.csv"), ipts_cand = "dados/ipts_candidatos.csv") {
+  chaves <- if (!is.null(dest) && all(c("tag_ipt", "gbif_key") %in% names(dest)))
+    dplyr::distinct(dplyr::filter(dest, !is.na(tag_ipt), !is.na(gbif_key)), tag = tag_ipt, gbif_key) else
+    tibble::tibble(tag = character(), gbif_key = character())
+  chaves$gbif_key <- as.character(chaves$gbif_key)
+  if (file.exists(ipts_cand)) {
+    cand <- readr::read_csv(ipts_cand, show_col_types = FALSE, col_types = readr::cols(.default = "c"))
+    if (all(c("tag", "gbif_key") %in% names(cand)))
+      chaves <- dplyr::distinct(dplyr::bind_rows(chaves, dplyr::filter(dplyr::select(cand, tag, gbif_key), !is.na(gbif_key))), tag, .keep_all = TRUE)
+  }
+  chaves
 }
 colecoes_tem <- function(colecoes, alvo) vapply(strsplit(dplyr::coalesce(colecoes, ""), "; "), function(t) any(t %in% alvo), TRUE)
 
@@ -574,6 +709,7 @@ recomendacoes_rodada <- function(col, ctfb, gbif, data_rodada = Sys.Date(), resp
                                          stats::setNames(d$colecao, d$tag_ipt) }
   recs <- dplyr::bind_rows(col, ctfb, recs_discordancias(col, resp, nomes_colecao))
   recs <- aplicar_gbif(recs, gbif)
+  recs <- links_vouchers(recs, chaves_gbif(dest))
   recs <- aplicar_historico(recs, data_rodada, dir_h)
   recs <- aplicar_respostas(recs, resp)
   if (!is.null(resumo_csv)) {
@@ -648,7 +784,8 @@ resumo_destinatario <- function(r, p, snapshot_info = list()) {
 
 COLS_PLANILHA <- c("chave", "codigo", "confianca", "estado_dest", "primeira_vez", "resolvida_em", "occurrenceID", "catalogNumber",
                    "nome_publicado", "nome_ctfb", "taxon", "classe", "ordem", "familia", "uf", "lat", "lon",
-                   "n_registros", "n_colecoes", "n_instituicoes", "n_localidades", "n_especies", "colecoes", "exemplos", "detalhe", "atualidade",
+                   "n_registros", "n_colecoes", "n_instituicoes", "n_localidades", "n_especies", "colecoes", "vouchers", "vouchers_gbif",
+                   "exemplos", "detalhe", "atualidade",
                    "gbif_issues", "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone", "link_gbif",
                    "resposta", "justificativa")
 

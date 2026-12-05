@@ -28,3 +28,4 @@ form.resp{display:flex;gap:.3rem;flex-wrap:wrap;align-items:center}form.resp inp
 .manual{max-width:52rem;line-height:1.55}.manual table{border-collapse:collapse;width:100%;font-size:.92rem;margin:.6rem 0}
 .manual th,.manual td{border-bottom:1px solid var(--borda);padding:.4rem;text-align:left;vertical-align:top}.manual th{background:var(--verde-claro)}
 .manual code{background:var(--verde-claro);padding:0 .25rem;border-radius:4px}.linguas{margin:0 0 .5rem}
+.vouchers { margin-top: .4em; padding: .3em .5em; background: #f3f7ee; border-left: 3px solid #6a8f3c; font-size: .92em; }

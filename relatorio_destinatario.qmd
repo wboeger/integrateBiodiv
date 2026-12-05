@@ -28,6 +28,18 @@ conta <- function(est) sum(r$estado_dest %in% est)
 texto <- r |> filter(!(codigo %in% x$so_planilha))                  # COL-09 e COL-10 só na planilha
 prioridade <- texto |> filter(confianca %in% c("alta", "media"), estado_dest %in% c("nova", "persistente", "reaberta"))
 n_planilha <- sum(r$codigo %in% x$so_planilha & r$estado_dest != "resolvida")
+# vouchers (CTFB-01/02/03) como links Markdown: "[UFPR DZUP 1234](https://www.gbif.org/occurrence/...); ..."
+SEP_V <- " | "
+celula_vouchers <- function(v, l) {
+  vapply(seq_along(v), function(i) {
+    if (is.na(v[i]) || !nzchar(v[i])) return("**sem voucher publicado**")
+    t <- strsplit(v[i], SEP_V, fixed = TRUE)[[1]]
+    u <- if (!is.null(l) && !is.na(l[i])) strsplit(l[i], SEP_V, fixed = TRUE)[[1]] else character()
+    t <- gsub("([][|])", "\\\\\\1", t)
+    paste(ifelse(seq_along(t) <= length(u) & nzchar(u[seq_along(t)]), sprintf("[%s](%s)", t, u[seq_along(t)]), t), collapse = "; ")
+  }, "")
+}
+for (v in c("vouchers", "vouchers_gbif")) if (!v %in% names(r)) r[[v]] <- NA_character_
 ```
 
 **`r x$titulo`**
@@ -88,6 +100,20 @@ if (!eh_ctfb && n_planilha > 0)
   cat(sprintf("\nAlém disso, a planilha traz %s itens sobre o padrão Darwin Core e a publicação no IPT, que não entram neste texto.\n", fmt(n_planilha)))
 ```
 
+```{r}
+#| results: asis
+tem_v <- eh_ctfb && any(r$codigo %in% c("CTFB-01", "CTFB-02", "CTFB-03") & r$estado_dest != "resolvida")
+if (tem_v) {
+  cat("## Vouchers para citar no CTFB\n\n")
+  cat("Cada sugestão de **espécie nova para o Brasil** (CTFB-01) ou de **UF nova** (CTFB-02 e CTFB-03) vem com até três",
+      "espécimes-testemunho (vouchers), de instituições diferentes quando possível: instituição, coleção e número de catálogo,",
+      "com o link do registro no GBIF. **Se adotar a sugestão, cite no CTFB pelo menos um destes números de catálogo** para",
+      "justificar a presença da espécie no Brasil ou naquela UF. A lista completa está na coluna `vouchers` da planilha",
+      "(links na coluna `vouchers_gbif`). Quando aparece \"sem voucher publicado\" ou \"sem catalogNumber publicado\",",
+      "a coleção ainda não publica o número de catálogo desse registro no IPT.\n\n")
+}
+```
+
 ## Destaques (confiança alta e média)
 
 ```{r}
@@ -100,9 +126,12 @@ if (!nrow(prioridade)) {
     cat(sprintf("\n### %s: %s (%s)\n\n%s.\n\n", cod, x$rotulo[cod], itens(nrow(d)), d$detalhe[1]))
     ex <- head(d, 10)
     if (eh_ctfb) {
-      print(knitr::kable(ex |> transmute(Táxon = taxon, UF = uf, Coleções = coalesce(colecoes, as.character(n_colecoes)), Instituições = n_instituicoes,
-                                         Localidades = n_localidades,
-                                         `Outros conjuntos no GBIF` = gbif_outros_conjuntos)))
+      tab <- ex |> transmute(Táxon = taxon, UF = uf, Coleções = coalesce(colecoes, as.character(n_colecoes)), Instituições = n_instituicoes,
+                             Localidades = n_localidades,
+                             `Outros conjuntos no GBIF` = gbif_outros_conjuntos)
+      if (cod %in% c("CTFB-01", "CTFB-02", "CTFB-03"))
+        tab$`Voucher(s) a citar no CTFB` <- celula_vouchers(ex$vouchers, ex$vouchers_gbif)
+      print(knitr::kable(tab))
     } else {
       print(knitr::kable(ex |> transmute(Catálogo = coalesce(catalogNumber, occurrenceID), `Nome publicado` = nome_publicado,
                                          `Nome no CTFB` = nome_ctfb, UF = uf, GBIF = atualidade)))

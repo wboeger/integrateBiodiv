@@ -111,3 +111,19 @@ def test_manual_em_portugues_e_ingles_sem_login(cliente, cfg):
     assert "User manual" in cliente.get("/manual/en").get_data(as_text=True)
     assert cliente.get("/manual/fr").status_code == 404
     assert 'href="/manual"' in cliente.get("/").get_data(as_text=True)
+    assert 'src="img/portal_vouchers.png"' in cliente.get("/manual").get_data(as_text=True)
+    assert cliente.get("/img/portal_vouchers.png").status_code == 200
+    assert cliente.get("/manual/img/portal_vouchers.png").status_code == 200
+    assert cliente.get("/img/../manual_usuario.md").status_code == 404
+
+
+def test_painel_do_coordenador_mostra_vouchers(cliente, sessao):
+    from portal.db import Usuario, Vinculo
+    entrar(cliente, "coord@x.br")
+    cliente.post("/boas-vindas", data={"nome": "Coord", "aceito": "1", "csrf": csrf(cliente)})
+    u = sessao.query(Usuario).filter_by(email="coord@x.br").one()
+    u.vinculos.append(Vinculo(estado="aprovado", metodo="admin", tipo="coordenador", taxon="Coleoptera"))
+    sessao.commit()
+    html = cliente.get("/painel?codigo=CTFB-01").get_data(as_text=True)
+    assert "Voucher(s) para citar no CTFB" in html
+    assert '<a href="https://www.gbif.org/occurrence/999" target="_blank" rel="noopener">UFPR DZUP CAT-04</a>' in html

@@ -124,7 +124,8 @@ list(
   tar_target(recs_col, {ipt_saude; conf_dwc_arq; recorte_md5; sis_problemas_pub; recs_colecoes(registros, universo$universo, nomes_ausentes, distribuicao,
                                                                snapshot_duckdb, conf, prob_ipt,
                                                                recorte_registros = f("recorte_registros.parquet"))}),
-  tar_target(recs_ctf, {cobertura; recs_ctfb(registros, universo$universo, nomes_ausentes, distribuicao, ctfb_duckdb, instituicoes)}),
+  tar_target(recs_ctf, {cobertura; recs_ctfb(registros, universo$universo, nomes_ausentes, distribuicao, ctfb_duckdb, instituicoes,
+                                                  snapshot_db = snapshot_duckdb)}),  # 10.2 + vouchers (CTFB-01/02/03)
   tar_target(recs_gbif_in, {sis_destinatarios; sis_hierarquia; recs_para_gbif(recs_col, recs_ctf)}, format = "file"),
   # rede (api.gbif.org): roda no computador do Walter; respostas em cache por 25 dias em dados/sistema/cache_gbif/
   tar_target(recs_gbif, rodar_python("python/conferencia_gbif.py", recs_gbif_in, f("gbif_conferencia.parquet")), format = "file"),
