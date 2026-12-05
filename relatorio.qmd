@@ -148,6 +148,31 @@ validados) são devolvidos aos curadores em `output/tabelas/nomes_ausentes.csv` 
 `output/tabelas/distribuicao_corrigida.csv`. O cruzamento com os espécimes-tipo do CTFB não foi
 feito: a tabela de tipos do CTFB veio vazia na ingestão.
 
+### Além da UF: mar, bacias, substrato e tipos (etapas 4.5, 6.8 a 6.10)
+
+O CTFB guarda a distribuição só por UF, também a das espécies marinhas (UF costeira), e não tem campo de
+região marinha nem de bacia. Registros no mar contam para a UF costeira defronte; as espécies de água doce
+são avaliadas por mesorregião hidrográfica do IBGE (DHN250), como proposta de campo novo.
+
+```{r}
+dt <- tar_read(distribuicao)$tabela
+if (!"n_registros_mar" %in% names(dt)) dt$n_registros_mar <- 0
+bc <- tar_read(dist_bacias); hb <- tar_read(hab_marinho); tp <- tar_read(tipos_col)
+tibble(Indicador = c("Pares espécie-UF nova_forte sustentados por registros no mar",
+                     "Espécies de água doce com registro validado em alguma bacia",
+                     "Pares espécie-bacia com evidência forte (≥ 2 instituições, ≥ 3 localidades)",
+                     "Espécies sem 'marinho' no CTFB com evidência forte no mar aberto",
+                     "Espécimes-tipo publicados (espécies do CTFB)"),
+       Valor = c(sum(dt$status == "nova_forte" & dt$n_registros_mar > 0), n_distinct(bc$tabela$taxonid),
+                 sum(bc$tabela$status == "forte"), sum(hb$tabela$status == "forte"), nrow(tp$tabela))) |>
+  mutate(Valor = fmt(Valor)) |> gt()
+```
+
+![Novidades pelo mar (UF costeira) e por bacia hidrográfica](`r tar_read(fig_reg)[1]`)
+
+Tabelas: `output/tabelas/distribuicao_bacias.csv`, `distribuicao_bacias_macro.csv`,
+`habitat_marinho_candidatas.csv` e `material_tipo_colecoes.csv`.
+
 # Problemas encontrados nas fontes IPT
 
 Esta seção lista o que impediu ou limitou o uso de cada fonte, para devolutiva aos responsáveis pelos IPTs.

@@ -103,7 +103,8 @@ Cada pergunta usa o CTFB como referência. Os blocos A a C estão em ordem de de
   por todos os testes geográficos: tem coordenadas, está no Brasil (terra), não tem erro
   típico, não é outlier da espécie e o nome é válido ou sinônimo resolvido no CTFB. Com
   os registros validados, a pergunta é: quantas espécies têm UFs com evidência consistente
-  que o CTFB não lista? "Consistente" = duas ou mais coleções independentes e três ou mais
+  que o CTFB não lista? (O CTFB registra a distribuição marinha pela UF costeira; registros no mar
+  contam para a UF defronte, etapa 4.5.) "Consistente" = duas ou mais coleções independentes e três ou mais
   localidades. Esses são **candidatos a ampliação de distribuição**. Registros fora da UF
   do CTFB sem evidência consistente são tratados como **sinalizados para a coleção**
   (provável erro, ou ocorrência a verificar).
@@ -112,6 +113,11 @@ Cada pergunta usa o CTFB como referência. Os blocos A a C estão em ordem de de
 - **B3. Tipos.** Os espécimes-tipo que o CTFB cita (`taxon_types_and_specimen`) são
   localizáveis nos acervos publicados (por `catalogNumber` e `collectionCode`)? Quantos
   tipos citados não aparecem em nenhuma coleção publicada?
+- **B4. Outros campos do CTFB.** Além da UF, que campos do CTFB os dados das coleções podem
+  alimentar? Hoje: bacia hidrográfica das espécies de água doce (campo que o CTFB não tem;
+  proposta de campo novo), substrato marinho (espécies com espécimes no mar aberto que o CTFB não
+  dá como marinhas) e material-tipo publicado pelas coleções (`typeStatus`). Países e endemismo
+  dependem dos registros de fora do Brasil (etapa futura).
 
 ### Bloco C — Compatibilidade com a opinião dos especialistas
 - **C1.** Os grupos com CTFB mais completo e mais revisado (maior cobertura em A2) têm
@@ -220,10 +226,24 @@ homônimo/ambíguo, ausente no CTFB, identificado só até gênero ou acima. Ep�
 4.3. Outlier por espécie (nome validado; só registros dentro do Brasil e sem erro típico;
      localidades únicas a 0,01°; mínimo de 7; `cc_outl`, quantil, múltiplo 5).
      Os itens 4.2 a 4.4 são diagnósticos separados e não entram no desfecho geográfico.
-4.4. Coerência com a distribuição do CTFB por UF (mesma restrição do 4.3). A lista de UFs do
+4.4. Coerência com a distribuição do CTFB por UF (mesma restrição do 4.3; no mar, a UF costeira da 4.5). A lista de UFs do
      CTFB é incompleta ou ausente para muitas espécies; um registro numa UF não listada é
      lacuna do CTFB (candidata a inclusão, ver 6.4), não erro do registro. A distribuição e a versão
      do CTFB vêm do pacote `{faunabr}` (CRAN); a `taxon_distribution` do BiodiversidadeDB só confere.
+
+4.5. **Unidades regionais** (05/12/2026; `R/regioes.R`). O CTFB publicado (IPT do JBRJ, `{faunabr}`) guarda
+     a distribuição só por UF, também a das espécies marinhas, e não tem campo de região marinha nem de bacia.
+     Por coordenada distinta:
+     - **UF costeira no mar** (`uf_mar`): setores marinhos por UF, pela UF mais próxima da costa (Voronoi de
+       pontos da linha de costa a cada 5 km, recortado por águas interiores + mar territorial + ZEE + plataforma
+       estendida). As ilhas oceânicas já estão nas UFs do IBGE. `uf_dist` = UF do IBGE em terra, `uf_mar` no mar;
+     - **ecorregião marinha** (MEOW, Spalding et al. 2007; Marine Regions/VLIZ), descritiva; ponto além da
+       plataforma fica "oceânico fora da MEOW";
+     - **mar aberto**: ponto no mar a ≥ 5 km da terra (para o substrato marinho, 6.9);
+     - **bacia hidrográfica** em terra: Divisão Hidrográfica Nacional do IBGE (DHN250, 2021), macrorregião
+       (as 12 regiões hidrográficas da Resolução CNRH 32/2003) e mesorregião hidrográfica.
+     A conferência no GBIF de UF pelo mar e de bacia usa a geometria simplificada do setor ou da bacia (o GADM é
+     só terra e o GBIF não indexa bacias).
 
 ### 5. Comparação entre coleções (implementada)
 Desfechos: problema taxonômico, geográfico e combinado. GLMM binomial
@@ -240,7 +260,10 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
      de coleções independentes e número mínimo de registros). Lista para os curadores do
      CTFB.
 6.4. **Distribuição corrigida** (B2): usar só registros validados (coordenadas, dentro do
-     Brasil em terra, sem erro típico, sem outlier, nome válido ou sinônimo). Por espécie
+     Brasil, sem erro típico, sem outlier, nome válido ou sinônimo). Em terra vale a UF do IBGE; no
+     mar (Amazônia Azul; anfíbios não), a UF costeira defronte (4.5), com a parte marinha contada à
+     parte (`n_registros_mar`). O teste de outlier (4.3) cobre terra + 12 mn; registros na ZEE e na
+     plataforma entram sem ele. Por espécie
      e UF, contar registros, coleções e localidades distintas (0,01°) e classificar:
      - `confirmada`: a UF está no CTFB e tem registro validado;
      - `nova_forte`: a UF não está no CTFB e tem ≥2 instituições e ≥3 localidades (proposta
@@ -256,6 +279,16 @@ dos BLUPs e sensibilidade com GLM de coleção fixa. Responde A1, A4 (parte) e C
 6.6. **Identificação recente** (C2): proporção de problemas taxonômicos por ano de
      identificação (`dateIdentified`); só registros com data válida.
 6.7. **Cobertura × alinhamento por grupo** (C1): relação entre A2 e A1 por classe/ordem.
+6.8. **Distribuição por bacia** (B4; 05/12/2026): espécies de água doce no CTFB (hábitat), registros
+     validados em terra, por espécie e mesorregião hidrográfica (DHN250): `forte` = ≥ 2 instituições e
+     ≥ 3 localidades; `fraca` = menos. Saídas `distribuicao_bacias.csv` e `distribuicao_bacias_macro.csv`.
+6.9. **Substrato marinho** (B4): espécie válida cujo hábitat no CTFB não inclui "marinho", com registros
+     validados no mar aberto (≥ 5 km da terra) de ≥ 2 instituições e ≥ 3 localidades. Anfíbios fora.
+     Saída `habitat_marinho_candidatas.csv`.
+6.10. **Material-tipo publicado** (B4): registros de nome válido ou sinônimo com `typeStatus` de
+     material-tipo, para o campo de tipos do CTFB (que veio vazio, 6.5). Saída `material_tipo_colecoes.csv`.
+     Países e endemismo (registros de espécies do CTFB fora do Brasil) ficam para uma etapa futura: o
+     universo só tem registros do Brasil.
 
 ### 7. Apoio ao artigo (implementada)
 7.1. Categorias por nome distinto e por registro, comparáveis a Goodwin et al. (2015) e Zermoglio et al. (2016).
@@ -298,7 +331,10 @@ pode ter outra opinião taxonômica.
 10.1. Recomendações para as coleções (sinônimo, nome ambíguo, grafia, nome ausente, país ×
      coordenada, erro típico, fora da distribuição, coordenada verbatim, Darwin Core, IPT).
 10.2. Recomendações para o CTFB (inclusão de espécie, ampliação de UF, distribuição ausente,
-     sinonímia pouco adotada, lacunas de acervo, discordâncias de curadores). Toda sugestão de
+     sinonímia pouco adotada, lacunas de acervo, discordâncias de curadores; desde 05/12/2026 também
+     UF pela costa a partir de registros marinhos, bacia hidrográfica CTFB-08, substrato marinho CTFB-09 e
+     material-tipo CTFB-10). Bacia e substrato seguem as regras da UF nova: ≥ 2 instituições, ≥ 3
+     localidades, voucher por condição (cada espécie × bacia; cada espécie no mar) e conferência no GBIF. Toda sugestão de
      espécie nova para o Brasil ou de UF nova (CTFB-01, CTFB-02, CTFB-03) cita pelo menos um voucher
      por condição (cada espécie; cada espécie × UF): instituição, coleção e número de catálogo
      (`catalogNumber`), com o link do registro no GBIF, até 3 por condição e de instituições diferentes
@@ -338,6 +374,10 @@ suspensos até o portal estar no ar. Rodada mensal no GitHub Actions (etapa futu
   identificação; cobertura × alinhamento por grupo.
 - **Tabelas suplementares para curadores**: registros sinalizados (para as coleções) e
   listas de candidatas a omissão e a ampliação de distribuição (para o CTFB).
+- **Unidades regionais e outros campos do CTFB (4.5, 6.8–6.10)**: `distribuicao_bacias.csv`,
+  `distribuicao_bacias_macro.csv`, `habitat_marinho_candidatas.csv`, `material_tipo_colecoes.csv`,
+  `versoes_regioes.csv` e a figura `novidades_mar_e_bacias` (UF nova pelo mar por setor costeiro; espécies de
+  água doce com evidência consistente por mesorregião hidrográfica).
 - **Bloco D**: `conformidade_dwc_colecoes.csv` (uma linha por coleção), `conformidade_dwc_valores.csv`,
   `conformidade_dwc_pacote.csv`, `conformidade_dwc_termos.csv`, `conformidade_dwc_coord_virgula.csv`,
   `conformidade_dwc_relacao_problemas.csv`, `ipt_saude_achados.csv`, `ipt_saude_resumo.csv` e a figura
@@ -431,7 +471,19 @@ suspensos até o portal estar no ar. Rodada mensal no GitHub Actions (etapa futu
     computador do Walter, pronto para ser hospedado. A análise não muda. O artigo apresenta o portal
     como uma solução possível para a iluminação recíproca.
 
+21. (05/12/2026) Pedido do Walter: além da UF, avaliar regiões marinhas e bacias hidrográficas a partir das
+    coordenadas, e considerar sempre todos os campos do CTFB que os dados das coleções podem alimentar. Como
+    o CTFB publicado não tem campo de região marinha nem de bacia (a distribuição marinha está por UF costeira),
+    os registros no mar passam a contar para a UF costeira defronte (4.5, 6.4; CTFB-02/03), a ecorregião MEOW
+    entra como descritiva, a bacia (IBGE DHN250) vira proposta de campo novo para espécies de água doce
+    (6.8; CTFB-08), e entram o substrato marinho (6.9; CTFB-09) e o material-tipo publicado (6.10; CTFB-10).
+    Países e endemismo ficam para depois. A regionalização marinha foi perguntada ao Walter (setor por UF
+    costeira + MEOW recomendado; aguarda confirmação).
+
 ## Decisões em aberto
+- Regionalização marinha (decisão 21): setor marinho pela UF costeira mais próxima (implementado) ou as linhas
+  de projeção dos limites estaduais no mar do IBGE (usadas nos royalties), ou só a MEOW. Aguarda o Walter.
+- Países e endemismo do CTFB a partir dos registros de fora do Brasil (B4): exige validar também esses registros.
 - Com a etapa 1.3, o número de coleções do exterior cresce. A análise de sensibilidade 7.4 (hoje
   sem os três IPTs "repatriados") pode passar a excluir todas as coleções do exterior, para
   mostrar o quanto elas mudam os resultados (sugestão, não implementada).

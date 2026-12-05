@@ -41,17 +41,27 @@ list(
              format = "file"),                                                             # 4.1
   tar_target(erros, erros_tipicos(geo, municipios, saida = f("erros_coord.parquet")), format = "file"),  # 4.2
   tar_target(sem_pais, resumo_sem_pais(universo$sem_pais, geo)),
-  tar_target(base, registros_base(universo$universo, taxonomia, geo, erros, f("registros_base.parquet")), format = "file"),
+  # 4.5 unidades regionais: UF costeira no mar (setores por UF), ecorregião marinha (MEOW) e bacia (IBGE DHN250)
+  tar_target(regioes, baixar_regioes(), format = "file"),
+  tar_target(setores_mar, setores_marinhos_uf(poligonos), format = "file"),
+  tar_target(regioes_coord, regioes_coordenadas(geo, setores_mar, regioes, poligonos, f("regioes_coord.parquet")), format = "file"),
+  tar_target(geom_gbif, geometrias_gbif(setores_mar, regioes, f("geometrias_gbif.parquet")), format = "file"),
+  tar_target(base, registros_base(universo$universo, taxonomia, geo, erros, f("registros_base.parquet"), regioes = regioes_coord),
+             format = "file"),
   tar_target(outliers, outliers_especie(base, f("outliers.parquet")), format = "file"),      # 4.3
   # 4.4 distribuição do CTFB por UF via {faunabr} (e conferência com a taxon_distribution do BiodiversidadeDB)
   tar_target(ctfb_uf, ctfb_uf_faunabr(), format = "file"),
   tar_target(conf_faunabr, confere_faunabr(ctfb_uf, ctfb_duckdb)),
+  tar_target(ctfb_atrib, ctfb_atributos_faunabr(ctfb_uf, saida = f("ctfb_atributos.parquet")), format = "file"),  # hábitat, países
   tar_target(registros, registros_finais(base, outliers, ctfb_uf, f("registros.parquet")), format = "file"),  # 4.4
   tar_target(dados, carregar_registros(registros), format = "parquet"),
   # coleções independentes = instituições distintas (R/instituicoes.R; correções em dados/instituicoes_correcoes.csv)
   tar_target(inst_correcoes, "dados/instituicoes_correcoes.csv", format = "file"),
   tar_target(instituicoes, {inst_correcoes; ipts_candidatos; instituicoes_colecoes(universo$universo)}, format = "file"),
-  tar_target(distribuicao, distribuicao_corrigida(registros, ctfb_uf, instituicoes)),     # 6.4
+  tar_target(distribuicao, distribuicao_corrigida(registros, ctfb_uf, instituicoes)),     # 6.4 (terra + mar pela UF costeira)
+  tar_target(dist_bacias, distribuicao_bacias(registros, ctfb_atrib, instituicoes)),      # 6.8 bacias (água doce)
+  tar_target(hab_marinho, habitat_marinho(registros, ctfb_atrib, instituicoes)),          # 6.9 hábitat marinho
+  tar_target(tipos_col, material_tipo_colecoes(registros, snapshot_duckdb, instituicoes)), # 6.10 material-tipo
 
   # 5. Coleções ---------------------------------------------------------------
   tar_target(tab_universo, tabela_universo(universo$contagem)),
@@ -90,6 +100,8 @@ list(
   tar_target(sens_repat, sensibilidade_repatriados(dados)),
   tar_target(lacunas, lacunas_inventario(distribuicao)),
   tar_target(fig_lac, salvar_fig(fig_lacunas(lacunas, poligonos), "lacunas_inventario_por_uf", 7, 7), format = "file"),
+  tar_target(fig_reg, salvar_fig(fig_regioes(distribuicao, dist_bacias, setores_mar, regioes), "novidades_mar_e_bacias", 12, 7),
+             format = "file"),                                                                # 4.5 / 6.4 / 6.8
 
   # 8. Conformidade com o Darwin Core e saúde dos IPTs (skills de edalcin/biodiversityDataSkills) -------------
   # Rede: só baixa de novo se a saída ainda não existe (apague o arquivo para refazer)
@@ -125,8 +137,9 @@ list(
                                                                snapshot_duckdb, conf, prob_ipt,
                                                                recorte_registros = f("recorte_registros.parquet"))}),
   tar_target(recs_ctf, {cobertura; recs_ctfb(registros, universo$universo, nomes_ausentes, distribuicao, ctfb_duckdb, instituicoes,
-                                                  snapshot_db = snapshot_duckdb)}),  # 10.2 + vouchers (CTFB-01/02/03)
-  tar_target(recs_gbif_in, {sis_destinatarios; sis_hierarquia; recs_para_gbif(recs_col, recs_ctf)}, format = "file"),
+                                                  snapshot_db = snapshot_duckdb, bacias = dist_bacias, habitat = hab_marinho,
+                                                  tipos = tipos_col)}),  # 10.2 + vouchers (CTFB-01/02/03/08/09/10)
+  tar_target(recs_gbif_in, {sis_destinatarios; sis_hierarquia; recs_para_gbif(recs_col, recs_ctf, geometrias = geom_gbif)}, format = "file"),
   # rede (api.gbif.org): roda no computador do Walter; respostas em cache por 25 dias em dados/sistema/cache_gbif/
   tar_target(recs_gbif, rodar_python("python/conferencia_gbif.py", recs_gbif_in, f("gbif_conferencia.parquet")), format = "file"),
   tar_target(recs, {sis_respostas; sis_destinatarios; recomendacoes_rodada(recs_col, recs_ctf, ler_gbif(recs_gbif), data_rodada)}),
