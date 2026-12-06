@@ -157,6 +157,12 @@ recs_dwc_ipt <- function(conf_arq = file.path(OUT, "tabelas", "conformidade_dwc_
   dplyr::bind_rows(out)
 }
 
+# catalogNumber: do snapshot (IPT) ou, nas planilhas (arquitetura.md: Entrada por planilha), do próprio universo
+cat_universo <- function(con, universo, alias) {
+  tem <- "catalogNumber" %in% names(DBI::dbGetQuery(con, sprintf("SELECT * FROM read_parquet('%s') LIMIT 0", universo)))
+  if (tem) sprintf("coalesce(%s.\"catalogNumber\", u.\"catalogNumber\")", alias) else sprintf("%s.\"catalogNumber\"", alias)
+}
+
 # Leitura dos resultados da análise -> regras_colecoes()
 recs_colecoes <- function(registros, universo, nomes_ausentes, distribuicao, snapshot_db, conf = NULL, prob_ipt = NULL,
                           recorte_registros = NULL) {
@@ -172,11 +178,11 @@ recs_colecoes <- function(registros, universo, nomes_ausentes, distribuicao, sna
            r.fora_brasil, r.fora_zee, r.fora_jurisdicao, r.zona_jurisdicao, r.area_valida,
            r.erro_tipico, r.zero, r.lat_igual_lon, r.centroide_pais_uf, r.capital, r.instituicao,
            r.centroide_uf_mun, r.invalida, r.inversao_corrigivel AS inversao, r.outlier_f, r.uf_ctfb_status,
-           u.\"scientificName\" AS nome_publicado, c.\"catalogNumber\" AS catalogNumber, u.\"collectionCode\" AS collectionCode,
+           u.\"scientificName\" AS nome_publicado, %s AS catalogNumber, u.\"collectionCode\" AS collectionCode,
            trim(u.genus) AS genus, u.family AS familia, lower(trim(u.\"specificEpithet\")) AS epiteto, u.coord_origem
     FROM read_parquet('%s') r LEFT JOIN read_parquet('%s') u USING (\"occurrenceID\", colecao)
     LEFT JOIN cat c ON c.\"occurrenceID\" = r.\"occurrenceID\"",
-    registros, universo))
+    cat_universo(con, universo, "c"), registros, universo))
   # recorte territorial (opcional): parquet com occurrenceID, colecao, dentro_recorte
   if (!is.null(recorte_registros) && file.exists(recorte_registros)) {
     rc <- tibble::as_tibble(arrow::read_parquet(recorte_registros, col_select = c("occurrenceID", "colecao", "dentro_recorte")))
@@ -515,7 +521,7 @@ candidatos_voucher <- function(con, registros, universo, snapshot_db = NULL, ins
              %s AS \"typeStatus\"
       FROM snapv.occurrence o SEMI JOIN read_parquet('%s') r ON r.\"occurrenceID\" = o.\"occurrenceID\"
         AND r.categoria_taxonomica IN ('ausente_ctfb', 'valido', 'sinonimo') GROUP BY 1", tipo_o, registros))
-    cat_sql <- "c.\"catalogNumber\""; tipo_sql <- "c.\"typeStatus\""
+    cat_sql <- cat_universo(con, universo, "c"); tipo_sql <- "c.\"typeStatus\""
   }
   junta_cat <- if (cat_sql == "NULL::VARCHAR") "" else "LEFT JOIN catv c ON c.\"occurrenceID\" = r.\"occurrenceID\""
   cols_r <- DBI::dbGetQuery(con, sprintf("SELECT * FROM read_parquet('%s') LIMIT 0", registros))
@@ -564,6 +570,8 @@ links_vouchers <- function(recs, chaves = chaves_gbif()) {
     if (is.na(recs$voucher_occurrenceIDs[i]) || !nzchar(recs$voucher_occurrenceIDs[i])) return(NA_character_)
     k <- length(occ[[i]])
     l <- vapply(seq_len(k), function(j) {
+      # planilha de coleção sem IPT: não está no GBIF, sem link (arquitetura.md: Entrada por planilha)
+      if (length(col[[i]]) >= j && startsWith(dplyr::coalesce(col[[i]][j], ""), "planilha:")) return("")
       id <- if (length(ids[[i]]) >= j) ids[[i]][j] else ""
       if (!is.na(id) && nzchar(id)) return(paste0("https://www.gbif.org/occurrence/", id))
       ds <- chaves$gbif_key[match(if (length(col[[i]]) >= j) col[[i]][j] else NA, chaves$tag)]
@@ -750,7 +758,10 @@ recs_para_gbif <- function(col, ctfb, saida = file.path(INT, "recs_para_gbif.par
     dplyr::left_join(chaves, by = c("destino" = "tag")) |>
     dplyr::transmute(chave, codigo, gbif_key, occurrenceID, catalogNumber, taxon = dplyr::coalesce(nome_ctfb, nome_publicado), uf,
                      gbif_keys_evidencia = gbif_key)
-  b <- ctfb |> dplyr::filter(codigo %in% c("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11"), confianca_base != "baixa")
+  # itens que só existem por evidência de planilha (não publicada) não vão ao GBIF
+  if (!"evidencia_nao_publicada" %in% names(ctfb)) ctfb$evidencia_nao_publicada <- rep(FALSE, nrow(ctfb))
+  b <- ctfb |> dplyr::filter(codigo %in% c("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11"), confianca_base != "baixa",
+                             !evidencia_nao_publicada %in% TRUE)
   b <- b[casa_taxa(hierarquia_tokens(b), taxa) | colecoes_tem(b$colecoes, alvo_col), , drop = FALSE]
   # chaves GBIF das coleções que já são evidência (para contar só conjuntos independentes)
   b$gbif_keys_evidencia <- vapply(strsplit(dplyr::coalesce(b$colecoes, ""), "; "), function(t)
@@ -910,6 +921,9 @@ recomendacoes_rodada <- function(col, ctfb, gbif, data_rodada = Sys.Date(), resp
                                          stats::setNames(d$colecao, d$tag_ipt) }
   recs <- dplyr::bind_rows(col, ctfb, recs_discordancias(col, resp, nomes_colecao))
   recs <- aplicar_gbif(recs, gbif)
+  # evidência não publicada (planilha): confiança no máximo média, mesmo depois do GBIF
+  if ("evidencia_nao_publicada" %in% names(recs))
+    recs$confianca[recs$evidencia_nao_publicada %in% TRUE & recs$confianca %in% "alta"] <- "media"
   recs <- links_vouchers(recs, chaves_gbif(dest))
   recs <- aplicar_historico(recs, data_rodada, dir_h)
   recs <- aplicar_respostas(recs, resp)
@@ -1109,7 +1123,8 @@ saidas_destinatarios <- function(recs, snapshot_info, data_rodada = Sys.Date(), 
     jsonlite::write_json(res, file.path(pasta, "resumo.json"), auto_unbox = TRUE, pretty = TRUE, na = "null")
     rds <- normalizePath(file.path(pasta, "dados.rds"), mustWork = FALSE)
     saveRDS(list(pessoa = p, recs = r, titulo = titulo, data = data_rodada, snapshot = snapshot_info,
-                 rotulo = ROTULO, so_planilha = SO_PLANILHA, resumo = res), rds)
+                 rotulo = ROTULO, so_planilha = SO_PLANILHA, resumo = res,
+                 planilhas = if (p$papel[1] == "curador") relatorios_planilhas(p$tag_ipt) else list()), rds)
     html <- sprintf("relatorio_%s.html", id)
     if (renderizar) {
       st <- system2("quarto", c("render", qmd, "--quiet", "-P", paste0("dados:", rds), "--output", html), stdout = FALSE)

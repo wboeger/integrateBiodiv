@@ -169,6 +169,38 @@ if (!nrow(prioridade)) {
 }
 ```
 
+```{r}
+#| results: asis
+# arquitetura.md: Entrada por planilha (coleções sem IPT): o que foi recebido, como foi lido e o que dá para sugerir
+pl <- x$planilhas %||% list()
+SIT <- c(feito = "feito", parcial = "parcial", nao_feito = "não feito", nao_se_aplica = "não se aplica")
+if (length(pl)) {
+  cat("## Dados recebidos por planilha\n\n")
+  cat("Este relatório cobre só os campos reconhecidos como Darwin Core. Os registros da planilha não estão publicados:",
+      "não são conferidos no GBIF, os vouchers não têm link e eles não entram na análise principal do artigo.\n\n")
+  for (q in pl) {
+    cat(sprintf("### %s %s: %s\n\n", q$instituicao %||% "", q$colecao %||% "", q$arquivo %||% ""))
+    cat(sprintf("Aba %s, aprovada em %s. %s linhas lidas, %s aceitas, %s recusadas; %s registros Darwin Core.",
+                q$aba %||% "?", substr(q$aprovado_em %||% "?", 1, 10), fmt(q$n_linhas_lidas %||% 0), fmt(q$n_linhas_aceitas %||% 0),
+                fmt(q$n_linhas_rejeitadas %||% 0), fmt(q$n_registros %||% 0)))
+    if (!is.null(q$coordenadas)) cat(sprintf(" Coordenadas lidas: %s de %s.", fmt(q$coordenadas$n_lidas %||% 0), fmt(q$coordenadas$n_com_valor %||% 0)))
+    if (!isTRUE(q$consentimento)) cat(" **Sem autorização para gerar sugestões ao CTFB.**")
+    cat("\n\n")
+    m <- dplyr::bind_rows(lapply(q$mapeamento, function(z) tibble::tibble(`Coluna da planilha` = z$coluna %||% NA_character_,
+                                                                          `Termo Darwin Core` = z$termo %||% NA_character_,
+                                                                          Como = z$metodo %||% NA_character_)))
+    m <- m[!is.na(m$`Termo Darwin Core`) & m$`Termo Darwin Core` != "ignorar", , drop = FALSE]
+    if (nrow(m)) print(knitr::kable(m))
+    ign <- unlist(q$colunas_ignoradas)
+    if (length(ign)) cat("\nColunas ignoradas:", paste(ign, collapse = ", "), "\n\n")
+    mt <- dplyr::bind_rows(lapply(q$matriz, function(z) tibble::tibble(Recomendação = paste(z$codigo, z$rotulo),
+                                                                     Situação = unname(SIT[z$situacao]), Detalhe = z$detalhe %||% "")))
+    if (nrow(mt)) print(knitr::kable(mt))
+    cat("\n", paste0("- ", unlist(q$limitacoes), "\n"), "\n", sep = "")
+  }
+}
+```
+
 ## Como as recomendações foram feitas
 
 - **Referência:** CTFB, versão `r si$ctfb_versao %||% "?"``r if (!is.null(si$ctfb_pubdate) && !is.na(si$ctfb_pubdate)) paste0(" (", si$ctfb_pubdate, ")") else ""`. Nenhuma outra lista decide se um nome ou uma UF está certo.

@@ -14,6 +14,9 @@ uf_regiao <- function(uf_shp = "dados/poligonos/uf/BR_UF_2022.shp") {
 registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediarios/registros_base.parquet", regioes = NULL) {
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   DBI::dbWriteTable(con, "uf_regiao", uf_regiao(), temporary = TRUE)
+  # origem 'ipt' | 'planilha' (arquitetura.md: Entrada por planilha); universo só dos IPTs não tem a coluna
+  tem_origem <- "origem" %in% names(DBI::dbGetQuery(con, sprintf("SELECT * FROM read_parquet('%s') LIMIT 0", universo)))
+  origem_sql <- if (tem_origem) "coalesce(u.origem, 'ipt')" else "'ipt'"
   rg_sql <- if (!is.null(regioes) && file.exists(regioes)) sprintf("read_parquet('%s')", regioes) else
     "(SELECT NULL::DOUBLE AS lat, NULL::DOUBLE AS lon, NULL::DOUBLE AS inc, NULL::VARCHAR AS uf_mar, NULL::VARCHAR AS ecorregiao_marinha,
              NULL::VARCHAR AS provincia_marinha, NULL::VARCHAR AS dominio_ctfb, NULL::BOOLEAN AS meow_por_proximidade,
@@ -21,7 +24,7 @@ registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediar
              NULL::VARCHAR AS nm_mesorh WHERE false)"
   DBI::dbExecute(con, sprintf("
     COPY (
-      SELECT u.\"occurrenceID\", u.colecao, u.class AS classe, u.\"order\" AS ordem,
+      SELECT u.\"occurrenceID\", u.colecao, %s AS origem, u.class AS classe, u.\"order\" AS ordem,
         CASE WHEN u.year IS NULL OR u.year < 1700 OR u.year > 2026 THEN NULL
              WHEN u.year < 1900 THEN 1890 ELSE (u.year // 10) * 10 END AS decada,
         t.categoria_taxonomica, t.nome_validado, t.\"taxonID_ctfb\" AS taxonid_ctfb,
@@ -42,7 +45,7 @@ registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediar
       LEFT JOIN read_parquet('%s') e ON e.lat = g.lat AND e.lon = g.lon
       LEFT JOIN uf_regiao r ON r.\"SIGLA_UF\" = g.uf
       LEFT JOIN %s rg ON rg.lat = g.lat AND rg.lon = g.lon AND rg.inc IS NOT DISTINCT FROM g.inc
-    ) TO '%s' (FORMAT PARQUET)", universo, tax, geo, gsub('"decimal', 'u."decimal', gsub('"coordinateU', 'u."coordinateU', CHAVE_COORD)), erros, rg_sql, saida))
+    ) TO '%s' (FORMAT PARQUET)", origem_sql, universo, tax, geo, gsub('"decimal', 'u."decimal', gsub('"coordinateU', 'u."coordinateU', CHAVE_COORD)), erros, rg_sql, saida))
   saida
 }
 
@@ -50,12 +53,14 @@ registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediar
 # Nome validado (sinônimo -> válido); só registros dentro do Brasil e sem erro típico.
 # Unidade = localidade única da espécie (0,01° ~ 1 km): evita pseudorreplicação por
 # lotes da mesma localidade. N mínimo = 7 localidades. Método: quantil das distâncias (cc_outl).
+# Só dados publicados (origem = 'ipt'): registros de planilha não entram no cálculo nem recebem a marca.
 outliers_especie <- function(base, saida = "dados/intermediarios/outliers.parquet", min_n = 7, mltpl = 5) {
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   loc <- DBI::dbGetQuery(con, sprintf("
     SELECT nome_validado AS especie, round(lon, 2) AS lon, round(lat, 2) AS lat
     FROM read_parquet('%s')
     WHERE dentro_br AND NOT erro_tipico AND categoria_taxonomica <> 'so_genero_ou_acima' AND nome_validado IS NOT NULL
+      AND coalesce(origem, 'ipt') = 'ipt'
     GROUP BY 1, 2, 3", base))
   n_sp <- table(loc$especie)
   loc$testada <- n_sp[loc$especie] >= min_n
@@ -86,7 +91,7 @@ registros_finais <- function(base, outl, ctfb_uf, saida = "dados/intermediarios/
         FROM read_parquet('%s') b
         LEFT JOIN read_parquet('%s') o ON o.especie = b.nome_validado
           AND o.lon = round(b.lon, 2) AND o.lat = round(b.lat, 2)
-          AND b.dentro_br AND NOT b.erro_tipico),
+          AND b.dentro_br AND NOT b.erro_tipico AND coalesce(b.origem, 'ipt') = 'ipt'),
       c AS (
         SELECT b.*,
           -- 4.4 (+ 4.5): em terra vale a UF do IBGE; no mar (Amazônia Azul; anfíbios não), a UF costeira defronte (uf_dist)
