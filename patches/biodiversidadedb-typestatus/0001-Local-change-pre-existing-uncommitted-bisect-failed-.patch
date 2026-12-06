@@ -1,0 +1,83 @@
+From 92ac7d70a4799ede3755b3eecae2cd5650e0b8f2 Mon Sep 17 00:00:00 2001
+From: wboeger <wboeger@gmail.com>
+Date: Sun, 6 Dec 2026 14:40:17 -0300
+Subject: [PATCH 1/2] Local change (pre-existing, uncommitted): bisect failed
+ occurrence batches and count rejected rows
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ internal/duckstore/upsert.go | 21 +++++++++++++++++++++
+ internal/ingest/pipeline.go  | 10 ++++++++++
+ 2 files changed, 31 insertions(+)
+
+diff --git a/internal/duckstore/upsert.go b/internal/duckstore/upsert.go
+index e4ae9cf..3043185 100644
+--- a/internal/duckstore/upsert.go
++++ b/internal/duckstore/upsert.go
+@@ -45,6 +45,7 @@ var extensionTables = []string{
+ type UpsertResult struct {
+ 	Inserted int64
+ 	Updated  int64
++	Rejected int64 // linhas que o DuckDB recusou (ex.: DwC-A com colunas deslocadas)
+ }
+ 
+ // upsertChunkSize caps how many rows go into a single multi-row INSERT
+@@ -218,7 +219,27 @@ func (s *Store) UpsertTaxa(ctx context.Context, runID string, docs []map[string]
+ }
+ 
+ // UpsertOccurrences writes a batch of occurrence documents inside one transaction.
++// Local change: if the batch fails (e.g. malformed DwC-A rows), it is bisected so
++// only the offending rows are rejected and counted, instead of losing the source.
+ func (s *Store) UpsertOccurrences(ctx context.Context, runID string, docs []map[string]any) (UpsertResult, error) {
++	res, err := s.upsertOccurrencesTx(ctx, runID, docs)
++	if err == nil || len(docs) == 0 || ctx.Err() != nil {
++		return res, err
++	}
++	if len(docs) == 1 {
++		return UpsertResult{Rejected: 1}, nil
++	}
++	mid := len(docs) / 2
++	a, errA := s.UpsertOccurrences(ctx, runID, docs[:mid])
++	if errA != nil {
++		return a, errA
++	}
++	b, errB := s.UpsertOccurrences(ctx, runID, docs[mid:])
++	return UpsertResult{Inserted: a.Inserted + b.Inserted, Updated: a.Updated + b.Updated,
++		Rejected: a.Rejected + b.Rejected}, errB
++}
++
++func (s *Store) upsertOccurrencesTx(ctx context.Context, runID string, docs []map[string]any) (UpsertResult, error) {
+ 	if len(docs) == 0 {
+ 		return UpsertResult{}, nil
+ 	}
+diff --git a/internal/ingest/pipeline.go b/internal/ingest/pipeline.go
+index 19aab37..6b56056 100644
+--- a/internal/ingest/pipeline.go
++++ b/internal/ingest/pipeline.go
+@@ -172,6 +172,7 @@ func Run(ctx context.Context, rc RunConfig) (duckstore.RunRecord, error) {
+ 	var warnings []string
+ 	const maxWarnings = 100
+ 
++	fullyRejected := 0 // lotes consecutivos 100% rejeitados (fonte malformada)
+ 	flush := func() error {
+ 		if len(batch) == 0 {
+ 			return nil
+@@ -191,6 +192,15 @@ func Run(ctx context.Context, rc RunConfig) (duckstore.RunRecord, error) {
+ 			if err != nil {
+ 				return fmt.Errorf("upsert batch %d: %w", batchNum, err)
+ 			}
++			counters.RecordsRejected += res.Rejected
++			if res.Rejected > 0 && res.Inserted+res.Updated == 0 {
++				fullyRejected++
++			} else {
++				fullyRejected = 0
++			}
++			if fullyRejected >= 2 {
++				return fmt.Errorf("fonte malformada: %d lotes consecutivos 100%% rejeitados (%d linhas rejeitadas)", fullyRejected, counters.RecordsRejected)
++			}
+ 			counters.RecordsInserted += res.Inserted
+ 			counters.RecordsUpdated += res.Updated
+ 			counters.RecordsUpserted += res.Inserted + res.Updated
+-- 
+2.53.0
+

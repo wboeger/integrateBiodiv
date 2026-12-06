@@ -1,0 +1,129 @@
+From e8f5a43518202db66907e02c7baf773adb662f5d Mon Sep 17 00:00:00 2001
+From: wboeger <wboeger@gmail.com>
+Date: Sun, 6 Dec 2026 14:42:25 -0300
+Subject: [PATCH 2/2] Local change: ingest dwc:typeStatus into occurrence (with
+ migration) and add -force to re-ingest unchanged sources
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ README.md                    | 6 ++++++
+ internal/duckstore/schema.go | 8 +++++++-
+ internal/duckstore/upsert.go | 2 +-
+ internal/ingest/pipeline.go  | 3 ++-
+ internal/ingest/schema.go    | 1 +
+ main.go                      | 2 ++
+ 6 files changed, 19 insertions(+), 3 deletions(-)
+
+diff --git a/README.md b/README.md
+index 5a9544c..fb1e332 100644
+--- a/README.md
++++ b/README.md
+@@ -141,6 +141,12 @@ Arquivo DuckDB local, gerado pela execução do script e **não versionado** (ve
+ 
+ Por que DuckDB em vez de SQLite: [ADR 0001](docs/adr/0001-duckdb-sobre-sqlite.md). Glossário de domínio completo em [`CONTEXT.md`](CONTEXT.md).
+ 
++## Mudanças locais (fork do projeto integrateBiodiv, não enviadas ao upstream)
++
++- **Lotes com linhas malformadas**: um lote que o DuckDB recusa é dividido ao meio até isolar as linhas ruins, que são contadas em `recordsRejected` (a fonte não é perdida inteira).
++- **`typeStatus` na tabela `occurrence`** (termo `http://rs.tdwg.org/dwc/terms/typeStatus`): a coluna entra no esquema e é migrada em bancos antigos (`ALTER TABLE occurrence ADD COLUMN IF NOT EXISTS "typeStatus" VARCHAR`, executado ao abrir o banco). O pipeline do integrateBiodiv usa a coluna para destacar o material-tipo nos vouchers e nas séries de espécimes.
++- **`-force`**: reingere também as fontes cujo `packageId` não mudou (o normal é pulá-las). Necessário uma vez para preencher `typeStatus` nos registros já existentes.
++
+ ## Documentação
+ 
+ | Arquivo | Descrição |
+diff --git a/internal/duckstore/schema.go b/internal/duckstore/schema.go
+index 7b4e635..63b4ba3 100644
+--- a/internal/duckstore/schema.go
++++ b/internal/duckstore/schema.go
+@@ -120,6 +120,7 @@ var ddlStatements = []string{
+ 		"dynamicProperties" VARCHAR,
+ 		"otherCatalogNumbers" VARCHAR,
+ 		"occurrenceRemarks" VARCHAR,
++		"typeStatus" VARCHAR,
+ 		"hasSuspectCoordinates" BOOLEAN,
+ 		"ingestRunId" VARCHAR,
+ 		"ingestedAt" TIMESTAMP
+@@ -205,8 +206,13 @@ var ddlStatements = []string{
+ 	)`,
+ }
+ 
++// migrations add columns to databases created by an older version (local change).
++var migrations = []string{
++	`ALTER TABLE occurrence ADD COLUMN IF NOT EXISTS "typeStatus" VARCHAR`, // dwc:typeStatus
++}
++
+ func createSchema(ctx context.Context, db *sql.DB) error {
+-	for _, stmt := range ddlStatements {
++	for _, stmt := range append(ddlStatements, migrations...) {
+ 		if _, err := db.ExecContext(ctx, stmt); err != nil {
+ 			return fmt.Errorf("exec ddl: %w", err)
+ 		}
+diff --git a/internal/duckstore/upsert.go b/internal/duckstore/upsert.go
+index 3043185..91da338 100644
+--- a/internal/duckstore/upsert.go
++++ b/internal/duckstore/upsert.go
+@@ -33,7 +33,7 @@ var occurrenceColumns = []string{
+ 	"specificEpithet", "infraspecificEpithet", "taxonRank", "vernacularName", "taxonRemarks", "institutionCode",
+ 	"collectionCode", "ownerInstitutionCode", "datasetName", "datasetID", "informationWithheld",
+ 	"dataGeneralizations", "dynamicProperties", "otherCatalogNumbers", "occurrenceRemarks",
+-	"hasSuspectCoordinates", "ingestRunId", "ingestedAt",
++	"typeStatus", "hasSuspectCoordinates", "ingestRunId", "ingestedAt",
+ }
+ 
+ var extensionTables = []string{
+diff --git a/internal/ingest/pipeline.go b/internal/ingest/pipeline.go
+index 6b56056..f7f5ce6 100644
+--- a/internal/ingest/pipeline.go
++++ b/internal/ingest/pipeline.go
+@@ -25,6 +25,7 @@ type RunConfig struct {
+ 	Tipo           string // "taxa" or "ocorrencias", recorded on the ingest_runs audit row
+ 	IPTURLOverride string // DwC-A download URL for this run (built from the IPT sources CSV)
+ 	DryRun         bool
++	Force          bool // ignore the unchanged-packageId skip (local change)
+ 	Log            *slog.Logger
+ 	Store          *duckstore.Store
+ 	Binary         string
+@@ -117,7 +118,7 @@ func Run(ctx context.Context, rc RunConfig) (duckstore.RunRecord, error) {
+ 
+ 	// Skip if dataset version unchanged since last successful ingest.
+ 	// Uses packageId (EML root attribute) as primary version fingerprint.
+-	if !rc.DryRun && rc.Store != nil {
++	if !rc.DryRun && !rc.Force && rc.Store != nil {
+ 		if last, err := rc.Store.LastSuccessfulRun(ctx, sourceStr); err == nil {
+ 			curPkg := archive.Metadata.PackageID
+ 			if curPkg != "" && curPkg == last.DwCA.PackageID {
+diff --git a/internal/ingest/schema.go b/internal/ingest/schema.go
+index 7d365b4..eb0e371 100644
+--- a/internal/ingest/schema.go
++++ b/internal/ingest/schema.go
+@@ -164,6 +164,7 @@ var occurrencesSchema = CollectionSchema{
+ 		{Name: "dynamicProperties", Type: ftString},
+ 		{Name: "otherCatalogNumbers", Type: ftString},
+ 		{Name: "occurrenceRemarks", Type: ftString},
++		{Name: "typeStatus", Type: ftString}, // dwc:typeStatus (local change)
+ 		// Computed/provenance fields never appear in raw records.
+ 		{Name: "hasSuspectCoordinates", Type: ftString},
+ 		{Name: "ingestRunId", Type: ftString},
+diff --git a/main.go b/main.go
+index 7fe2a5f..0f8784d 100644
+--- a/main.go
++++ b/main.go
+@@ -35,6 +35,7 @@ func run() int {
+ 		cfgPath       = flag.String("config", ".env", "caminho para o arquivo .env")
+ 		logLevel      = flag.String("log-level", "", "nível de log: debug, info, warn, error")
+ 		ver           = flag.Bool("version", false, "imprime versão e sai")
++		force         = flag.Bool("force", false, "reingere mesmo as fontes com packageId inalterado (ex.: para preencher uma coluna nova como typeStatus)")
+ 		updateSources = flag.Bool("update-sources", false, "sincroniza ipt_sources.csv com o inventário de cada IPT (core=OCCURRENCE) e sai, sem ingerir")
+ 	)
+ 	flag.Parse()
+@@ -153,6 +154,7 @@ func run() int {
+ 			Tipo:           src.Tipo,
+ 			IPTURLOverride: src.DwCAURL(),
+ 			DryRun:         *dryRun,
++			Force:          *force,
+ 			Log:            log,
+ 			Store:          store,
+ 			Binary:         "biodiversidade-online",
+-- 
+2.53.0
+

@@ -359,7 +359,8 @@ série de espécimes que usa o nome, com as coleções. Escolhas:
   existentes, e ganhou a opção `-force`, que reingere as fontes com `packageId` inalterado (normalmente puladas).
   Testado num banco temporário com a coleção de Acari do INPA: 20 holótipos, 22 parátipos e 1 alótipo. Uma reingestão
   com `-force` preenche a coluna nos registros existentes; depois disso, o pipeline (`tar_make()`) destaca o material-tipo
-  sem nenhuma mudança no R.
+  sem nenhuma mudança no R. Como o BiodiversidadeDB é de outro autor, as mudanças ficam como patches em
+  `patches/biodiversidadedb-typestatus/` (ver o LEIAME.md de lá para aplicar).
 
 ## Regiões marinhas, bacias e os demais campos do CTFB (05/12/2026; código pronto, pipeline a reexecutar)
 
