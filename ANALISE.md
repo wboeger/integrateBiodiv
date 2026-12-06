@@ -269,7 +269,7 @@ territorial → ZEE (inclui a zona contígua) → plataforma estendida → fora.
 **Erro estrito** (`registros_finais()`, `sql_fora_jurisdicao()`): `fora_jurisdicao` = tem coordenada e, para Amphibia,
 fora da terra e águas interiores e fora do raio de incerteza; para os demais animais, fora da jurisdição e fora do raio.
 `prob_geo` passa a ser `fora_jurisdicao`; `prob_geo_12mn` (critério anterior) e `prob_geo_zee` são sensibilidade, com os
-modelos `sens_12mn` e `sens_zee`. Escolhas minhas, a conferir:
+modelos `sens_12mn` e `sens_zee`. Escolhas confirmadas pelo Walter em 04/12/2026 (exceto a referência do IBGE, que ele vai enviar):
 - registros sem classe atribuída seguem a regra geral (Amazônia Azul);
 - a plataforma estendida entra inteira (recomendação da CLCS + pleito), como no recorte e na definição de Amazônia Azul;
 - o teste de sinal invertido / lat-lon trocadas roda para todo ponto fora da terra e águas interiores, mas no registro só
