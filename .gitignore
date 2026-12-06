@@ -35,3 +35,6 @@ dados/sistema/historico/
 # portal (etapa 10.7)
 .env
 dados/portal/
+# planilhas de coleções sem IPT (dados não publicados): só o README vai para o git
+dados/planilhas/*
+!dados/planilhas/README.md

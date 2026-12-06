@@ -6,3 +6,5 @@ rapidfuzz
 python-dwca-reader
 requests
 pytest
+xlrd>=2.0  # leitura de planilhas .xls (python/planilhas)
+openpyxl
