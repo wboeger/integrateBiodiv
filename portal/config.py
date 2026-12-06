@@ -45,6 +45,8 @@ class Config:
     dir_sistema: str = "dados/sistema"           # respostas.csv, destinatarios.csv
     dir_caixa_saida: str = "dados/portal/caixa_saida"  # e-mails em .eml quando EMAIL_MODO=arquivo
     dir_manuais: str = "docs"                     # manual_usuario.md (pt) e user_manual.md (en)
+    dir_planilhas: str = "dados/planilhas"        # planilhas aprovadas, já em Darwin Core (lidas pelo pipeline)
+    dir_planilhas_recebidas: str = "dados/portal/planilhas"  # arquivos enviados pelos curadores (originais)
     arquivo_chave: str = "dados/portal/chave_secreta"  # SECRET_KEY gerada e guardada quando não é informada
     email_modo: str = "arquivo"                  # arquivo | smtp | console
     email_remetente: str = "Coleções ↔ CTFB <nao-responda@localhost>"
@@ -78,6 +80,8 @@ class Config:
             dir_caixa_saida=e("PORTAL_CAIXA_SAIDA", cls.dir_caixa_saida),
             arquivo_chave=e("PORTAL_ARQUIVO_CHAVE", cls.arquivo_chave),
             dir_manuais=e("PORTAL_DIR_MANUAIS", cls.dir_manuais),
+            dir_planilhas=e("PORTAL_DIR_PLANILHAS", cls.dir_planilhas),
+            dir_planilhas_recebidas=e("PORTAL_DIR_PLANILHAS_RECEBIDAS", cls.dir_planilhas_recebidas),
             email_modo=e("EMAIL_MODO", cls.email_modo),
             email_remetente=e("EMAIL_REMETENTE", cls.email_remetente),
             smtp_host=e("SMTP_HOST", ""),

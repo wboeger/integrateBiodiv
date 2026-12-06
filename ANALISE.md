@@ -20,6 +20,7 @@ flowchart LR
   J --> M[relatorio.qmd]
   K --> M
   L --> M
+  P[planilhas aprovadas: coleções sem IPT] -.->|"universo_todos, origem = planilha"| D
 ```
 
 ## Dados
@@ -331,3 +332,151 @@ Exploração inicial no GBIF (03/12/2026, navegador): 956 datasets publicados fo
 animais com `country` = BR; 612 são servidos por IPT. Primeira rodada completa do script: pendente (a API do GBIF
 não é acessível da nuvem; roda no Mac do Walter).
 Testes: `tests/python/test_ipts_internacionais.py` (GBIF simulado, sem rede).
+
+- **Candidatos = a própria evidência da regra** (`candidatos_voucher()`): para CTFB-01, os registros do nome ausente do
+  CTFB (`ausente_ctfb`), preferindo os dentro da jurisdição (`fora_jurisdicao` falso); para CTFB-02/03, os registros
+  validados da etapa 6.4 na UF (mesmo filtro de `distribuicao_corrigida()`). Assim o voucher citado é sempre um dos
+  espécimes que sustentam a sugestão. `catalogNumber` vem do snapshot pelo `occurrenceID`, como nas sugestões às coleções.
+- **Até 3 por condição, de instituições diferentes** (`escolher_vouchers()`): um voucher de cada instituição antes do
+  segundo da mesma, primeiro os que têm `catalogNumber`. Três dão ao coordenador escolha (e mostram a independência
+  exigida pelo limiar de ≥ 2 instituições) sem encher a planilha. Constante `MAX_VOUCHERS`.
+- **Texto** `INSTITUIÇÃO COLEÇÃO catalogNumber`, sem repetir a sigla quando o número já a traz (`texto_voucher()`). Sem
+  `catalogNumber`, o texto diz "sem catalogNumber publicado" e mostra o `occurrenceID` (sinal para o curador publicar o
+  número); condição sem nenhum candidato fica com `n_vouchers = 0` e "sem voucher publicado".
+- **Link no GBIF**: a conferência (`conferencia_gbif.py`, `conferir_vouchers()`) procura cada voucher pelo `occurrenceID` no
+  conjunto de dados da coleção, depois pelo `catalogNumber`, e devolve a chave do registro (`gbif_voucher_ids`). Quando não
+  acha (ou o item não passou pela conferência, como CTFB-03 de confiança baixa), o link é a busca no GBIF pelo conjunto e
+  pelo número (`links_vouchers()`), que não depende de rede na hora de gerar o relatório.
+- **Fora da `evidencia`**: trocar de voucher entre rodadas não reabre uma sugestão marcada como não adotada.
+- **Onde aparece**: planilha (colunas `vouchers`, `vouchers_gbif`), relatório do coordenador (seção "Vouchers para citar no
+  CTFB" e coluna nas tabelas de CTFB-01/02/03) e portal (cada item, relatório e planilha gerados na hora). O modelo
+  `portal/templates/relatorio.html`, que o `.gitignore` excluía por engano (por isso o CI do portal falhava), foi refeito
+  e versionado.
+- **Testes**: `tests/testthat/test-vouchers.R`, asserções novas em `test-saidas.R`, `tests/python` (chave GBIF de cada
+  voucher) e `tests/portal` (painel, relatório e planilha do coordenador).
+
+### Série de espécimes dos nomes novos e material-tipo (05/12/2026)
+
+Pedido do Walter: nomes novos também se apoiam em espécimes depositados, então a sugestão de inclusão (CTFB-01) lista a
+série de espécimes que usa o nome, com as coleções. Escolhas:
+
+- **Série = todos os registros do nome ausente do CTFB** (os mesmos candidatos de `candidatos_voucher()`), agrupados por
+  coleção (`serie_especimes()`). No texto (relatório, portal) até 60 espécimes, com o aviso de quantos faltam; na planilha,
+  um por linha, até 500 por nome (`MAX_SERIE_JSON`), em formato JSON na coluna `serie_json`. Os limites evitam células e
+  arquivos gigantes para nomes muito usados; o total exato fica em `n_especimes_serie`.
+- **Só CTFB-01.** Para UF nova (CTFB-02/03) os vouchers bastam: a pergunta é a presença na UF, não a validade do nome.
+- **Material-tipo** (`typeStatus` do snapshot, quando existe): reconhecido por `eh_tipo()` (contém "typ"/"tipo" e não é
+  "not a type"/"não tipo"), vem primeiro na série e na escolha dos vouchers, e aparece entre parênteses e na coluna
+  `material_tipo`. Se o snapshot não tiver a coluna, tudo funciona sem ela.
+- Testes novos em `tests/testthat/test-vouchers.R`, `test-saidas.R` e `tests/portal`.
+- **typeStatus no snapshot (06/12/2026).** O snapshot de 04/12 não tinha `typeStatus` em `occurrence` (só a tabela
+  `taxon_types_and_specimen`, do CTFB), por isso a rodada de 06/12 saiu sem material-tipo (0 em CTFB-01 e CTFB-10).
+  O fork local do BiodiversidadeDB (`vendor/BiodiversidadeDB`, mudança local, sem push) passou a importar o termo
+  `dwc:typeStatus` na tabela `occurrence`, com migração (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) para bancos
+  existentes, e ganhou a opção `-force`, que reingere as fontes com `packageId` inalterado (normalmente puladas).
+  Testado num banco temporário com a coleção de Acari do INPA: 20 holótipos, 22 parátipos e 1 alótipo. Uma reingestão
+  com `-force` preenche a coluna nos registros existentes; depois disso, o pipeline (`tar_make()`) destaca o material-tipo
+  sem nenhuma mudança no R. Como o BiodiversidadeDB é de outro autor, as mudanças ficam como patches em
+  `patches/biodiversidadedb-typestatus/` (ver o LEIAME.md de lá para aplicar).
+
+## Regiões marinhas, bacias e os demais campos do CTFB (05/12/2026; código pronto, pipeline a reexecutar)
+
+Pedido do Walter: além da UF, avaliar as regiões marinhas ("como no CTFB") e as bacias hidrográficas a partir das
+coordenadas, e considerar sempre todos os campos do CTFB que os dados das coleções podem alimentar.
+
+**O que o CTFB tem.** Conferido no snapshot usado (`{faunabr}` 1.58, IPT do JBRJ) e na busca pública do site: a
+distribuição é só por UF (`distribution.txt`: `locationID` BR-UF, `countryCode`, `establishmentMeans`); o perfil traz
+`lifeForm` e `habitat` (MARINHO, AGUA_DOCE, TERRESTRE…); a busca acrescenta região (derivada da UF), endemismo e origem.
+**Não há campo de região marinha nem de bacia.** As espécies marinhas estão nas UFs costeiras: 9.756 das 11.265 espécies
+válidas com hábitat só marinho têm UF; 1.509 não têm nenhuma. Até aqui a etapa 6.4 usava só registros em terra, então
+os espécimes marinhos nunca geravam sugestão de UF.
+
+**Escolhas (registradas como manda o CLAUDE.md):**
+- *UF costeira no mar* (mantida além da MEOW, porque as espécies marinhas do CTFB também têm UF): setores marinhos pela UF mais próxima da costa (Voronoi de pontos da costa a cada 5 km, em
+  EPSG:5880, recortado por águas interiores + mar territorial + ZEE + plataforma estendida). Justificativa: é como o CTFB
+  já codifica a distribuição marinha, e permite usar os registros marinhos nas mesmas regras de UF nova. Alternativa: as
+  linhas de projeção dos limites estaduais no mar do IBGE (royalties), que diferem do critério de proximidade longe da
+  costa.
+- *Domínio biogeográfico marinho*: o Walter mostrou (print) que o workspace do CTFB tem o campo "Marine Biogeographic
+  Domain" com as províncias MEOW (Northern Brazil Continental Shelf, Tropical e Warm Temperate Southwestern Atlantic),
+  as ecorregiões do Brasil e "Oceanic islands"; o campo não sai no IPT nem na busca pública. Usamos a camada
+  `Ecoregions:ecoregions` do Marine Regions (VLIZ; Spalding et al. 2007), com a província por tabela fixa
+  (`MEOW_BR`); ponto no mar brasileiro fora dos polígonos recebe a ecorregião mais próxima (`meow_por_proximidade`).
+  Sem exportação do campo, o CTFB-11 pede "conferir e marcar" em vez de afirmar que falta.
+- *Bacia*: IBGE, Bacias e Divisões Hidrográficas do Brasil (DHN250, 2021): macrorregião (as 12 regiões hidrográficas da
+  Resolução CNRH 32/2003, também as da ANA) e mesorregião hidrográfica. Sugestões (CTFB-08) por espécie × mesorregião,
+  só para espécies de água doce no CTFB (hábitat), porque a bacia não descreve espécies terrestres. Alternativa não usada:
+  ecorregiões de água doce (FEOW, Abell et al. 2008), mais biogeográficas porém não oficiais no Brasil.
+- *Substrato marinho* (CTFB-09): só registros no mar aberto (≥ 5 km da terra, mesmo buffer de costa do recorte), para não
+  tomar ponto costeiro impreciso de espécie terrestre ou de água doce como evidência marinha.
+- *Material-tipo* (CTFB-10): informativo; a tabela de tipos do CTFB veio vazia, então não há comparação, só a lista do que
+  as coleções publicam como tipo para o coordenador registrar.
+- *Limiares e vouchers*: os da UF nova (≥ 2 instituições, ≥ 3 localidades; voucher por condição, até 3, de instituições
+  diferentes, tipo primeiro).
+- *GBIF*: o GADM do GBIF é só terra e o GBIF não indexa bacias; a conferência de UF pelo mar (evidência só marinha) e de
+  bacia usa a geometria simplificada (≤ 250 vértices, anti-horária) do setor ou da bacia, sem exigir `country`.
+- *Outlier*: o teste da 4.3 cobre terra + 12 mn; registros na ZEE e na plataforma entram na 6.4 sem ele (limitação).
+- *Países e endemismo*: não implementados; exigem validar os registros de espécies do CTFB fora do Brasil, que o universo
+  da análise exclui (filtro 2.3).
+
+**Efeito esperado nos números:** mais pares espécie-UF avaliados na 4.4 e na 6.4 (os marinhos), logo mais `confirmada` e
+`nova_*`; a Tabela de lacunas (7.3) também muda. Os números do artigo dependem da próxima rodada do pipeline.
+
+## Entrada por planilha: coleções sem IPT (etapa 11; 06/12/2026; código pronto, pipeline a reexecutar)
+
+Pedido e desenho do Walter (06/12/2026). Implementação em `python/planilhas/` (leitura e mapeamento), `portal/planilhas.py`
+(envio, consentimento, aprovação) e `R/planilhas.R` (pipeline).
+
+```mermaid
+flowchart LR
+  U["curador(a) envia .xlsx/.xls/.csv<br/>+ consentimento"] --> M["mapeamento DwC<br/>(perguntas no portal)"]
+  M --> A{"aprovação do<br/>administrador"}
+  A -->|aprovada| D["dados/planilhas/slug/<br/>registros.parquet"]
+  D --> UT["universo_todos<br/>(IPT + planilhas, origem)"]
+  IPT["universo dos IPTs"] --> UT
+  IPT --> ART["artigo: só origem = ipt"]
+  UT --> R["registros"]
+  R --> RI["registros_ipt"] --> ART
+  R --> RC["recs_col<br/>(COL da planilha)"]
+  R --> RCT["registros_ctfb<br/>(IPT + planilhas com consentimento)"] --> CP["recs_ctf_pla"]
+  RI --> CI["recs_ctf_ipt"]
+  CI --> CB["combinar_ctfb: só-planilha =<br/>evidência não publicada, máx. média"]
+  CP --> CB
+```
+
+Escolhas (conservadoras quando o texto não decide):
+
+- **Quem envia**: qualquer pessoa com conta no portal; cada envio fica pendente até o administrador aprovar (como o
+  cadastro de IPT sem EML). A aprovação cria o vínculo de curador(a) com a coleção `planilha:<slug>`. Exigir um
+  vínculo de curador já aprovado antes do envio fica como decisão em aberto.
+- **Lista de termos**: termos recomendados do Simple Darwin Core (TDWG, versão 2025-06-12; 198 termos), gerada do
+  `term_versions.csv` das biodiversityDataSkills, com definição em português escrita aqui e a definição oficial em inglês.
+- **Pontuação**: exato 1,0; sinônimo 0,92; sinônimo contido no cabeçalho 0,75; semelhança de texto no máximo 0,70
+  (só sugere); pelos valores no máximo 0,85. Valores incompatíveis vetam o palpite do cabeçalho (ex.: "Data" com
+  nomes de espécies). Empate entre termos vira pergunta. Cabeçalhos repetidos são avaliados um a um.
+- **Modo hospedeiro**: candidatos a nome de parasito saem das colunas marcadas como `parasitas`; siglas em
+  maiúsculas, palavras comuns, números e células de ausência ou negação ("Negativo", "não foram coletados") não são
+  candidatos. Abreviações curtas (ex.: "Gyro") vêm desmarcadas: o curador decide.
+- **Coordenadas**: graus decimais, graus-minutos(-segundos) com ou sem símbolo, vírgula decimal; hemisfério padrão
+  sul/oeste só com confirmação; UTM não é convertido (fica em `verbatimCoordinates`, com zona e datum informados).
+  O relatório conta as coordenadas lidas e as não lidas.
+- **País e UF**: nenhum país é presumido. País ou UF citados no texto da localidade só preenchem `country` e
+  `stateProvince` com confirmação. Sem país, o registro só entra no universo "sem país" (se tiver coordenada).
+- **Datas**: dia/mês ambíguo é decidido pela ordem predominante na coluna e sinalizado no relatório.
+- **Duplicados com o IPT**: chave = instituição (correção manual ou `institutionCode`, normalizados) + número de
+  catálogo sem a sigla da instituição na frente, sem pontuação e sem zeros à esquerda. Na dúvida, não é duplicado.
+  Os espécimes que ainda não estão no IPT vão para `dados/planilhas/<slug>/fora_do_ipt.csv` (fora do git).
+- **Artigo**: `universo.parquet` continua só com IPT; os alvos do artigo usam `registros_ipt` (`origem = 'ipt'`).
+  Sem planilha aprovada, os resultados são idênticos aos de antes.
+- **Outlier da espécie**: calculado só com o IPT; registros de planilha não recebem a marca (COL-11 não feito).
+- **CTFB**: duas rodadas de `recs_ctfb()`, uma só com IPT e outra com IPT + planilhas com consentimento
+  (distribuição por UF e por bacia recalculadas em `dados/intermediarios/ctfb_com_planilhas/`; hábitat marinho,
+  material-tipo e domínio marinho só com IPT nesta versão). Vale a versão do IPT de cada item; o que só existe por
+  causa das planilhas entra marcado "evidência não publicada (planilha)", com confiança no máximo média, sem
+  conferência no GBIF e sem link de voucher. Os nomes ausentes do CTFB também são recalculados com as planilhas
+  (uma vez para as coleções, outra só com as que autorizam o CTFB); sem planilha, nada roda de novo.
+- **UF sem coordenada**: não gera CTFB-02 (a UF da evidência vem da coordenada); listada em
+  `uf_sem_coordenada.csv`. Nenhum centroide de município.
+- **Testes**: `tests/python/test_planilhas.py` (34, sintéticos), `tests/python/test_planilhas_lempe.py` (só local,
+  com a planilha real do LEMPE fora do git; caminho em `LEMPE_XLSX`), `tests/portal/test_planilhas_portal.py` (3) e
+  `tests/testthat/test-planilhas.R` (7 blocos). O pipeline não foi reexecutado: havia um `tar_make` em andamento.

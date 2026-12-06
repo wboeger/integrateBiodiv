@@ -2,6 +2,7 @@
 # Decisão do Walter (02/12/2026): "coleções independentes" = INSTITUIÇÕES distintas. Dois recursos IPT
 # da mesma instituição (ex.: MPEG Ophidia e MPEG Lacertilia) contam como uma só fonte de evidência.
 # A instituição de cada recurso vem, nesta ordem:
+#   0. planilha de coleção sem IPT (colecao "planilha:<slug>"): a instituição declarada no envio (metadados.json);
 #   1. dados/instituicoes_correcoes.csv (colecao, instituicao), revisão manual;
 #   2. institutionCode majoritário no recurso (> 50% dos registros), normalizado;
 #   3. organização publicadora no GBIF (dados/ipts_candidatos.csv, coluna instituicao);
@@ -17,7 +18,8 @@ normaliza_inst <- function(x) {
 
 # Pura: escolhe a instituição de cada coleção a partir das contagens de institutionCode
 # cod : colecao, institutionCode, n   | pub : colecao, instituicao   | cor : colecao, instituicao
-escolher_instituicao <- function(colecoes, cod = NULL, pub = NULL, cor = NULL, min_frac = 0.5) {
+# pla : colecao, instituicao das planilhas aprovadas (arquitetura.md: Entrada por planilha), prioridade máxima
+escolher_instituicao <- function(colecoes, cod = NULL, pub = NULL, cor = NULL, min_frac = 0.5, pla = NULL) {
   out <- tibble::tibble(colecao = unique(colecoes), instituicao = NA_character_, fonte = NA_character_)
   usa <- function(d, fonte) {
     if (is.null(d) || !nrow(d)) return(invisible())
@@ -26,6 +28,7 @@ escolher_instituicao <- function(colecoes, cod = NULL, pub = NULL, cor = NULL, m
     out$instituicao[ok] <<- d$instituicao[m[ok]]
     out$fonte[ok] <<- fonte
   }
+  if (!is.null(pla)) usa(dplyr::mutate(pla, instituicao = normaliza_inst(instituicao)), "planilha")
   usa(cor, "correcao_manual")
   if (!is.null(cod) && nrow(cod)) {
     cod$institutionCode <- normaliza_inst(cod$institutionCode)
@@ -43,14 +46,15 @@ escolher_instituicao <- function(colecoes, cod = NULL, pub = NULL, cor = NULL, m
 
 # Leitura: grava dados/intermediarios/instituicoes.parquet (lido também pelo Python) e uma tabela para revisão
 instituicoes_colecoes <- function(universo, ipts_cand = "dados/ipts_candidatos.csv",
-                                  correcoes = "dados/instituicoes_correcoes.csv", saida = file.path(INT, "instituicoes.parquet")) {
+                                  correcoes = "dados/instituicoes_correcoes.csv", saida = file.path(INT, "instituicoes.parquet"),
+                                  planilhas = NULL) {
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   cod <- tibble::as_tibble(DBI::dbGetQuery(con, sprintf(
     "SELECT colecao, \"institutionCode\", count(*) AS n FROM read_parquet('%s') GROUP BY 1, 2", universo)))
   pub <- if (file.exists(ipts_cand)) readr::read_csv(ipts_cand, show_col_types = FALSE, col_types = readr::cols(.default = "c")) |>
     dplyr::transmute(colecao = tag, instituicao) |> dplyr::distinct(colecao, .keep_all = TRUE)
   cor <- if (file.exists(correcoes)) readr::read_csv(correcoes, show_col_types = FALSE, col_types = readr::cols(.default = "c"))
-  inst <- escolher_instituicao(unique(cod$colecao), cod, pub, cor)
+  inst <- escolher_instituicao(unique(cod$colecao), cod, pub, cor, pla = planilhas)
   dir.create(dirname(saida), showWarnings = FALSE, recursive = TRUE)
   arrow::write_parquet(inst, saida)
   dir.create(file.path(OUT, "tabelas"), showWarnings = FALSE, recursive = TRUE)

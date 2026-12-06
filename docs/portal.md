@@ -60,6 +60,8 @@ flowchart LR
   M --> N["cadastro: IPTs da coleção<br/>ou táxons do CTFB"]
   N -->|"EML ou lista confere"| F
   N -->|"senão"| O["aprovação da<br/>coordenação geral"] --> F
+  P["coleção sem IPT:<br/>envio de planilha + consentimento"] --> Q["mapeamento DwC<br/>(perguntas)"] --> O
+  O -->|"planilha aprovada"| R["dados/planilhas/slug/<br/>(lido pelo pipeline)"] --> B
 ```
 
 ## Quem vê o quê
@@ -68,7 +70,7 @@ flowchart LR
 |---|---|---|
 | Curador(a) | Sugestões COL-01 a COL-11 dos recursos IPT aprovados no cadastro dele(a) | `tipo_destino = colecao` e `destino` no cadastro |
 | Coordenador(a) do CTFB | Sugestões CTFB-01 a CTFB-11 dentro dos táxons cadastrados | o táxon aparece na `hierarquia` do item (mesma regra de `casa_taxa()` no R, com `hierarquia_extra.csv`) |
-| Coordenação geral (`ADMIN_EMAILS`) | Cadastros pendentes, pessoas, rodadas e estatísticas de resposta | aprova ou recusa vínculos |
+| Coordenação geral (`ADMIN_EMAILS`) | Cadastros pendentes, planilhas pendentes, pessoas, rodadas e estatísticas de resposta | aprova ou recusa vínculos e planilhas |
 
 Uma pessoa pode ter os dois papéis (ex.: curadora de uma coleção e coordenadora de um grupo).
 
@@ -140,6 +142,22 @@ como volumes.
 6. Opcional: ORCID (`ORCID_CLIENT_ID`, `ORCID_CLIENT_SECRET`), registrado em https://orcid.org/developer-tools com o
    endereço de retorno `BASE_URL/orcid/retorno`.
 
+## Planilhas de coleções sem IPT (etapa 11; 06/12/2026)
+
+Página **Planilhas** (`/planilhas`): o(a) curador(a) envia `.xlsx`, `.xls` ou `.csv` com a sigla da instituição, o
+nome da coleção e, se quiser, o consentimento "Autorizo que estes dados não publicados gerem sugestões ao CTFB"
+(texto e data guardados em `envio_planilha`). A tela de mapeamento (`/planilhas/<id>`) usa `python/planilhas`:
+primeira pergunta (o que cada linha representa), tabela de colunas (definição em português, 5 exemplos, termo
+proposto, `ignorar`), nomes de parasitos (modo hospedeiro) e, quando preciso, hemisfério, UTM e país/UF da
+localidade. Pronto o mapeamento, o envio fica **pendente** (`estado`: mapeando → pendente → aprovado | recusado)
+até a coordenação aprovar em **Administração**. Na aprovação, o portal grava `dados/planilhas/<slug>/`
+(`registros.parquet`, `mapeamento.json`, `relatorio_mapeamento.json`, `metadados.json` com consentimento e aprovação)
+e cria o vínculo de curador(a) com a coleção `planilha:<slug>`; as sugestões dela entram no painel a partir da
+rodada seguinte. O relatório gerado na hora ganha a seção "Dados recebidos por planilha" (mapeamento, colunas
+ignoradas, matriz de aplicabilidade e limitações). O arquivo original fica em `dados/portal/planilhas/<id>/`
+(`PORTAL_DIR_PLANILHAS_RECEBIDAS`), com nome interno fixo. Toda célula de texto escrita em `.xlsx` passa por
+`celula_segura()` (`= + - @` ganham apóstrofo). Na exclusão da conta, o envio fica registrado sem a pessoa.
+
 ## Privacidade (LGPD)
 
 O portal guarda e-mail, nome, ORCID (se usado), cadastro, preferências, respostas e a data dos e-mails. Não guarda
@@ -160,3 +178,4 @@ não levam o nome nem o e-mail.
 | Link de uso único com validade curta e limite por hora | Entrada sem senha segura o bastante para dados não sensíveis, sem revelar quem tem conta |
 | Respostas no vocabulário de `respostas.csv` | O pipeline (etapa 10.4) já sabe encerrar e reabrir itens; nada muda no R |
 | Planilha pode voltar pelo painel | Para quem prefere responder no Excel |
+| Envio de planilha aberto a quem tem conta, com aprovação de cada envio | A aprovação é a barreira, como no cadastro de IPT sem EML; exigir curador(a) já aprovado(a) fica em aberto |

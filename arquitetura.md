@@ -54,6 +54,7 @@ flowchart LR
   GBIF -. "só corrobora (10.3)" .-> AN
   AN -- "recomendações às coleções" --> COL
   AN -- "recomendações ao CTFB" --> CTFB
+  PLA["Coleções sem IPT<br/>(planilha enviada no portal)"] -. "planilha aprovada (11)" .-> AN
 ```
 
 ## Escopo dos dados
@@ -380,6 +381,35 @@ Piloto: UFRGS Peixes, MPEG Ophidia e Lacertilia, DZUP Coleoptera, MCTP Aranhas (
 Arachnida aguarda publicação). A entrega é pelo portal (10.7); os rascunhos de e-mail do piloto ficam
 suspensos até o portal estar no ar. Rodada mensal no GitHub Actions (etapa futura).
 
+### 11. Entrada por planilha (coleções sem IPT) (implementada; código pronto, pipeline a reexecutar)
+Coleções que ainda não publicam em IPT enviam uma planilha (`.xlsx`, `.xls` ou `.csv`) pelo portal (10.7).
+Pedido e desenho do Walter (06/12/2026).
+11.1. Leitura segura (`python/planilhas`): sem macros, sem avaliar fórmulas, com limites de tamanho e de linhas;
+     acha a linha do cabeçalho.
+11.2. Mapeamento para o Darwin Core contra a lista de termos da TDWG (`termos_dwc.csv`, com definição em português e
+     em inglês) e uma tabela de sinônimos (`sinonimos.csv`). Pontuação ≥ 0,90 = automático; 0,60–0,90 = sugerido,
+     o curador confirma; < 0,60 ou empate = pergunta. Semelhança de texto só sugere; os valores podem vetar o palpite
+     do cabeçalho. Planilha já em Darwin Core: ≥ 80% dos cabeçalhos são termos exatos e há os campos mínimos.
+11.3. Primeira pergunta: o que cada linha representa (espécime ou hospedeiro/amostra). No modo hospedeiro o espécime
+     é o parasito; o hospedeiro vai só para `associatedTaxa` ("host: Gênero espécie"); os nomes de parasitos são
+     candidatos que o curador confirma; "Negativo" nunca vira ocorrência.
+11.4. Normalização: coordenadas (leitor tolerante, com contagem do que foi e não foi lido), datas, UF, número de
+     catálogo, `occurrenceID` sintético, `basisOfRecord = PreservedSpecimen`, `kingdom = Animalia`. País e UF tirados
+     do texto da localidade só com confirmação.
+11.5. Consentimento ("autorizo que estes dados não publicados gerem sugestões ao CTFB") e aprovação do administrador
+     para cada envio. Só as planilhas aprovadas entram no pipeline (`dados/planilhas/<slug>/`).
+11.6. Pipeline: `universo_todos` = universo dos IPTs + planilhas (coluna `origem`; coleção `planilha:<slug>`); o
+     espécime que já está no IPT da mesma instituição (instituição + `catalogNumber` normalizado) vale pelo IPT, e a
+     lista dos que ainda não estão no IPT vai ao curador. A instituição declarada no envio tem prioridade máxima.
+     A análise principal do artigo usa só `origem = 'ipt'`.
+11.7. Recomendações: às coleções, as que os campos permitem (COL-07, COL-08 e COL-11 não se aplicam; COL-09 vira o
+     relatório de mapeamento; COL-10 não se aplica). Ao CTFB, só com consentimento, marcadas "evidência não
+     publicada (planilha)" e com confiança no máximo média; sem conferência no GBIF e sem link de voucher. UF
+     declarada sem coordenada é evidência fraca e nunca gera CTFB-02 sozinha; nada de centroide de município.
+11.8. Matriz de aplicabilidade por planilha e seção "Dados recebidos por planilha" no relatório do destinatário e no
+     portal: arquivo, data, linhas, mapeamento, colunas ignoradas, matriz e limitações. O relatório cobre só os
+     campos reconhecidos como Darwin Core.
+
 ## Saídas
 - **Tabelas**: universo e filtros por coleção; estado taxonômico e geográfico por coleção;
   coleções excluídas por falta de espécimes do Brasil.
@@ -496,7 +526,15 @@ suspensos até o portal estar no ar. Rodada mensal no GitHub Actions (etapa futu
     campo "Marine Biogeographic Domain" com as províncias e ecorregiões MEOW e "Oceanic islands": as regiões
     marinhas seguem a MEOW (6.11; CTFB-11), além da UF costeira.
 
+22. (06/12/2026) Entrada por planilha para coleções sem IPT (etapa 11), com o desenho do Walter: mapeamento para o
+    Darwin Core com confirmação do curador, consentimento para sugestões ao CTFB, aprovação de cada envio pelo
+    administrador, prioridade do IPT quando o espécime já está publicado, e planilhas fora da análise principal.
+
 ## Decisões em aberto
+- Etapa 11: quem pode enviar planilha. Nesta versão, qualquer pessoa com conta envia, e a aprovação de cada envio
+  pelo administrador é a barreira; a alternativa é exigir curador(a) já aprovado(a).
+- Etapa 11: COL-07, COL-11 (UF fora do CTFB e outlier da espécie) e CTFB-10 (material-tipo) com dados de planilha;
+  conversão de coordenadas UTM (hoje só guardadas em `verbatimCoordinates`).
 - O campo "Marine Biogeographic Domain" do CTFB não é exportado (IPT, busca pública): com uma exportação (API ou
   IPT) o CTFB-11 compararia com o que já está marcado, em vez de pedir conferência.
 - UF costeira no mar (decisão 21): setor pela UF mais próxima (implementado) ou as linhas de projeção dos limites

@@ -1,0 +1,340 @@
+sinonimo,termo_dwc,idioma
+numero de tombo,catalogNumber,pt
+tombo,catalogNumber,pt
+n tombo,catalogNumber,pt
+no tombo,catalogNumber,pt
+numero de catalogo,catalogNumber,pt
+numero do catalogo,catalogNumber,pt
+catalogo,catalogNumber,pt
+numero de colecao,catalogNumber,pt
+numero da colecao,catalogNumber,pt
+numero de registro,catalogNumber,pt
+registro,catalogNumber,pt
+numero do lote,catalogNumber,pt
+lote,catalogNumber,pt
+codigo do especime,catalogNumber,pt
+numero do especime,catalogNumber,pt
+catalog number,catalogNumber,en
+catalog no,catalogNumber,en
+catalogue number,catalogNumber,en
+cat no,catalogNumber,en
+collection number,catalogNumber,en
+accession number,catalogNumber,en
+specimen number,catalogNumber,en
+voucher number,catalogNumber,en
+lot number,catalogNumber,en
+outros numeros,otherCatalogNumbers,pt
+outro numero de catalogo,otherCatalogNumbers,pt
+numero de museu,otherCatalogNumbers,pt
+other catalog numbers,otherCatalogNumbers,en
+museum number,otherCatalogNumbers,en
+id da ocorrencia,occurrenceID,pt
+identificador da ocorrencia,occurrenceID,pt
+occurrence id,occurrenceID,en
+guid,occurrenceID,en
+numero de campo,recordNumber,pt
+numero do coletor,recordNumber,pt
+n de campo,recordNumber,pt
+field number,recordNumber,en
+collector number,recordNumber,en
+record number,recordNumber,en
+codigo de campo,fieldNumber,pt
+field code,fieldNumber,en
+coletor,recordedBy,pt
+coletores,recordedBy,pt
+coletado por,recordedBy,pt
+coleta por,recordedBy,pt
+leg,recordedBy,ambos
+collector,recordedBy,en
+collectors,recordedBy,en
+collected by,recordedBy,en
+recorded by,recordedBy,en
+identificador,identifiedBy,pt
+identificado por,identifiedBy,pt
+determinador,identifiedBy,pt
+determinado por,identifiedBy,pt
+responsavel pela identificacao,identifiedBy,pt
+det,identifiedBy,ambos
+identified by,identifiedBy,en
+determiner,identifiedBy,en
+determined by,identifiedBy,en
+identification by,identifiedBy,en
+person responsible by identification,identifiedBy,en
+person responsible for identification,identifiedBy,en
+data da identificacao,dateIdentified,pt
+data de identificacao,dateIdentified,pt
+date identified,dateIdentified,en
+identification date,dateIdentified,en
+data de coleta,eventDate,pt
+data da coleta,eventDate,pt
+data coleta,eventDate,pt
+data,eventDate,pt
+date,eventDate,en
+collection date,eventDate,en
+date of collection,eventDate,en
+date collected,eventDate,en
+collecting date,eventDate,en
+sampling date,eventDate,en
+event date,eventDate,en
+ano,year,pt
+ano de coleta,year,pt
+ano da coleta,year,pt
+year,year,en
+collection year,year,en
+mes,month,pt
+mes de coleta,month,pt
+month,month,en
+dia,day,pt
+day,day,en
+hora,eventTime,pt
+horario,eventTime,pt
+time,eventTime,en
+metodo de coleta,samplingProtocol,pt
+metodo,samplingProtocol,pt
+petrecho,samplingProtocol,pt
+arte de pesca,samplingProtocol,pt
+sampling method,samplingProtocol,en
+collecting method,samplingProtocol,en
+collection method,samplingProtocol,en
+sampling protocol,samplingProtocol,en
+gear,samplingProtocol,en
+habitat,habitat,ambos
+ambiente,habitat,pt
+microhabitat,habitat,ambos
+local de coleta,locality,pt
+local da coleta,locality,pt
+localidade,locality,pt
+local,locality,pt
+localizacao,locality,pt
+localizacao geografica,locality,pt
+procedencia,locality,pt
+locality,locality,en
+location,locality,en
+geographic location,locality,en
+collecting site,locality,en
+site,locality,en
+localidade original,verbatimLocality,pt
+verbatim locality,verbatimLocality,en
+municipio,municipality,pt
+cidade,municipality,pt
+municipality,municipality,en
+city,municipality,en
+town,municipality,en
+uf,stateProvince,pt
+estado,stateProvince,pt
+unidade da federacao,stateProvince,pt
+provincia,stateProvince,pt
+state,stateProvince,en
+province,stateProvince,en
+state province,stateProvince,en
+pais,country,pt
+country,country,en
+codigo do pais,countryCode,pt
+sigla do pais,countryCode,pt
+country code,countryCode,en
+continente,continent,pt
+continent,continent,en
+corpo d agua,waterBody,pt
+corpo de agua,waterBody,pt
+rio,waterBody,pt
+bacia,waterBody,pt
+bacia hidrografica,waterBody,pt
+water body,waterBody,en
+river,waterBody,en
+drainage,waterBody,en
+basin,waterBody,en
+ilha,island,pt
+island,island,en
+latitude,verbatimLatitude,ambos
+lat,verbatimLatitude,ambos
+latitude decimal,decimalLatitude,pt
+lat decimal,decimalLatitude,pt
+latitude dec,decimalLatitude,ambos
+decimal latitude,decimalLatitude,en
+lat dd,decimalLatitude,en
+longitude,verbatimLongitude,ambos
+long,verbatimLongitude,ambos
+lon,verbatimLongitude,ambos
+lng,verbatimLongitude,en
+longitude decimal,decimalLongitude,pt
+long decimal,decimalLongitude,pt
+longitude dec,decimalLongitude,ambos
+decimal longitude,decimalLongitude,en
+lon dd,decimalLongitude,en
+coordenadas,verbatimCoordinates,pt
+coordenada,verbatimCoordinates,pt
+coordenadas geograficas,verbatimCoordinates,pt
+coordinates,verbatimCoordinates,en
+coordinate,verbatimCoordinates,en
+geographic coordinates,verbatimCoordinates,en
+gps,verbatimCoordinates,ambos
+datum,geodeticDatum,ambos
+datum geodesico,geodeticDatum,pt
+geodetic datum,geodeticDatum,en
+incerteza,coordinateUncertaintyInMeters,pt
+incerteza m,coordinateUncertaintyInMeters,pt
+precisao m,coordinateUncertaintyInMeters,pt
+coordinate uncertainty,coordinateUncertaintyInMeters,en
+uncertainty m,coordinateUncertaintyInMeters,en
+altitude,verbatimElevation,ambos
+altitude m,minimumElevationInMeters,pt
+elevacao,verbatimElevation,pt
+elevation,verbatimElevation,en
+elevation m,minimumElevationInMeters,en
+profundidade,verbatimDepth,pt
+profundidade m,minimumDepthInMeters,pt
+depth,verbatimDepth,en
+depth m,minimumDepthInMeters,en
+nome cientifico,scientificName,pt
+nome da especie,scientificName,pt
+taxon,scientificName,ambos
+taxonomia,scientificName,pt
+identificacao,scientificName,pt
+determinacao,scientificName,pt
+scientific name,scientificName,en
+species name,scientificName,en
+taxon name,scientificName,en
+identification,scientificName,en
+reino,kingdom,pt
+kingdom,kingdom,en
+filo,phylum,pt
+phylum,phylum,en
+classe,class,pt
+class,class,en
+ordem,order,pt
+order,order,en
+superfamilia,superfamily,pt
+superfamily,superfamily,en
+familia,family,pt
+family,family,en
+subfamilia,subfamily,pt
+subfamily,subfamily,en
+tribo,tribe,pt
+tribe,tribe,en
+genero,genus,pt
+genus,genus,en
+subgenero,subgenus,pt
+subgenus,subgenus,en
+especie,specificEpithet,pt
+epiteto,specificEpithet,pt
+epiteto especifico,specificEpithet,pt
+species,specificEpithet,en
+specific epithet,specificEpithet,en
+epithet,specificEpithet,en
+subespecie,infraspecificEpithet,pt
+epiteto infraespecifico,infraspecificEpithet,pt
+subspecies,infraspecificEpithet,en
+infraspecific epithet,infraspecificEpithet,en
+autor,scientificNameAuthorship,pt
+autores,scientificNameAuthorship,pt
+autoria,scientificNameAuthorship,pt
+autor do nome,scientificNameAuthorship,pt
+author,scientificNameAuthorship,en
+authors,scientificNameAuthorship,en
+authorship,scientificNameAuthorship,en
+author year,scientificNameAuthorship,en
+autor e ano,scientificNameAuthorship,pt
+ano de publicacao,namePublishedInYear,pt
+ano da publicacao,namePublishedInYear,pt
+ano publicacao,namePublishedInYear,pt
+ano de descricao,namePublishedInYear,pt
+year of publication,namePublishedInYear,en
+publication year,namePublishedInYear,en
+year described,namePublishedInYear,en
+categoria taxonomica,taxonRank,pt
+nivel taxonomico,taxonRank,pt
+rank,taxonRank,en
+taxon rank,taxonRank,en
+nome popular,vernacularName,pt
+nome comum,vernacularName,pt
+nome vulgar,vernacularName,pt
+common name,vernacularName,en
+vernacular name,vernacularName,en
+qualificador,identificationQualifier,pt
+cf aff,identificationQualifier,ambos
+identification qualifier,identificationQualifier,en
+tipo,typeStatus,pt
+material tipo,typeStatus,pt
+categoria de tipo,typeStatus,pt
+status do tipo,typeStatus,pt
+type status,typeStatus,en
+sexo,sex,pt
+sex,sex,en
+estagio,lifeStage,pt
+estagio de vida,lifeStage,pt
+fase,lifeStage,pt
+idade,lifeStage,pt
+life stage,lifeStage,en
+stage,lifeStage,en
+age,lifeStage,en
+numero de individuos,individualCount,pt
+n de individuos,individualCount,pt
+quantidade,individualCount,pt
+n exemplares,individualCount,pt
+numero de exemplares,individualCount,pt
+individuos,individualCount,pt
+exemplares,individualCount,pt
+individual count,individualCount,en
+number of specimens,individualCount,en
+specimen count,individualCount,en
+count,individualCount,en
+preparacao,preparations,pt
+preparacoes,preparations,pt
+preservacao,preparations,pt
+preservado em,preparations,pt
+fixador,preparations,pt
+meio de preservacao,preparations,pt
+preparations,preparations,en
+preparation,preparations,en
+preservation,preparations,en
+preserved in,preparations,en
+specimens preserved in,preparations,en
+fixative,preparations,en
+situacao,disposition,pt
+disposicao,disposition,pt
+disposition,disposition,en
+observacoes,occurrenceRemarks,pt
+observacao,occurrenceRemarks,pt
+obs,occurrenceRemarks,ambos
+notas,occurrenceRemarks,pt
+comentarios,occurrenceRemarks,pt
+remarks,occurrenceRemarks,en
+notes,occurrenceRemarks,en
+observations,occurrenceRemarks,en
+comments,occurrenceRemarks,en
+hospedeiro,associatedTaxa,pt
+especie hospedeira,associatedTaxa,pt
+host,associatedTaxa,en
+host species,associatedTaxa,en
+host taxon,associatedTaxa,en
+taxons associados,associatedTaxa,pt
+associated taxa,associatedTaxa,en
+midia,associatedMedia,pt
+foto,associatedMedia,pt
+fotos,associatedMedia,pt
+imagem,associatedMedia,pt
+media,associatedMedia,en
+photo,associatedMedia,en
+image,associatedMedia,en
+referencia,associatedReferences,pt
+referencias,associatedReferences,pt
+publicacao,associatedReferences,pt
+reference,associatedReferences,en
+references,associatedReferences,en
+sequencia,associatedSequences,pt
+genbank,associatedSequences,ambos
+sequence,associatedSequences,en
+instituicao,institutionCode,pt
+sigla da instituicao,institutionCode,pt
+institution,institutionCode,en
+institution code,institutionCode,en
+colecao,collectionCode,pt
+sigla da colecao,collectionCode,pt
+codigo da colecao,collectionCode,pt
+collection,collectionCode,en
+collection code,collectionCode,en
+base do registro,basisOfRecord,pt
+tipo de registro,basisOfRecord,pt
+basis of record,basisOfRecord,en
+projeto,projectTitle,pt
+project,projectTitle,en

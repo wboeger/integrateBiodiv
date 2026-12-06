@@ -6,3 +6,5 @@ markdown>=3.5
 requests>=2.31
 gunicorn>=22
 psycopg[binary]>=3.1  # só se DATABASE_URL apontar para PostgreSQL
+xlrd>=2.0,<3     # planilhas .xls enviadas pelos curadores (python/planilhas)
+pyarrow>=14      # registros.parquet das planilhas aprovadas

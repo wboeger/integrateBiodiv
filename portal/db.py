@@ -203,6 +203,40 @@ class Envio(Base):
     destino: Mapped[str | None] = mapped_column(String(1000))  # arquivo .eml ou "smtp"
 
 
+class EnvioPlanilha(Base):
+    """Planilha de coleção sem IPT enviada por um(a) curador(a) (arquitetura.md: Entrada por planilha).
+    Fica pendente até o administrador aprovar, como o cadastro de IPT. Guarda o consentimento e a aprovação."""
+    __tablename__ = "envio_planilha"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuario.id", ondelete="SET NULL"), index=True)
+    arquivo_nome: Mapped[str] = mapped_column(String(300))
+    caminho: Mapped[str] = mapped_column(String(1000))        # arquivo guardado no servidor
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    tamanho: Mapped[int] = mapped_column(Integer, default=0)
+    aba: Mapped[str | None] = mapped_column(String(300))
+    instituicao: Mapped[str] = mapped_column(String(200))
+    colecao: Mapped[str] = mapped_column(String(300))
+    slug: Mapped[str | None] = mapped_column(String(300), index=True)  # dados/planilhas/<slug>/; coleção "planilha:<slug>"
+    consentimento: Mapped[bool] = mapped_column(Boolean, default=False)
+    consentimento_em: Mapped[datetime | None] = mapped_column(DateTime)
+    consentimento_texto: Mapped[str | None] = mapped_column(Text)
+    respostas: Mapped[str | None] = mapped_column(Text)        # JSON das respostas do mapeamento
+    estado: Mapped[str] = mapped_column(String(12), default="mapeando")  # mapeando | pendente | aprovado | recusado
+    criado_em: Mapped[datetime] = mapped_column(DateTime, default=agora)
+    enviado_em: Mapped[datetime | None] = mapped_column(DateTime)
+    decidido_em: Mapped[datetime | None] = mapped_column(DateTime)
+    decidido_por: Mapped[str | None] = mapped_column(String(320))
+    n_registros: Mapped[int | None] = mapped_column(Integer)
+    usuario: Mapped[Usuario | None] = relationship()
+
+    def respostas_dict(self) -> dict:
+        import json
+        try:
+            return json.loads(self.respostas) if self.respostas else {}
+        except ValueError:
+            return {}
+
+
 def criar_engine(url: str):
     kw = {"connect_args": {"check_same_thread": False}} if url.startswith("sqlite") else {"pool_pre_ping": True}
     if url.startswith("sqlite:///"):

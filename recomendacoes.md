@@ -155,6 +155,21 @@ No relatório do coordenador, a seção "Séries de espécimes dos nomes novos" 
 cada CTFB-01 tem um quadro "Série de espécimes" que se abre com um clique. Os vouchers (até 3) continuam
 sendo o resumo para citar; a série é a documentação completa.
 
+### Coleções sem IPT: dados por planilha (etapa 11; 06/12/2026)
+
+Planilhas enviadas pelo portal e aprovadas pelo administrador entram como coleção `planilha:<slug>`.
+
+- **Às coleções**: COL-01 a COL-06 quando os campos existem (nome; coordenadas e país). COL-07 e COL-11 não são
+  feitos nesta versão (UF fora do CTFB com evidência fraca e outlier usam só dados publicados); COL-08 não se aplica
+  (as coordenadas já são convertidas); COL-09 é substituído pelo relatório de mapeamento da planilha; COL-10 não se
+  aplica. Os espécimes que já estão no IPT da instituição valem pelo IPT; os que não estão são listados ao curador.
+- **Ao CTFB**: só planilhas com consentimento. O item que só existe por causa delas leva a marca **evidência não
+  publicada (planilha)**, confiança no máximo **média**, não vai à conferência no GBIF e os vouchers de planilha não
+  têm link. UF declarada sem coordenada é evidência fraca e nunca gera CTFB-02 sozinha. CTFB-10 (material-tipo) só
+  com IPT nesta versão.
+- **Matriz de aplicabilidade**: cada planilha tem uma tabela código × feito / parcial / não feito (falta um campo) /
+  não se aplica, no relatório do destinatário e no portal (seção "Dados recebidos por planilha").
+
 ## Formato das saídas
 
 - **Planilha** (`.xlsx`), uma por destinatário: aba `Resumo`; uma aba por código de

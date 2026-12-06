@@ -12,6 +12,7 @@
   {% if u and u.consentimento_em %}
     <a href="{{ url_for('painel') }}">Sugestões</a>
     <a href="{{ url_for('cadastro') }}">Meu cadastro</a>
+    <a href="{{ url_for('planilhas_lista') }}">Planilhas</a>
     <a href="{{ url_for('preferencias') }}">Como receber</a>
     {% if u.admin %}<a href="{{ url_for('admin') }}">Administração</a>{% endif %}
   {% endif %}

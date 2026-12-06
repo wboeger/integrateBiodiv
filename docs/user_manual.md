@@ -129,6 +129,34 @@ To leave the portal, go to **Como receber**, type `EXCLUIR` and confirm. We dele
 and preferences. Answers already given stay, unlinked from you, because they already help the collection and
 the CTFB.
 
+## The collection does not publish on an IPT yet: send a spreadsheet
+
+Go to **Planilhas** (spreadsheets). Choose the file (`.xlsx`, `.xls` or `.csv`, no macros, up to 20 MB), enter the
+institution acronym and the collection name and, if you agree, tick **"Autorizo que estes dados não publicados
+gerem sugestões ao CTFB"** ("I authorise these unpublished data to generate suggestions to the CTFB"). Without this
+tick, the spreadsheet produces suggestions only for your own collection. Then click **Enviar** (send).
+
+The portal then asks a few questions:
+
+1. **"O que cada linha da planilha representa?"** (what does each row represent?): a specimen (or lot) of the
+   collection, or a host (or sample) the specimens came from. In the second case, the collection specimen is the
+   parasite: each confirmed parasite name becomes a record, with the host noted on it. "Negativo" rows produce no
+   record.
+2. **Columns.** For each column the portal shows up to 5 example values, the proposed Darwin Core term and its
+   definition (in Portuguese). Check and correct the term, or type `ignorar` to leave the column out.
+   "automático" means the portal is sure; "sugerido, confirme" and "responda" need your decision.
+3. **Parasite names** (host mode only): tick the valid names and correct the spelling if needed. Abbreviations and
+   notes are not names.
+4. Sometimes: the hemisphere of coordinates without N/S and E/W, the zone and datum of UTM coordinates, and whether
+   the country or state named in the locality text may be used.
+
+Click **Salvar respostas** (save answers) as often as needed. When nothing is missing, download the **mapping report
+(.xlsx)** to check it and click **Enviar para aprovação** (send for approval). The coordination checks each
+spreadsheet; you get a notice when it is approved, and the collection's suggestions appear in the dashboard from
+the next run on. The data are not published: they are used only to generate suggestions. Specimens already on the
+same institution's IPT count from the IPT. A new upload for the same collection replaces the previous one and
+reuses your answers.
+
 ## Frequently asked questions
 
 **The sign-in link expired or was already used.** Ask for another on the home page.
@@ -145,3 +173,7 @@ the justification. The group's CTFB coordinator sees the disagreement and can up
 Republish the resource; in the next run the item becomes **resolvida**. Meanwhile, mark it **Já corrigido**.
 
 **I am a curator and also a coordinator.** Register both; the dashboard shows the suggestions of both roles together.
+
+**I sent a spreadsheet. Why are some suggestions missing for it?** Spreadsheet data are not on GBIF and have no
+metadata, so some checks are not done. The report has a section "Dados recebidos por planilha" (data received by
+spreadsheet) with a table of what was done, partly done and not done (and which field was missing).

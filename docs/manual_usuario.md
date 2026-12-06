@@ -44,6 +44,31 @@ o recurso no IPT). Se a coleção tem mais de um recurso, cadastre cada um.
 
 Uma pessoa pode ter os dois papéis. Para tirar um recurso ou táxon, clique em **remover**.
 
+### A coleção ainda não publica em IPT: enviar uma planilha
+
+Vá em **Planilhas**. Escolha o arquivo (`.xlsx`, `.xls` ou `.csv`, sem macros, até 20 MB), informe a sigla da
+instituição e o nome da coleção e, se quiser, marque **"Autorizo que estes dados não publicados gerem sugestões ao
+CTFB"**. Sem essa marca, a planilha gera sugestões só para a sua coleção. Depois clique em **Enviar**.
+
+Em seguida o portal faz algumas perguntas:
+
+1. **O que cada linha da planilha representa?** Um espécime (ou lote) da coleção, ou um hospedeiro (ou amostra) de
+   onde vieram os espécimes. No segundo caso, o espécime da coleção é o parasito: cada nome de parasito confirmado
+   vira um registro, e o hospedeiro fica anotado nele. Linhas "Negativo" não geram registro.
+2. **Colunas.** Para cada coluna, o portal mostra até 5 exemplos de valores, o termo Darwin Core proposto e a
+   definição dele em português. Confira e corrija o termo, ou escreva `ignorar` para deixar a coluna de fora.
+   "Automático" quer dizer que o portal tem certeza; "sugerido, confirme" e "responda" pedem a sua decisão.
+3. **Nomes de parasitos** (só no modo hospedeiro): marque os nomes válidos e corrija a grafia, se preciso.
+   Abreviações e anotações não são nomes.
+4. Às vezes: o hemisfério das coordenadas sem S/N e W/E, a zona e o datum de coordenadas UTM, e se o país ou a UF
+   citados no texto da localidade podem ser usados.
+
+Clique em **Salvar respostas** quantas vezes precisar. Quando não faltar nada, baixe o **relatório do mapeamento
+(.xlsx)** para conferir e clique em **Enviar para aprovação**. A coordenação confere cada planilha; você recebe um
+aviso quando ela for aprovada, e as sugestões da coleção aparecem no painel a partir da rodada seguinte. Os dados
+não são publicados: servem só para gerar as sugestões. Espécimes que já estão no IPT da mesma instituição valem
+pelo IPT. Um novo envio da mesma coleção substitui o anterior e reaproveita as suas respostas.
+
 ## 3. Ver as sugestões
 
 Em **Sugestões**, os números no alto separam os itens em:
@@ -140,3 +165,7 @@ justificativa. O coordenador do grupo no CTFB vê a discordância e pode atualiz
 recurso; na rodada seguinte o item passa a **resolvida**. Enquanto isso, marque **Já corrigido**.
 
 **Sou curador e também coordenador.** Cadastre os dois; o painel mostra as sugestões dos dois papéis juntas.
+
+**Enviei uma planilha. Por que algumas sugestões não aparecem para ela?** Dados de planilha não estão no GBIF e não
+têm metadados; por isso algumas verificações não são feitas. O relatório traz, na seção "Dados recebidos por
+planilha", a tabela do que foi feito, do que foi feito em parte e do que falta (e qual campo faltou).

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block corpo %}
+{# arquitetura.md: Entrada por planilha (coleções sem IPT) #}
+<h1>Planilhas de coleções sem IPT</h1>
+<section class="cartao">
+  <h2>Enviar planilha</h2>
+  <p class="nota">Para coleções que ainda não publicam em um IPT. Aceita .xlsx, .xls ou .csv (sem macros, até 20 MB).
+  Depois do envio, o portal propõe o mapeamento das colunas para o Darwin Core e faz algumas perguntas. A coordenação
+  confere cada planilha antes de ela entrar nas análises. Os dados não são publicados.</p>
+  <form method="post" action="{{ url_for('planilhas_enviar') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Arquivo<input type="file" name="arquivo" accept=".xlsx,.xls,.csv" required></label>
+    <label>Sigla da instituição<input name="instituicao" maxlength="200" required placeholder="UFPR"></label>
+    <label>Nome ou sigla da coleção<input name="colecao" maxlength="300" required></label>
+    <label class="caixa"><input type="checkbox" name="consentimento" value="1"> {{ texto_consentimento }}</label>
+    <p class="nota">Sem essa autorização, a planilha gera só sugestões para a própria coleção, nunca para o CTFB.</p>
+    <button>Enviar</button>
+  </form>
+</section>
+<section class="cartao">
+  <h2>Meus envios</h2>
+  <table class="itens"><thead><tr><th>Arquivo</th><th>Coleção</th><th>Situação</th><th>Registros</th><th></th></tr></thead><tbody>
+  {% for e in envios %}<tr><td>{{ e.arquivo_nome }}</td><td>{{ e.instituicao }} {{ e.colecao }}</td>
+    <td><span class="estado {{ e.estado }}">{{ {'mapeando': 'responder perguntas', 'pendente': 'aguardando aprovação', 'aprovado': 'aprovada', 'recusado': 'recusada'}[e.estado] }}</span></td>
+    <td>{{ e.n_registros if e.n_registros is not none else '—' }}</td>
+    <td><a href="{{ url_for('planilha_mapear', eid=e.id) }}">{{ 'continuar' if e.estado == 'mapeando' else 'ver' }}</a></td></tr>
+  {% else %}<tr><td colspan="5" class="nota">Nenhuma planilha enviada.</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endblock %}
