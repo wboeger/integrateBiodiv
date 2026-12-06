@@ -352,6 +352,14 @@ série de espécimes que usa o nome, com as coleções. Escolhas:
   "not a type"/"não tipo"), vem primeiro na série e na escolha dos vouchers, e aparece entre parênteses e na coluna
   `material_tipo`. Se o snapshot não tiver a coluna, tudo funciona sem ela.
 - Testes novos em `tests/testthat/test-vouchers.R`, `test-saidas.R` e `tests/portal`.
+- **typeStatus no snapshot (06/12/2026).** O snapshot de 04/12 não tinha `typeStatus` em `occurrence` (só a tabela
+  `taxon_types_and_specimen`, do CTFB), por isso a rodada de 06/12 saiu sem material-tipo (0 em CTFB-01 e CTFB-10).
+  O fork local do BiodiversidadeDB (`vendor/BiodiversidadeDB`, mudança local, sem push) passou a importar o termo
+  `dwc:typeStatus` na tabela `occurrence`, com migração (`ALTER TABLE ... ADD COLUMN IF NOT EXISTS`) para bancos
+  existentes, e ganhou a opção `-force`, que reingere as fontes com `packageId` inalterado (normalmente puladas).
+  Testado num banco temporário com a coleção de Acari do INPA: 20 holótipos, 22 parátipos e 1 alótipo. Uma reingestão
+  com `-force` preenche a coluna nos registros existentes; depois disso, o pipeline (`tar_make()`) destaca o material-tipo
+  sem nenhuma mudança no R.
 
 ## Regiões marinhas, bacias e os demais campos do CTFB (05/12/2026; código pronto, pipeline a reexecutar)
 
