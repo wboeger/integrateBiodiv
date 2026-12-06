@@ -127,3 +127,4 @@ def test_painel_do_coordenador_mostra_vouchers(cliente, sessao):
     html = cliente.get("/painel?codigo=CTFB-01").get_data(as_text=True)
     assert "Voucher(s) para citar no CTFB" in html
     assert '<a href="https://www.gbif.org/occurrence/999" target="_blank" rel="noopener">UFPR DZUP CAT-04</a>' in html
+    assert "Série de espécimes: 3 em 2 coleção(ões)" in html and "MZSP Coleoptera: MZSP 5555" in html

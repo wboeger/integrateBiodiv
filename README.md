@@ -116,9 +116,13 @@ Saídas em `output/destinatarios/AAAA-MM/<pessoa>_<curador|ctfb>/`: planilha `.x
 (números para o texto do e-mail), mais o manifesto `destinatarios_da_rodada.csv`. Nada é enviado automaticamente.
 Destinatários em `dados/sistema/destinatarios.csv`; ligação de famílias a superfamílias em `dados/sistema/hierarquia_extra.csv`.
 
-Sugestões de espécie nova para o Brasil (CTFB-01) ou de UF nova (CTFB-02, CTFB-03) trazem os **vouchers** a citar no CTFB:
+Distribuição além da UF (05/12/2026): o CTFB publicado só tem UF (também para as espécies marinhas, pela UF costeira) e não tem região marinha nem bacia. Registros no mar contam para a **UF costeira defronte** (setores marinhos, `R/regioes.R`), e o **domínio biogeográfico marinho** (ecorregião e província MEOW, o campo "Marine Biogeographic Domain" do workspace do CTFB, CTFB-11); as espécies de água doce ganham a **bacia hidrográfica** (IBGE DHN250, CTFB-08, proposta de campo novo); e entram o **substrato marinho** (CTFB-09) e o **material-tipo** publicado pelas coleções (CTFB-10). Mesmas regras da UF nova: ≥ 2 instituições, ≥ 3 localidades, voucher por condição e conferência no GBIF (pela geometria do setor ou da bacia).
+
+Sugestões de espécie nova para o Brasil (CTFB-01), de UF nova (CTFB-02, CTFB-03), de bacia (CTFB-08), de substrato marinho (CTFB-09) e de material-tipo (CTFB-10) e de domínio marinho (CTFB-11) trazem os **vouchers** a citar no CTFB:
 até 3 espécimes por condição (instituição, coleção, `catalogNumber` e link do registro no GBIF), nas colunas `vouchers` e
-`vouchers_gbif` da planilha, numa coluna das tabelas do relatório e em cada item do portal. Detalhes em `recomendacoes.md`.
+`vouchers_gbif` da planilha, numa coluna das tabelas do relatório e em cada item do portal. Os nomes novos (CTFB-01) trazem
+também a série completa de espécimes que usa o nome, por coleção e com o material-tipo destacado (aba `Serie de especimes`
+da planilha). Detalhes em `recomendacoes.md`.
 
 ## Portal dos curadores e coordenadores (etapa 10.7)
 

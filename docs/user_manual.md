@@ -10,8 +10,8 @@ results against GBIF. The comparison produces **suggestions**:
 
 - **for curators:** names that the CTFB treats as synonyms, spelling, coordinates that fall outside Brazil, typical
   georeferencing errors, Darwin Core and IPT publication fixes (codes COL-01 to COL-11);
-- **for CTFB coordinators:** species and state distributions that collections document and the catalogue does not
-  yet list, little-adopted synonymies and gaps in the collections (codes CTFB-01 to CTFB-07).
+- **for CTFB coordinators:** species, state distributions (also from the sea, by coastal state), river basins, marine biogeographic domain, marine substrate and type material that collections document and the catalogue does not
+  yet list, little-adopted synonymies and gaps in the collections (codes CTFB-01 to CTFB-11).
 
 They are suggestions, never requirements. Your taxonomic opinion may differ, and that is legitimate. The CTFB is the
 reference for comparison, and GBIF only corroborates a signal or not; it does not decide.
@@ -73,6 +73,10 @@ of these catalogue numbers in the CTFB**: it is what justifies the species' pres
 same vouchers are in the report and in the spreadsheet (column "vouchers (citar no CTFB)"). "Sem catalogNumber
 publicado" means the collection does not yet publish that specimen's number on its IPT; "nenhum voucher publicado"
 means no usable record carries a number.
+
+For **new names** (CTFB-01), below the vouchers there is a **Série de espécimes** (specimen series) box: click it to see
+every specimen that uses the name, grouped by collection, with type material (holotype, paratype…) in brackets when the
+collection publishes it. The full series, one specimen per row, is in the **Serie de especimes** sheet of the spreadsheet.
 
 ![Vouchers on the coordinator's dashboard (fictitious data)](img/portal_vouchers.png)
 

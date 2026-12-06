@@ -110,8 +110,9 @@ class Item(Base):
 
     @property
     def pede_voucher(self) -> bool:
-        """Sugestão de espécie nova (CTFB-01) ou UF nova (CTFB-02/03): o coordenador cita um voucher no CTFB."""
-        return self.codigo in ("CTFB-01", "CTFB-02", "CTFB-03")
+        """Sugestão de espécie nova (CTFB-01), UF nova (CTFB-02/03), bacia (CTFB-08), hábitat marinho (CTFB-09) ou
+        material-tipo (CTFB-10) ou domínio marinho (CTFB-11): o coordenador cita um voucher no CTFB."""
+        return self.codigo in ("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11")
 
     @property
     def vouchers_lista(self) -> list[tuple[str, str | None]]:
@@ -120,6 +121,31 @@ class Item(Base):
         txt = [t.strip() for t in (e.get("vouchers") or "").split(" | ") if t.strip()]
         links = [u.strip() for u in (e.get("vouchers_gbif") or "").split(" | ")]
         return [(t, links[i] if i < len(links) and links[i] else None) for i, t in enumerate(txt)]
+
+    @property
+    def serie(self) -> dict | None:
+        """CTFB-01 (nome novo) e CTFB-10 (material-tipo): série de espécimes (texto por coleção, totais, tipos e lista)."""
+        if self.codigo not in ("CTFB-01", "CTFB-10"):
+            return None
+        import json
+        e = self.extra_dict()
+        try:
+            lista = json.loads(e["serie_json"]) if e.get("serie_json") else []
+        except ValueError:
+            lista = []
+
+        def _n(x):
+            try:
+                return int(float(x))
+            except (TypeError, ValueError):
+                return 0
+        return {"texto": e.get("serie_especimes"), "n": _n(e.get("n_especimes_serie")),
+                "n_colecoes": _n(e.get("n_colecoes_serie")), "material_tipo": e.get("material_tipo"), "lista": lista}
+
+    @property
+    def serie_texto(self) -> str | None:
+        s = self.serie
+        return s["texto"] if s else None
 
     @property
     def vouchers_texto(self) -> str | None:

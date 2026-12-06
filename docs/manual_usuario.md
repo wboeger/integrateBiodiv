@@ -9,8 +9,8 @@ resultados no GBIF. Dessa comparação saem **sugestões**:
 
 - **para os curadores:** nomes que o CTFB trata como sinônimos, grafias, coordenadas que caem fora do Brasil,
   erros típicos de georreferência, ajustes de Darwin Core e de publicação no IPT (códigos COL-01 a COL-11);
-- **para os coordenadores do CTFB:** espécies e distribuições por UF que as coleções documentam e o catálogo
-  ainda não lista, sinonímias pouco adotadas e lacunas de acervo (códigos CTFB-01 a CTFB-07).
+- **para os coordenadores do CTFB:** espécies, distribuições por UF (também pelo mar, na UF costeira), bacias hidrográficas, domínio biogeográfico marinho, substrato marinho e material-tipo que as coleções documentam e o catálogo
+  ainda não lista, sinonímias pouco adotadas e lacunas de acervo (códigos CTFB-01 a CTFB-11).
 
 São sugestões, nunca exigências. A sua opinião taxonômica pode ser diferente, e isso é legítimo. O CTFB é a
 referência de comparação, e o GBIF só confirma ou não um sinal; ele não decide.
@@ -69,6 +69,10 @@ cada um com o link do registro no GBIF. **Se aceitar a sugestão, cite no CTFB p
 catálogo**: é o que justifica a presença da espécie no Brasil ou na UF. Os mesmos vouchers estão no relatório e na
 planilha (coluna "vouchers (citar no CTFB)"). "Sem catalogNumber publicado" quer dizer que a coleção ainda não
 publica o número desse espécime no IPT; "nenhum voucher publicado", que nenhum registro aproveitável traz o número.
+
+Nos **nomes novos** (CTFB-01), abaixo dos vouchers há o quadro **Série de espécimes**: clique para ver todos os espécimes
+que usam o nome, agrupados por coleção, com o material-tipo (holótipo, parátipo…) entre parênteses quando a coleção o
+publica. A série completa, um espécime por linha, está na aba **Serie de especimes** da planilha.
 
 ![Vouchers no painel do coordenador (dados fictícios)](img/portal_vouchers.png)
 
