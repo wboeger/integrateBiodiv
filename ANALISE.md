@@ -248,6 +248,14 @@ um problema que impede a carga, o relatório do curador abre com uma seção cur
 as demais sugestões ficam incompletas. Os itens somem sozinhos quando a fonte volta a carregar sem falha (a tag deixa de
 aparecer em `prob_ipt$falhas`). `resumo.json` ganha `problemas_carga` para a thread dos rascunhos.
 
+### Atualização do banco (03/12/2026)
+
+`-update-sources` do BiodiversidadeDB trocou a lista curada (620 fontes) por tudo o que os 10 hosts publicam
+(1.576, 1.150 sem kingdom). `scripts/atualizar_dados.sh` passa a rodar só a ingestão; `ATUALIZAR_FONTES=1` roda o
+update e depois restaura `patches/ipt_sources_local.csv`. A ingestão falhou com "Operation timed out" ao ler o .duckdb;
+a causa provável é o iCloud ("Otimizar armazenamento" em ~/Documents) ter removido o arquivo do disco. `BIODIV_DB`
+permite guardar o banco fora do iCloud, com um link em `dados/`.
+
 ## Desfecho geográfico em quatro zonas (04/12/2026; código pronto, pipeline a reexecutar)
 
 Pedido do Walter: separar terra / mar territorial / ZEE e plataforma / fora da jurisdição e tratar como erro estrito
@@ -286,36 +294,44 @@ mapa por categoria (agora com a plataforma), Resumo. No recorte (etapa 9), anfí
 Testes: `tests/testthat/test-jurisdicao.R` (polígonos fictícios: zonas, incerteza, inversão, regra dos anfíbios, COL-05).
 
 
-## Portal dos curadores e coordenadores (etapa 10.7; 04/12/2026)
+### Lista curada só com animais (04/12/2026)
 
-Pedido do Walter: trocar o e-mail não solicitado por um sistema híbrido controlado por cada pessoa. Ele
-aceitou as sugestões de verificar o vínculo pelo EML, entrar sem senha, responder item a item, enviar um
-único convite e manter o piloto simples. Escolhas não ditadas pelo texto (justificativas em `docs/portal.md`):
+A lista curada (620 fontes) tinha 281 fontes sem `kingdom` e cerca de 50 de plantas e fungos (herbários do JABOT,
+Reflora, SiBBr, inventários florestais). Classificação pelos registros do banco de 22/11 (reino resolvido como em
+`universo.R`): ≥ 95% Animalia → Animalia; < 5% Animalia → removida. Saíram 56 fontes (Plantae, Fungi, algas, e 8
+herbários/inventários florestais sem registros); a lista em `dados/ipt_sources_removidas_nao_animais.csv`.
+Ficaram: a Flora e Funga do Brasil (referência taxonômica para reconhecer nomes de plantas), os agregadores mistos
+(iNaturalist, repatriados; `universo.R` filtra os registros não animais) e dois conjuntos da UnB com plantas
+hospedeiras de joaninhas e pólen de abelha. 143 fontes ganharam `kingdom = Animalia`; 82 seguem sem kingdom (mistas ou
+sem registros). Decisão do Walter: aplicar na próxima rodada (a de 03-04/12 já estava rodando com a lista antiga).
 
-- **Exportação da rodada inteira** (`exportar_portal()`, target `portal_rodada`): todas as recomendações, com a
-  coluna `hierarquia` para filtrar por táxon com a mesma regra de `casa_taxa()`. CSV + JSON, sem `{arrow}`.
-- **Portal em Python (Flask + SQLAlchemy)**: SQLite no computador do Walter, PostgreSQL num servidor, só pela
-  `DATABASE_URL`. Docker e `.env` para hospedar sem caminhos fixos.
-- **Respostas no vocabulário de `respostas.csv`** (Aceito = `adotada`, Discordo = `nao_adotada`, Já corrigido =
-  `ja_corrigida_base_interna`, Vou verificar = `a_verificar`): a etapa 10.4 encerra e reabre os itens sem mudança
-  no R. As respostas exportadas não levam nome nem e-mail (fonte `portal:curador` ou `portal:coordenador`).
-- **Periodicidade só para os e-mails**: no painel, a pessoa vê a rodada mais recente quando quiser. Sem novidade
-  desde o último resumo, nenhum e-mail é gerado.
-- **`EMAIL_MODO=arquivo` no piloto**: convites e resumos ficam em `.eml` para revisão, como os rascunhos de antes.
-- **Estatísticas de resposta** (`python -m portal estatisticas`): taxa de resposta e de aceitação por código e
-  papel, com a resposta mais recente de cada item; candidata a resultado do artigo depois do piloto.
-- **Testes**: `tests/portal/` (19 testes, sem rede: escopo, respostas, verificação pelo EML, convite único,
-  resumos, planilha de ida e volta, entrada por link, CSRF, administração, exclusão de conta) e
-  `tests/testthat/test-portal.R` (exportação).
-- **Manual de uso** (04/12/2026, pedido do Walter): `docs/manual_usuario.md` (pt) e `docs/user_manual.md` (en),
-  servidos no portal em `/manual` e `/manual/en` (sem login), com link no topo, no rodapé e na página inicial.
-  As telas seguem em português; o manual em inglês dá a tradução de cada botão.
+## IPTs do exterior como etapa repetível (1.3; 03-04/12/2026)
 
-## Vouchers nas sugestões de espécie nova e de UF nova (05/12/2026; código pronto, pipeline a reexecutar)
+Pedido do Walter: buscar IPTs de coleções animais do exterior e incluí-los no CSV do BiodiversidadeDB, como etapa
+repetível do pipeline mensal. Decisões dele: entram **só** coleções com espécimes do Brasil, e entram
+**automaticamente** se têm espécimes coletados em território brasileiro, marcadas como novas para veto.
 
-Pedido do Walter: quando o relatório sugere uma espécie nova para o Brasil/CTFB (CTFB-01) ou uma UF nova (CTFB-02,
-CTFB-03), ele indica pelo menos um número de catálogo de um espécime **de cada condição** (cada espécie; cada espécie × UF).
-O CTFB precisa desse dado para justificar a presença; quem o inclui no CTFB é o coordenador. Escolhas do código:
+Implementação: `python/descobrir_ipts_internacionais.py`, chamado por `scripts/atualizar_dados.sh` antes da ingestão.
+Escolhas e justificativas:
+- *Território brasileiro* = `country` = BR interpretado pelo GBIF. É o único filtro de jurisdição que a API aceita em
+  contagens por dataset; o GBIF usa o país declarado e, na falta dele, as coordenadas, atribuindo também mar
+  territorial e ZEE ao país. A classificação exata por registro nas quatro zonas (com a regra dos anfíbios) continua na
+  etapa 4. Um dataset que só teria registros do Brasil por coordenadas na ZEE sem país declarado entra; um com país
+  declarado Brasil e coordenadas fora da jurisdição também entra, e o registro vira erro estrito na etapa 4.
+- *Mínimo de 1 espécime* (`--min-br`), seguindo a regra do Walter ao pé da letra. Custo: um registro do Brasil
+  com país errado traz o dataset inteiro para o download; a análise usa só os registros do Brasil.
+- *Só animais*: a regra da lista curada (PR 16): Animalia < 5% dos espécimes preservados → fora; ≥ 95% →
+  `kingdom = Animalia`; entre os dois → misto, sem kingdom.
+- *Datasets > 2 milhões de registros* (ex.: NMNH, 9,5 milhões, 76 mil do Brasil) ficam como `grande_revisar`,
+  porque o BiodiversidadeDB baixa o DwC-A inteiro.
+- O `-update-sources` do BiodiversidadeDB reescreve o CSV só com as 6 colunas dele; por isso a marca
+  "do exterior" fica no registro `dados/sistema/ipts_internacionais.csv` (junta pela tag), não no CSV.
+- A etapa escreve na lista curada (`patches/ipt_sources_local.csv`) e na cópia em `vendor/`, e não toca no banco.
+
+Exploração inicial no GBIF (03/12/2026, navegador): 956 datasets publicados fora do Brasil têm espécimes preservados de
+animais com `country` = BR; 612 são servidos por IPT. Primeira rodada completa do script: pendente (a API do GBIF
+não é acessível da nuvem; roda no Mac do Walter).
+Testes: `tests/python/test_ipts_internacionais.py` (GBIF simulado, sem rede).
 
 - **Candidatos = a própria evidência da regra** (`candidatos_voucher()`): para CTFB-01, os registros do nome ausente do
   CTFB (`ausente_ctfb`), preferindo os dentro da jurisdição (`fora_jurisdicao` falso); para CTFB-02/03, os registros
