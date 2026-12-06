@@ -272,7 +272,10 @@ regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL, bac = N
                          uf = NA_character_, n_registros = 0, n_colecoes = 0, n_instituicoes = 0, n_localidades = 0,
                          colecoes = NA_character_, n_especies, exemplos,
                          detalhe = paste0(n_especies, " espécie(s) válida(s) sem nenhum espécime nas coleções publicadas (lacuna de acervo)"),
-                         confianca_base = "informativa", evidencia = as.character(n_especies))
+                         confianca_base = "informativa", evidencia = as.character(n_especies)) |>
+        # a mesma família pode aparecer em mais de uma ordem (ex.: "Incertae sedis"): só então a chave leva classe e ordem
+        dplyr::mutate(chave = ifelse(duplicated(chave) | duplicated(chave, fromLast = TRUE),
+                                     chave_rec("CTFB-05", familia, classe, ordem), chave))
     }
   }
   if (!is.null(bac) && nrow(bac)) {
@@ -1148,7 +1151,7 @@ exportar_portal <- function(recs, snapshot_info = list(), data_rodada = Sys.Date
   r <- r[, atom, drop = FALSE]
   r[] <- lapply(r, function(x) if (inherits(x, "Date")) format(x, "%Y-%m-%d") else x)
   csv <- file.path(pasta, "recomendacoes.csv")
-  readr::write_csv(r, csv, na = "")
+  data.table::fwrite(r, csv, na = "")  # readr::write_csv aborta o R ("recursive gc invocation") com a rodada real (~550 mil linhas)
   meta <- list(rodada = format(data_rodada, "%Y-%m"), data_rodada = format(data_rodada, "%Y-%m-%d"), n_itens = nrow(r),
                ctfb_versao = snapshot_info$ctfb_versao %||% NA_character_,
                data_snapshot = snapshot_info$data_snapshot %||% NA_character_,

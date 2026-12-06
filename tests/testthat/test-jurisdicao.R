@@ -39,6 +39,7 @@ test_that("classificar_geo atribui zona, incerteza e inversão", {
 })
 
 test_that("erro estrito: só fora da jurisdição; anfíbios só terra e águas interiores", {
+  skip_if_not_installed("duckdb")
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   x <- data.frame(
     caso = c("anfibio_mar", "anfibio_terra", "peixe_mar", "peixe_zee", "peixe_fora", "peixe_fora_toca", "sem_coord", "anfibio_toca_terra"),

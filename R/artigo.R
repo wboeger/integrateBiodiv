@@ -100,6 +100,7 @@ sensibilidade_repatriados <- function(dados, dir = file.path(OUT, "tabelas")) {
 # (a) por setor marinho da UF costeira: espécies com UF nova (nova_forte) sustentada por registros no mar;
 # (b) por mesorregião hidrográfica (IBGE DHN250): espécies de água doce com evidência consistente na bacia.
 fig_regioes <- function(distribuicao, bacias, setores, regioes) {
+  regioes <- nomear_regioes(regioes)
   tema <- ggplot2::theme_void(base_size = 10)
   t <- distribuicao$tabela
   if (!"n_registros_mar" %in% names(t)) t$n_registros_mar <- 0
