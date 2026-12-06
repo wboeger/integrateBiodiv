@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block corpo %}
+<h1>Suas sugestões{% if rodada %} <small>rodada {{ rodada.id }}</small>{% endif %}</h1>
+{% if escopo.vazio %}
+  <div class="cartao">
+    <p>Você ainda não tem coleção ou táxon confirmado.
+    <a href="{{ url_for('cadastro') }}">Cadastre o IPT da sua coleção ou os táxons que você coordena no CTFB</a>.</p>
+    {% if pendentes_cadastro %}<p class="nota">{{ pendentes_cadastro|length }} cadastro(s) aguardando confirmação.</p>{% endif %}
+  </div>
+{% elif not rodada %}
+  <div class="cartao"><p>Ainda não há rodada importada. Volte depois da próxima rodada mensal.</p></div>
+{% else %}
+<div class="numeros">
+  <a class="num {{ 'ativo' if sit=='pendente' }}" href="{{ url_for('painel', situacao='pendente') }}"><b>{{ c.pendentes }}</b> pendentes</a>
+  <a class="num {{ 'ativo' if sit=='respondida' }}" href="{{ url_for('painel', situacao='respondida') }}"><b>{{ c.respondidas }}</b> respondidas</a>
+  <a class="num {{ 'ativo' if sit=='resolvida' }}" href="{{ url_for('painel', situacao='resolvida') }}"><b>{{ c.resolvidas }}</b> resolvidas</a>
+  <a class="num {{ 'ativo' if sit=='todas' }}" href="{{ url_for('painel', situacao='todas') }}">todas</a>
+</div>
+<div class="acoes">
+  <a class="botao" href="{{ url_for('baixar_relatorio') }}">Baixar relatório (HTML)</a>
+  <a class="botao" href="{{ url_for('baixar_planilha') }}">Baixar planilha (.xlsx)</a>
+  {% for r in relat %}<a class="botao secundario" href="{{ url_for('relatorio_completo', rid=r.id) }}">Relatório completo da rodada ({{ r.tipo }})</a>{% endfor %}
+  <details class="inline"><summary>Enviar planilha preenchida</summary>
+    <form method="post" action="{{ url_for('enviar_planilha') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="file" name="planilha" accept=".xlsx" required> <button>Enviar</button>
+    </form></details>
+</div>
+<form class="filtros" method="get">
+  <input type="hidden" name="situacao" value="{{ sit }}">
+  <select name="codigo" onchange="this.form.submit()"><option value="">Todos os tipos</option>
+    {% for k, r in codigos %}<option value="{{ k }}" {{ 'selected' if k==cod }}>{{ k }} · {{ r }}</option>{% endfor %}</select>
+  <input name="q" value="{{ q }}" placeholder="Buscar nome, tombo…"> <button>Filtrar</button>
+</form>
+<p class="nota">{{ total }} itens{% if total > por_pagina %}, página {{ pag }}{% endif %}. "Discordo" pede uma justificativa curta: ela vai ao CTFB (sem o seu nome) e o item não volta, a menos que a evidência mude.</p>
+<table class="itens">
+<thead><tr><th>Sugestão</th><th>Registro ou táxon</th><th>Detalhe</th><th>Sua resposta</th></tr></thead>
+<tbody>
+{% for l in linhas %}{% set it = l.item %}
+<tr class="{{ l.situacao }}">
+  <td><span class="cod">{{ it.codigo }}</span> {{ it.rotulo or '' }}<br>
+      <span class="conf {{ it.confianca }}">{{ it.confianca or '' }}</span>
+      {% if it.estado == 'reaberta' %}<span class="tag">evidência nova</span>{% elif it.estado == 'nova' %}<span class="tag">nova</span>{% endif %}</td>
+  <td>{% if it.tipo_destino == 'colecao' %}{{ it.catalog_number or it.occurrence_id or '' }}<br><i>{{ it.nome_publicado or '' }}</i>
+      {% if it.nome_ctfb and it.nome_ctfb != it.nome_publicado %} → <i>{{ it.nome_ctfb }}</i>{% endif %}
+      {% else %}<i>{{ it.taxon or it.nome_ctfb or '' }}</i>{% endif %}{% if it.uf %} · {{ it.uf }}{% endif %}
+      {% if it.link_gbif %}<br><a href="{{ it.link_gbif }}" target="_blank" rel="noopener">GBIF</a>{% endif %}</td>
+  <td class="det">{{ it.detalhe or '' }}
+      {% if it.pede_voucher %}<div class="vouchers"><b>Voucher(s) para citar no CTFB:</b>
+        {% for t, u in it.vouchers_lista %}{% if u %}<a href="{{ u }}" target="_blank" rel="noopener">{{ t }}</a>{% else %}{{ t }}{% endif %}{{ '; ' if not loop.last }}{% else %}<i>nenhum voucher publicado com número de catálogo</i>{% endfor %}
+      </div>{% endif %}
+      {% if it.serie and it.serie.n %}<details class="serie"><summary>Série de espécimes: {{ it.serie.n }} em {{ it.serie.n_colecoes }} coleção(ões){% if it.serie.material_tipo %}, com material-tipo{% endif %}</summary>{{ it.serie.texto }}</details>{% endif %}</td>
+  <td>
+    {% if l.situacao == 'resolvida' %}<span class="nota">Resolvida na rodada{% if it.resolvida_em %} ({{ it.resolvida_em }}){% endif %}</span>
+    {% else %}
+    <form method="post" action="{{ url_for('responder') }}" class="resp">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="chave" value="{{ it.chave }}">
+      <input type="hidden" name="voltar" value="{{ request.full_path }}">
+      <select name="resposta" required><option value="" {{ 'selected' if not l.resposta }}>— responder —</option>{% for k, r in RESPOSTAS.items() %}<option value="{{ k }}" {{ 'selected' if l.resposta and l.resposta.resposta==k }}>{{ r }}</option>{% endfor %}</select>
+      <input name="justificativa" placeholder="justificativa" value="{{ l.resposta.justificativa if l.resposta and l.resposta.justificativa else '' }}">
+      <button>Salvar</button>
+    </form>
+    {% endif %}
+  </td>
+</tr>
+{% else %}<tr><td colspan="4" class="nota">Nada aqui.</td></tr>{% endfor %}
+</tbody></table>
+{% if total > por_pagina %}<p class="paginas">
+  {% if pag > 1 %}<a href="{{ url_for('painel', situacao=sit, codigo=cod, q=q, p=pag-1) }}">← anterior</a>{% endif %}
+  {% if pag * por_pagina < total %}<a href="{{ url_for('painel', situacao=sit, codigo=cod, q=q, p=pag+1) }}">próxima →</a>{% endif %}</p>{% endif %}
+{% endif %}
+{% endblock %}

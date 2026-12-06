@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block corpo %}
+<section class="cartao estreito">
+  <h2>Bem-vindo(a)</h2>
+  <p>Antes de começar, confirme seu nome e leia o <a href="{{ url_for('privacidade') }}" target="_blank">aviso de privacidade</a>.
+  Guardamos só o necessário: e-mail, nome, os IPTs ou táxons que você cadastrar, suas preferências e suas respostas.</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Nome<input name="nome" value="{{ u.nome or '' }}" maxlength="200"></label>
+    <label class="caixa"><input type="checkbox" name="aceito" value="1"> Li e concordo com o aviso de privacidade.</label>
+    <button>Continuar</button>
+  </form>
+</section>
+{% endblock %}

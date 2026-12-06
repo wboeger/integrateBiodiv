@@ -99,13 +99,53 @@ def conferir_registro(r):
     return out
 
 
-def outros_conjuntos(taxon, excluir, gid=None):
-    """Espécimes preservados do Brasil (ou da UF) em conjuntos fora da evidência da análise."""
+SEP_VOUCHER = " | "
+
+
+def _partes(x):
+    return (x or "").split(SEP_VOUCHER) if x else []
+
+
+def conferir_vouchers(r):
+    """CTFB-01/02/03: chave GBIF de cada voucher citado (para o link direto ao registro).
+
+    Procura pelo occurrenceID dentro do conjunto de dados da coleção e, se não achar, pelo catalogNumber.
+    Devolve as chaves na mesma ordem dos vouchers, separadas por " | " (vazio quando não encontrado)."""
+    occ = _partes(getattr(r, "voucher_occurrenceIDs", None))
+    if not occ:
+        return {}
+    cat = _partes(getattr(r, "voucher_catalogos", None))
+    dks = _partes(getattr(r, "voucher_gbif_keys", None))
+    ids = []
+    for j, o in enumerate(occ):
+        dk = dks[j] if j < len(dks) else ""
+        cn = cat[j] if j < len(cat) else ""
+        d = None
+        if dk and o:
+            d = get("occurrence/search", datasetKey=dk, occurrenceID=o, limit=1)
+        if (not d or not d.get("results")) and dk and cn:
+            d = get("occurrence/search", datasetKey=dk, catalogNumber=cn, limit=1)
+        if (not d or not d.get("results")) and not dk and o:
+            d = get("occurrence/search", occurrenceID=o, limit=1)
+        res = (d or {}).get("results") or []
+        ids.append(str(res[0].get("key")) if res else "")
+    return {"gbif_voucher_ids": SEP_VOUCHER.join(ids)}
+
+
+def outros_conjuntos(taxon, excluir, gid=None, wkt=None):
+    """Espécimes preservados do Brasil (ou da UF, ou dentro de uma geometria) em conjuntos fora da evidência da análise.
+
+    wkt: polígono (setor marinho da UF costeira ou bacia hidrográfica), porque o GBIF não indexa bacias e o GADM
+    (UF) cobre só a terra. Com wkt, o país não é exigido (registros no mar podem vir sem country)."""
     if not taxon:
         return {}
-    p = dict(scientificName=taxon, country="BR", basisOfRecord="PRESERVED_SPECIMEN", limit=0,
+    p = dict(scientificName=taxon, basisOfRecord="PRESERVED_SPECIMEN", limit=0,
              facet="datasetKey", facetLimit=200)
-    if gid:
+    if wkt:
+        p["geometry"] = wkt
+    else:
+        p["country"] = "BR"
+    if gid and not wkt:
         p["gadmLevel1Gid"] = gid
     d = get("occurrence/search", **p)
     if d is None:
@@ -128,13 +168,18 @@ def main(entrada, saida):
             out.update(conferir_registro(r))
             if r.codigo in ("COL-04", "COL-07", "COL-11"):
                 out.update(outros_conjuntos(r.taxon, excluir, gids.get(r.uf) if r.codigo in ("COL-07", "COL-11") else None))
-        elif r.codigo == "CTFB-01":
+        if r.codigo in ("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11"):
+            out.update(conferir_vouchers(r))
+        wkt = getattr(r, "gbif_wkt", None) or None
+        if r.codigo == "CTFB-01":
             out.update(outros_conjuntos(r.taxon, excluir))
             m = get("species/match", name=r.taxon, kingdom="Animalia")
             if m:
                 out["gbif_backbone"] = f'{m.get("matchType")}: {m.get("scientificName", "")}'
         elif r.codigo in ("CTFB-02", "CTFB-03"):
-            out.update(outros_conjuntos(r.taxon, excluir, gids.get(r.uf)))
+            out.update(outros_conjuntos(r.taxon, excluir, gids.get(r.uf), wkt))
+        elif r.codigo in ("CTFB-08", "CTFB-11") and wkt:
+            out.update(outros_conjuntos(r.taxon, excluir, wkt=wkt))
         return out
 
     # ponytail: 6 conexões simultâneas (~6x mais rápido que em série); reduzir se o GBIF devolver 429 com frequência
@@ -146,7 +191,7 @@ def main(entrada, saida):
                 print(f"{i + 1}/{len(recs)}", file=sys.stderr, flush=True)
     df = pd.DataFrame(linhas)
     for c in ["gbif_consultado", "gbif_publicado", "gbif_id", "gbif_issues", "gbif_nome_publicado",
-              "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone"]:
+              "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone", "gbif_voucher_ids"]:
         if c not in df:
             df[c] = None
     df.to_parquet(saida, index=False)

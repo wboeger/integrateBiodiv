@@ -9,9 +9,16 @@ uf_regiao <- function(uf_shp = "dados/poligonos/uf/BR_UF_2022.shp") {
 }
 
 # Une universo + taxonomia + geografia + erros por coordenada (ainda sem outlier/UF-CTFB)
-registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediarios/registros_base.parquet") {
+# regioes (etapa 4.5, opcional): UF costeira no mar (uf_mar), ecorregião marinha, mar aberto e bacia hidrográfica.
+# uf_dist = UF que vale para a distribuição: a UF do IBGE em terra; no mar, a UF costeira defronte.
+registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediarios/registros_base.parquet", regioes = NULL) {
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   DBI::dbWriteTable(con, "uf_regiao", uf_regiao(), temporary = TRUE)
+  rg_sql <- if (!is.null(regioes) && file.exists(regioes)) sprintf("read_parquet('%s')", regioes) else
+    "(SELECT NULL::DOUBLE AS lat, NULL::DOUBLE AS lon, NULL::DOUBLE AS inc, NULL::VARCHAR AS uf_mar, NULL::VARCHAR AS ecorregiao_marinha,
+             NULL::VARCHAR AS provincia_marinha, NULL::VARCHAR AS dominio_ctfb, NULL::BOOLEAN AS meow_por_proximidade,
+             NULL::BOOLEAN AS mar_aberto, NULL::VARCHAR AS cd_macrorh, NULL::VARCHAR AS nm_macrorh, NULL::VARCHAR AS cd_mesorh,
+             NULL::VARCHAR AS nm_mesorh WHERE false)"
   DBI::dbExecute(con, sprintf("
     COPY (
       SELECT u.\"occurrenceID\", u.colecao, u.class AS classe, u.\"order\" AS ordem,
@@ -25,13 +32,17 @@ registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediar
         g.zona_jur, coalesce(g.dentro_terra, false) AS dentro_terra, coalesce(g.dentro_jur, false) AS dentro_jur,
         coalesce(g.toca_terra, false) AS toca_terra, coalesce(g.toca_jur, false) AS toca_jur,
         coalesce(e.erro_tipico, false) AS erro_tipico,
-        e.zero, e.lat_igual_lon, e.centroide_pais_uf, e.capital, e.instituicao, e.centroide_uf_mun, e.invalida
+        e.zero, e.lat_igual_lon, e.centroide_pais_uf, e.capital, e.instituicao, e.centroide_uf_mun, e.invalida,
+        rg.uf_mar, coalesce(g.uf, rg.uf_mar) AS uf_dist, rg.ecorregiao_marinha, rg.provincia_marinha, rg.dominio_ctfb,
+        coalesce(rg.meow_por_proximidade, false) AS meow_por_proximidade, coalesce(rg.mar_aberto, false) AS mar_aberto,
+        rg.cd_macrorh, rg.nm_macrorh, rg.cd_mesorh, rg.nm_mesorh
       FROM read_parquet('%s') u
       LEFT JOIN read_parquet('%s') t USING (\"occurrenceID\")
       LEFT JOIN read_parquet('%s') g ON u.\"decimalLatitude\" IS NOT NULL AND %s
       LEFT JOIN read_parquet('%s') e ON e.lat = g.lat AND e.lon = g.lon
       LEFT JOIN uf_regiao r ON r.\"SIGLA_UF\" = g.uf
-    ) TO '%s' (FORMAT PARQUET)", universo, tax, geo, gsub('"decimal', 'u."decimal', gsub('"coordinateU', 'u."coordinateU', CHAVE_COORD)), erros, saida))
+      LEFT JOIN %s rg ON rg.lat = g.lat AND rg.lon = g.lon AND rg.inc IS NOT DISTINCT FROM g.inc
+    ) TO '%s' (FORMAT PARQUET)", universo, tax, geo, gsub('"decimal', 'u."decimal', gsub('"coordinateU', 'u."coordinateU', CHAVE_COORD)), erros, rg_sql, saida))
   saida
 }
 
@@ -78,9 +89,11 @@ registros_finais <- function(base, outl, ctfb_uf, saida = "dados/intermediarios/
           AND b.dentro_br AND NOT b.erro_tipico),
       c AS (
         SELECT b.*,
-          CASE WHEN NOT (b.dentro_br AND NOT b.erro_tipico) OR b.uf IS NULL OR b.taxonid_ctfb IS NULL THEN 'nao_avaliado'
+          -- 4.4 (+ 4.5): em terra vale a UF do IBGE; no mar (Amazônia Azul; anfíbios não), a UF costeira defronte (uf_dist)
+          CASE WHEN b.erro_tipico OR b.uf_dist IS NULL OR b.taxonid_ctfb IS NULL
+                    OR NOT (CASE WHEN coalesce(b.classe, '') IN (%s) THEN b.uf IS NOT NULL ELSE b.dentro_br OR b.dentro_jur END) THEN 'nao_avaliado'
                WHEN d.taxonid IS NULL THEN 'sem_distribuicao_ctfb'
-               WHEN EXISTS (SELECT 1 FROM taxon_uf x WHERE x.taxonid = CAST(b.taxonid_ctfb AS VARCHAR) AND x.uf_ctfb = b.uf)
+               WHEN EXISTS (SELECT 1 FROM taxon_uf x WHERE x.taxonid = CAST(b.taxonid_ctfb AS VARCHAR) AND x.uf_ctfb = b.uf_dist)
                  THEN 'dentro_uf_ctfb' ELSE 'fora_uf_ctfb' END AS uf_ctfb_status
         FROM b LEFT JOIN taxon_tem_dist d ON d.taxonid = CAST(b.taxonid_ctfb AS VARCHAR))
       SELECT c.*,
@@ -94,7 +107,7 @@ registros_finais <- function(base, outl, ctfb_uf, saida = "dados/intermediarios/
         (c.tem_coord AND NOT c.dentro_br AND NOT c.toca_br) AS fora_brasil,
         (c.tem_coord AND NOT c.dentro_zee AND NOT c.toca_br) AS fora_zee,
         coalesce(c.outlier, false) AS outlier_f
-      FROM c) TO '%s' (FORMAT PARQUET)", base, outl, sql_fora_jurisdicao("c."),
+      FROM c) TO '%s' (FORMAT PARQUET)", base, outl, paste0("'", CLASSES_SO_TERRA, "'", collapse = ", "), sql_fora_jurisdicao("c."),
       paste0("'", CLASSES_SO_TERRA, "'", collapse = ", "), sql_fora_jurisdicao("c."), saida))
   saida
 }

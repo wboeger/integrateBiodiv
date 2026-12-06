@@ -201,11 +201,16 @@ homônimo/ambíguo, ausente no CTFB, identificado só até gênero ou acima. Ep�
 (sp., cf., aff., indet.) contam como gênero.
 
 ### 4. Validação geográfica (implementada)
-4.1. Dentro do Brasil: terra (IBGE) + mar territorial 12 mn (Marine Regions); ZEE é
-     análise de sensibilidade. Incerteza de coordenada considerada.
+4.1. Dentro do Brasil, em quatro zonas: **terra e águas interiores** (IBGE + águas interiores do
+     Marine Regions) / **mar territorial** (12 mn) / **ZEE e plataforma continental** (200 mn +
+     plataforma estendida) / **fora da jurisdição**. Mar territorial + ZEE + plataforma = Amazônia
+     Azul, que vale para todos os grupos animais exceto anfíbios (IBGE 2026); para anfíbios só
+     terra e águas interiores. Incerteza de coordenada considerada.
      **O desfecho geográfico (`prob_geo`) compara só a presença no Brasil**: o registro declara
-     o país como Brasil (BR, BRA, Brasil, Brazil) e as coordenadas caem fora de Brasil + mar
-     territorial (e fora do raio de incerteza). Coordenadas fora do intervalo válido não são
+     o país como Brasil (BR, BRA, Brasil, Brazil) e as coordenadas caem fora da jurisdição
+     (anfíbios: fora da terra e águas interiores), e fora do raio de incerteza. **Só essa
+     categoria é erro estrito.** Terra + 12 mn (critério anterior) e terra + 12 mn + ZEE ficam
+     como análises de sensibilidade. Coordenadas fora do intervalo válido não são
      avaliadas. Coordenadas: `decimalLatitude/Longitude`; na falta do par, `verbatimLatitude/
      Longitude` (número simples, vírgula decimal ou graus-minutos-segundos com S/W/O;
      UTM não é lido). A origem fica em `coord_origem`.
@@ -293,16 +298,32 @@ pode ter outra opinião taxonômica.
 10.1. Recomendações para as coleções (sinônimo, nome ambíguo, grafia, nome ausente, país ×
      coordenada, erro típico, fora da distribuição, coordenada verbatim, Darwin Core, IPT).
 10.2. Recomendações para o CTFB (inclusão de espécie, ampliação de UF, distribuição ausente,
-     sinonímia pouco adotada, lacunas de acervo, discordâncias de curadores).
+     sinonímia pouco adotada, lacunas de acervo, discordâncias de curadores). Toda sugestão de
+     espécie nova para o Brasil ou de UF nova (CTFB-01, CTFB-02, CTFB-03) cita pelo menos um voucher
+     por condição (cada espécie; cada espécie × UF): instituição, coleção e número de catálogo
+     (`catalogNumber`), com o link do registro no GBIF, até 3 por condição e de instituições diferentes
+     quando possível. É o número que o coordenador cita no CTFB para justificar a presença da espécie
+     no Brasil ou na UF. Aparece no relatório, na planilha e no portal.
 10.3. Conferência no GBIF (`python/conferencia_gbif.py`): atualidade do registro, issues do
      GBIF e espécimes de conjuntos independentes. O GBIF corrobora; o CTFB é a referência.
 10.4. Estado (nova, persistente, resolvida, reaberta) por chave estável; respostas opcionais
      em `dados/sistema/respostas.csv`; "não adotada" encerra o item até a evidência mudar.
 10.5. Periodicidade escolhida por cada destinatário (`dados/sistema/destinatarios.csv`).
 10.6. Saídas por destinatário: planilha `.xlsx` e relatório HTML em `output/destinatarios/`.
+10.7. Portal dos curadores e coordenadores (`portal/`, detalhes em `docs/portal.md`): cada pessoa
+     entra sem senha (link de uso único por e-mail ou ORCID), cadastra os IPTs da sua coleção ou
+     os táxons que coordena no CTFB (vínculo conferido pelo EML do recurso ou pela lista do piloto;
+     senão, aprovação da coordenação geral), vê as sugestões que lhe cabem e responde a cada uma
+     (aceito, discordo com justificativa, já corrigido, vou verificar). Cada pessoa escolhe e muda
+     quando quiser: só o painel, a qualquer hora, ou resumo por e-mail na periodicidade dela; relatório
+     e planilha para baixar ou anexados. Um único convite por e-mail; nada mais sem adesão. As respostas
+     voltam ao pipeline por `respostas.csv` (10.4), e as taxas de resposta e de aceitação viram resultado
+     do artigo. Entrada: a rodada inteira exportada pelo target `portal_rodada` (`output/portal/AAAA-MM/`).
+     Roda localmente no experimento e está pronto para um servidor (Docker, configuração por ambiente).
+     Manual de uso em português e inglês (`docs/manual_usuario.md`, `docs/user_manual.md`), aberto no portal.
 Piloto: UFRGS Peixes, MPEG Ophidia e Lacertilia, DZUP Coleoptera, MCTP Aranhas (IBSP
-Arachnida aguarda publicação). Rascunhos de e-mail no Gmail do Walter; nada é enviado
-automaticamente. Rodada mensal no GitHub Actions (etapa futura).
+Arachnida aguarda publicação). A entrega é pelo portal (10.7); os rascunhos de e-mail do piloto ficam
+suspensos até o portal estar no ar. Rodada mensal no GitHub Actions (etapa futura).
 
 ## Saídas
 - **Tabelas**: universo e filtros por coleção; estado taxonômico e geográfico por coleção;
@@ -336,7 +357,7 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
 - Não alterar o repositório do Eduardo Dalcin diretamente; só o clone local.
 
 ## Decisões
-1. Limite marinho: 12 mn principal, ZEE sensibilidade.
+1. Limite marinho: 12 mn principal, ZEE sensibilidade. (Substituída pela decisão 19.)
 2. País do registro = `country` Brasil; presença no CTFB é resultado, não filtro.
 3. Python para descoberta de IPTs e validação; R para geografia, estatística, mapas e
    relatório; interface em DuckDB/Parquet.
@@ -392,10 +413,27 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
     pelo formulário dependem da aprovação do Walter; IPTs do exterior que cumprem os critérios
     entram automaticamente, marcados como novos, com veto manual.
 
+19. (04/12/2026) Desfecho geográfico em quatro zonas (terra e águas interiores / mar territorial /
+    ZEE e plataforma continental / fora da jurisdição); só a última é erro estrito. Segue o IBGE
+    (2026), que usa a Amazônia Azul para todos os grupos animais exceto anfíbios; para anfíbios vale
+    só terra e águas interiores. Vale para a etapa 4 (e daí para o artigo, a Tabela 2 e a Figura 1),
+    para o recorte da etapa 9 e para o COL-05 da etapa 10. Terra + 12 mn e terra + ZEE ficam como
+    sensibilidade.
+
+20. (04/12/2026) Decidido pelo Walter: o envio de e-mail não solicitado sai e entra um sistema
+    híbrido, controlado por cada pessoa (etapa 10.7, `docs/portal.md`). Acesso sem senha; o curador
+    cadastra os IPTs da coleção e o coordenador do CTFB, os táxons; vínculo conferido pelo EML do
+    recurso, senão aprovado pelo Walter; curadores e coordenadores respondem a cada item (aceito,
+    discordo, já corrigido), e o recusado não volta; um único convite; no piloto, o portal roda no
+    computador do Walter, pronto para ser hospedado. A análise não muda. O artigo apresenta o portal
+    como uma solução possível para a iluminação recíproca.
+
 ## Decisões em aberto
 - Com a etapa 1.3, o número de coleções do exterior cresce. A análise de sensibilidade 7.4 (hoje
   sem os três IPTs "repatriados") pode passar a excluir todas as coleções do exterior, para
   mostrar o quanto elas mudam os resultados (sugestão, não implementada).
+- Portal (10.7): onde hospedar (servidor institucional, serviço gerenciado ou o SiBBr) e qual remetente
+  de e-mail usar ficam para depois do experimento local.
 - B3 (tipos) não foi feito: a tabela `taxon_types_and_specimen` do CTFB veio vazia na ingestão. Reavaliar se uma nova versão do CTFB trouxer os tipos.
 - Sugestões (não implementadas) sobre o SiBBr: (a) reportar a fração das coleções e dos registros
   do universo publicados pelo IPT do SiBBr, para dimensionar a dependência dessa infraestrutura;

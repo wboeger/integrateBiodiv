@@ -104,9 +104,9 @@
 <!-- passo 6 -> revisão -->
 <path d="M1353,790 L1353,826 L1040,826 L1040,850" fill="none" stroke="#1F5F99" stroke-width="2" marker-end="url(#ahB)"/>
 <rect x="545" y="854" width="540" height="80" rx="10" fill="#FFF4E0" stroke="#B26B00" stroke-width="2"/>
-<text x="815" y="879" text-anchor="middle" class="t" font-size="16" font-weight="700">Human review before sending</text>
-<text x="815" y="900" text-anchor="middle" class="nb2">HTML report + .xlsx spreadsheet per recipient, at each one’s chosen frequency</text>
-<text x="815" y="920" text-anchor="middle" class="foot2">e-mail drafts, no automatic sending · optional responses feed back into the cycle</text>
+<text x="815" y="879" text-anchor="middle" class="t" font-size="16" font-weight="700">Portal: each person chooses how and when to receive</text>
+<text x="815" y="900" text-anchor="middle" class="nb2">dashboard on demand or e-mail at a chosen frequency; report and spreadsheet</text>
+<text x="815" y="920" text-anchor="middle" class="foot2">passwordless sign-in · accept / disagree / already fixed feed back · a single invitation</text>
 <path d="M545,906 L96,906 L96,260 L146,260" fill="none" stroke="#B26B00" stroke-width="3" marker-end="url(#ahO)"/>
 <path d="M1085,906 L1504,906 L1504,260 L1454,260" fill="none" stroke="#B26B00" stroke-width="3" marker-end="url(#ahO)"/>
 <text transform="translate(84,560) rotate(-90)" text-anchor="middle" class="rec" fill="#B26B00">recommendations to collection curators</text>
