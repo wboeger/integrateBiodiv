@@ -247,6 +247,14 @@ um problema que impede a carga, o relatório do curador abre com uma seção cur
 as demais sugestões ficam incompletas. Os itens somem sozinhos quando a fonte volta a carregar sem falha (a tag deixa de
 aparecer em `prob_ipt$falhas`). `resumo.json` ganha `problemas_carga` para a thread dos rascunhos.
 
+### Atualização do banco (03/12/2026)
+
+`-update-sources` do BiodiversidadeDB trocou a lista curada (620 fontes) por tudo o que os 10 hosts publicam
+(1.576, 1.150 sem kingdom). `scripts/atualizar_dados.sh` passa a rodar só a ingestão; `ATUALIZAR_FONTES=1` roda o
+update e depois restaura `patches/ipt_sources_local.csv`. A ingestão falhou com "Operation timed out" ao ler o .duckdb;
+a causa provável é o iCloud ("Otimizar armazenamento" em ~/Documents) ter removido o arquivo do disco. `BIODIV_DB`
+permite guardar o banco fora do iCloud, com um link em `dados/`.
+
 ## Desfecho geográfico em quatro zonas (04/12/2026; código pronto, pipeline a reexecutar)
 
 Pedido do Walter: separar terra / mar territorial / ZEE e plataforma / fora da jurisdição e tratar como erro estrito
@@ -285,113 +293,13 @@ mapa por categoria (agora com a plataforma), Resumo. No recorte (etapa 9), anfí
 Testes: `tests/testthat/test-jurisdicao.R` (polígonos fictícios: zonas, incerteza, inversão, regra dos anfíbios, COL-05).
 
 
-## Portal dos curadores e coordenadores (etapa 10.7; 04/12/2026)
+### Lista curada só com animais (04/12/2026)
 
-Pedido do Walter: trocar o e-mail não solicitado por um sistema híbrido controlado por cada pessoa. Ele
-aceitou as sugestões de verificar o vínculo pelo EML, entrar sem senha, responder item a item, enviar um
-único convite e manter o piloto simples. Escolhas não ditadas pelo texto (justificativas em `docs/portal.md`):
-
-- **Exportação da rodada inteira** (`exportar_portal()`, target `portal_rodada`): todas as recomendações, com a
-  coluna `hierarquia` para filtrar por táxon com a mesma regra de `casa_taxa()`. CSV + JSON, sem `{arrow}`.
-- **Portal em Python (Flask + SQLAlchemy)**: SQLite no computador do Walter, PostgreSQL num servidor, só pela
-  `DATABASE_URL`. Docker e `.env` para hospedar sem caminhos fixos.
-- **Respostas no vocabulário de `respostas.csv`** (Aceito = `adotada`, Discordo = `nao_adotada`, Já corrigido =
-  `ja_corrigida_base_interna`, Vou verificar = `a_verificar`): a etapa 10.4 encerra e reabre os itens sem mudança
-  no R. As respostas exportadas não levam nome nem e-mail (fonte `portal:curador` ou `portal:coordenador`).
-- **Periodicidade só para os e-mails**: no painel, a pessoa vê a rodada mais recente quando quiser. Sem novidade
-  desde o último resumo, nenhum e-mail é gerado.
-- **`EMAIL_MODO=arquivo` no piloto**: convites e resumos ficam em `.eml` para revisão, como os rascunhos de antes.
-- **Estatísticas de resposta** (`python -m portal estatisticas`): taxa de resposta e de aceitação por código e
-  papel, com a resposta mais recente de cada item; candidata a resultado do artigo depois do piloto.
-- **Testes**: `tests/portal/` (19 testes, sem rede: escopo, respostas, verificação pelo EML, convite único,
-  resumos, planilha de ida e volta, entrada por link, CSRF, administração, exclusão de conta) e
-  `tests/testthat/test-portal.R` (exportação).
-- **Manual de uso** (04/12/2026, pedido do Walter): `docs/manual_usuario.md` (pt) e `docs/user_manual.md` (en),
-  servidos no portal em `/manual` e `/manual/en` (sem login), com link no topo, no rodapé e na página inicial.
-  As telas seguem em português; o manual em inglês dá a tradução de cada botão.
-
-## Vouchers nas sugestões de espécie nova e de UF nova (05/12/2026; código pronto, pipeline a reexecutar)
-
-Pedido do Walter: quando o relatório sugere uma espécie nova para o Brasil/CTFB (CTFB-01) ou uma UF nova (CTFB-02,
-CTFB-03), ele indica pelo menos um número de catálogo de um espécime **de cada condição** (cada espécie; cada espécie × UF).
-O CTFB precisa desse dado para justificar a presença; quem o inclui no CTFB é o coordenador. Escolhas do código:
-
-- **Candidatos = a própria evidência da regra** (`candidatos_voucher()`): para CTFB-01, os registros do nome ausente do
-  CTFB (`ausente_ctfb`), preferindo os dentro da jurisdição (`fora_jurisdicao` falso); para CTFB-02/03, os registros
-  validados da etapa 6.4 na UF (mesmo filtro de `distribuicao_corrigida()`). Assim o voucher citado é sempre um dos
-  espécimes que sustentam a sugestão. `catalogNumber` vem do snapshot pelo `occurrenceID`, como nas sugestões às coleções.
-- **Até 3 por condição, de instituições diferentes** (`escolher_vouchers()`): um voucher de cada instituição antes do
-  segundo da mesma, primeiro os que têm `catalogNumber`. Três dão ao coordenador escolha (e mostram a independência
-  exigida pelo limiar de ≥ 2 instituições) sem encher a planilha. Constante `MAX_VOUCHERS`.
-- **Texto** `INSTITUIÇÃO COLEÇÃO catalogNumber`, sem repetir a sigla quando o número já a traz (`texto_voucher()`). Sem
-  `catalogNumber`, o texto diz "sem catalogNumber publicado" e mostra o `occurrenceID` (sinal para o curador publicar o
-  número); condição sem nenhum candidato fica com `n_vouchers = 0` e "sem voucher publicado".
-- **Link no GBIF**: a conferência (`conferencia_gbif.py`, `conferir_vouchers()`) procura cada voucher pelo `occurrenceID` no
-  conjunto de dados da coleção, depois pelo `catalogNumber`, e devolve a chave do registro (`gbif_voucher_ids`). Quando não
-  acha (ou o item não passou pela conferência, como CTFB-03 de confiança baixa), o link é a busca no GBIF pelo conjunto e
-  pelo número (`links_vouchers()`), que não depende de rede na hora de gerar o relatório.
-- **Fora da `evidencia`**: trocar de voucher entre rodadas não reabre uma sugestão marcada como não adotada.
-- **Onde aparece**: planilha (colunas `vouchers`, `vouchers_gbif`), relatório do coordenador (seção "Vouchers para citar no
-  CTFB" e coluna nas tabelas de CTFB-01/02/03) e portal (cada item, relatório e planilha gerados na hora). O modelo
-  `portal/templates/relatorio.html`, que o `.gitignore` excluía por engano (por isso o CI do portal falhava), foi refeito
-  e versionado.
-- **Testes**: `tests/testthat/test-vouchers.R`, asserções novas em `test-saidas.R`, `tests/python` (chave GBIF de cada
-  voucher) e `tests/portal` (painel, relatório e planilha do coordenador).
-
-### Série de espécimes dos nomes novos e material-tipo (05/12/2026)
-
-Pedido do Walter: nomes novos também se apoiam em espécimes depositados, então a sugestão de inclusão (CTFB-01) lista a
-série de espécimes que usa o nome, com as coleções. Escolhas:
-
-- **Série = todos os registros do nome ausente do CTFB** (os mesmos candidatos de `candidatos_voucher()`), agrupados por
-  coleção (`serie_especimes()`). No texto (relatório, portal) até 60 espécimes, com o aviso de quantos faltam; na planilha,
-  um por linha, até 500 por nome (`MAX_SERIE_JSON`), em formato JSON na coluna `serie_json`. Os limites evitam células e
-  arquivos gigantes para nomes muito usados; o total exato fica em `n_especimes_serie`.
-- **Só CTFB-01.** Para UF nova (CTFB-02/03) os vouchers bastam: a pergunta é a presença na UF, não a validade do nome.
-- **Material-tipo** (`typeStatus` do snapshot, quando existe): reconhecido por `eh_tipo()` (contém "typ"/"tipo" e não é
-  "not a type"/"não tipo"), vem primeiro na série e na escolha dos vouchers, e aparece entre parênteses e na coluna
-  `material_tipo`. Se o snapshot não tiver a coluna, tudo funciona sem ela.
-- Testes novos em `tests/testthat/test-vouchers.R`, `test-saidas.R` e `tests/portal`.
-
-## Regiões marinhas, bacias e os demais campos do CTFB (05/12/2026; código pronto, pipeline a reexecutar)
-
-Pedido do Walter: além da UF, avaliar as regiões marinhas ("como no CTFB") e as bacias hidrográficas a partir das
-coordenadas, e considerar sempre todos os campos do CTFB que os dados das coleções podem alimentar.
-
-**O que o CTFB tem.** Conferido no snapshot usado (`{faunabr}` 1.58, IPT do JBRJ) e na busca pública do site: a
-distribuição é só por UF (`distribution.txt`: `locationID` BR-UF, `countryCode`, `establishmentMeans`); o perfil traz
-`lifeForm` e `habitat` (MARINHO, AGUA_DOCE, TERRESTRE…); a busca acrescenta região (derivada da UF), endemismo e origem.
-**Não há campo de região marinha nem de bacia.** As espécies marinhas estão nas UFs costeiras: 9.756 das 11.265 espécies
-válidas com hábitat só marinho têm UF; 1.509 não têm nenhuma. Até aqui a etapa 6.4 usava só registros em terra, então
-os espécimes marinhos nunca geravam sugestão de UF.
-
-**Escolhas (registradas como manda o CLAUDE.md):**
-- *UF costeira no mar* (mantida além da MEOW, porque as espécies marinhas do CTFB também têm UF): setores marinhos pela UF mais próxima da costa (Voronoi de pontos da costa a cada 5 km, em
-  EPSG:5880, recortado por águas interiores + mar territorial + ZEE + plataforma estendida). Justificativa: é como o CTFB
-  já codifica a distribuição marinha, e permite usar os registros marinhos nas mesmas regras de UF nova. Alternativa: as
-  linhas de projeção dos limites estaduais no mar do IBGE (royalties), que diferem do critério de proximidade longe da
-  costa.
-- *Domínio biogeográfico marinho*: o Walter mostrou (print) que o workspace do CTFB tem o campo "Marine Biogeographic
-  Domain" com as províncias MEOW (Northern Brazil Continental Shelf, Tropical e Warm Temperate Southwestern Atlantic),
-  as ecorregiões do Brasil e "Oceanic islands"; o campo não sai no IPT nem na busca pública. Usamos a camada
-  `Ecoregions:ecoregions` do Marine Regions (VLIZ; Spalding et al. 2007), com a província por tabela fixa
-  (`MEOW_BR`); ponto no mar brasileiro fora dos polígonos recebe a ecorregião mais próxima (`meow_por_proximidade`).
-  Sem exportação do campo, o CTFB-11 pede "conferir e marcar" em vez de afirmar que falta.
-- *Bacia*: IBGE, Bacias e Divisões Hidrográficas do Brasil (DHN250, 2021): macrorregião (as 12 regiões hidrográficas da
-  Resolução CNRH 32/2003, também as da ANA) e mesorregião hidrográfica. Sugestões (CTFB-08) por espécie × mesorregião,
-  só para espécies de água doce no CTFB (hábitat), porque a bacia não descreve espécies terrestres. Alternativa não usada:
-  ecorregiões de água doce (FEOW, Abell et al. 2008), mais biogeográficas porém não oficiais no Brasil.
-- *Substrato marinho* (CTFB-09): só registros no mar aberto (≥ 5 km da terra, mesmo buffer de costa do recorte), para não
-  tomar ponto costeiro impreciso de espécie terrestre ou de água doce como evidência marinha.
-- *Material-tipo* (CTFB-10): informativo; a tabela de tipos do CTFB veio vazia, então não há comparação, só a lista do que
-  as coleções publicam como tipo para o coordenador registrar.
-- *Limiares e vouchers*: os da UF nova (≥ 2 instituições, ≥ 3 localidades; voucher por condição, até 3, de instituições
-  diferentes, tipo primeiro).
-- *GBIF*: o GADM do GBIF é só terra e o GBIF não indexa bacias; a conferência de UF pelo mar (evidência só marinha) e de
-  bacia usa a geometria simplificada (≤ 250 vértices, anti-horária) do setor ou da bacia, sem exigir `country`.
-- *Outlier*: o teste da 4.3 cobre terra + 12 mn; registros na ZEE e na plataforma entram na 6.4 sem ele (limitação).
-- *Países e endemismo*: não implementados; exigem validar os registros de espécies do CTFB fora do Brasil, que o universo
-  da análise exclui (filtro 2.3).
-
-**Efeito esperado nos números:** mais pares espécie-UF avaliados na 4.4 e na 6.4 (os marinhos), logo mais `confirmada` e
-`nova_*`; a Tabela de lacunas (7.3) também muda. Os números do artigo dependem da próxima rodada do pipeline.
+A lista curada (620 fontes) tinha 281 fontes sem `kingdom` e cerca de 50 de plantas e fungos (herbários do JABOT,
+Reflora, SiBBr, inventários florestais). Classificação pelos registros do banco de 22/11 (reino resolvido como em
+`universo.R`): ≥ 95% Animalia → Animalia; < 5% Animalia → removida. Saíram 56 fontes (Plantae, Fungi, algas, e 8
+herbários/inventários florestais sem registros); a lista em `dados/ipt_sources_removidas_nao_animais.csv`.
+Ficaram: a Flora e Funga do Brasil (referência taxonômica para reconhecer nomes de plantas), os agregadores mistos
+(iNaturalist, repatriados; `universo.R` filtra os registros não animais) e dois conjuntos da UnB com plantas
+hospedeiras de joaninhas e pólen de abelha. 143 fontes ganharam `kingdom = Animalia`; 82 seguem sem kingdom (mistas ou
+sem registros). Decisão do Walter: aplicar na próxima rodada (a de 03-04/12 já estava rodando com a lista antiga).
