@@ -28,3 +28,26 @@ confere_faunabr <- function(ctfb_uf, ctfb_db) {
            (SELECT count(*) FROM a JOIN b USING (taxonid, uf)) AS pares_comuns,
            (SELECT max(versao_ctfb) FROM read_parquet('%s')) AS versao_ctfb", ctfb_uf, ctfb_uf))
 }
+
+# arquitetura.md: 4.5 / 6.8 / 6.9 Outros campos do CTFB que as coleções podem alimentar (pedido do Walter, 05/12/2026)
+# Por espécie válida: substrato/hábitat (marinho, água doce, terrestre...), países e endemismo. O CTFB não tem campo
+# de bacia nem de região marinha; o hábitat diz a que espécies a bacia se aplica (água doce) e permite sugerir
+# "marinho" quando há espécimes no mar aberto (CTFB-09). Países/endemismo ficam guardados para a etapa futura que
+# usar os registros de fora do Brasil (o universo da análise só tem registros do Brasil).
+ctfb_atributos_faunabr <- function(ctfb_uf, dir = "dados/ctfb/faunabr", saida = "dados/intermediarios/ctfb_atributos.parquet") {
+  force(ctfb_uf)   # depende do download feito por ctfb_uf_faunabr()
+  d <- faunabr::load_faunabr(dir, data_version = "latest", type = "complete")
+  x <- d[d$taxonomicStatus == "valid", intersect(c("id", "species", "class", "order", "family", "habitat", "countryCode", "origin"), names(d))]
+  for (v in c("habitat", "countryCode", "family")) if (!v %in% names(x)) x[[v]] <- NA_character_
+  h <- tolower(dplyr::coalesce(x$habitat, ""))
+  paises <- tolower(dplyr::coalesce(x$countryCode, ""))
+  out <- data.frame(taxonid = as.character(x$id), especie = x$species, classe = x$class, ordem = x$order, familia = x$family,
+                    habitat_ctfb = x$habitat,
+                    marinho = grepl("marin", h), agua_doce = grepl("fresh|agua_doce|água doce|dulc", h),
+                    terrestre = grepl("terrest", h), sem_habitat = !nzchar(trimws(h)),
+                    paises_ctfb = x$countryCode,
+                    endemica = nzchar(paises) & !grepl(";", paises) & grepl("^(br|brazil|brasil)$", trimws(paises)),
+                    stringsAsFactors = FALSE)
+  arrow::write_parquet(unique(out), saida)
+  saida
+}

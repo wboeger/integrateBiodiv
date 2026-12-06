@@ -110,8 +110,9 @@ class Item(Base):
 
     @property
     def pede_voucher(self) -> bool:
-        """Sugestão de espécie nova (CTFB-01) ou UF nova (CTFB-02/03): o coordenador cita um voucher no CTFB."""
-        return self.codigo in ("CTFB-01", "CTFB-02", "CTFB-03")
+        """Sugestão de espécie nova (CTFB-01), UF nova (CTFB-02/03), bacia (CTFB-08), hábitat marinho (CTFB-09) ou
+        material-tipo (CTFB-10) ou domínio marinho (CTFB-11): o coordenador cita um voucher no CTFB."""
+        return self.codigo in ("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11")
 
     @property
     def vouchers_lista(self) -> list[tuple[str, str | None]]:
@@ -123,8 +124,8 @@ class Item(Base):
 
     @property
     def serie(self) -> dict | None:
-        """CTFB-01: série de espécimes do nome novo (texto agrupado por coleção, totais, material-tipo e lista)."""
-        if self.codigo != "CTFB-01":
+        """CTFB-01 (nome novo) e CTFB-10 (material-tipo): série de espécimes (texto por coleção, totais, tipos e lista)."""
+        if self.codigo not in ("CTFB-01", "CTFB-10"):
             return None
         import json
         e = self.extra_dict()

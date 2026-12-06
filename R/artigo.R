@@ -95,3 +95,30 @@ sensibilidade_repatriados <- function(dados, dir = file.path(OUT, "tabelas")) {
                         dplyr::mutate(f(dados[rep, ]), conjunto = "só os repatriados"))
   readr::write_csv(t, file.path(dir, "sensibilidade_repatriados.csv")); t
 }
+
+# arquitetura.md: 4.5 / 6.4 / 6.8 Figura: o que os registros marinhos e as bacias acrescentam ao CTFB.
+# (a) por setor marinho da UF costeira: espécies com UF nova (nova_forte) sustentada por registros no mar;
+# (b) por mesorregião hidrográfica (IBGE DHN250): espécies de água doce com evidência consistente na bacia.
+fig_regioes <- function(distribuicao, bacias, setores, regioes) {
+  tema <- ggplot2::theme_void(base_size = 10)
+  t <- distribuicao$tabela
+  if (!"n_registros_mar" %in% names(t)) t$n_registros_mar <- 0
+  mar <- t |> dplyr::filter(status == "nova_forte", n_registros_mar > 0) |> dplyr::count(uf, name = "n_especies")
+  s <- sf::st_read(setores, quiet = TRUE); names(s) <- tolower(names(s)); sf::st_geometry(s) <- names(s)[vapply(s, \(x) inherits(x, "sfc"), TRUE)][1]
+  s <- dplyr::left_join(s, mar, by = c("sigla_uf" = "uf"))
+  p1 <- ggplot2::ggplot(s) + ggplot2::geom_sf(ggplot2::aes(fill = n_especies), colour = "grey40", linewidth = 0.1) +
+    ggplot2::scale_fill_viridis_c(name = "Espécies com UF\nnova pelo mar", option = "mako", direction = -1, na.value = "grey92") +
+    ggplot2::labs(title = "a. Setores marinhos por UF costeira") + tema
+  m <- sf::st_make_valid(sf::st_transform(sf::st_read(regioes[["meso_rh"]], quiet = TRUE), 4326)); names(m) <- tolower(names(m))
+  sf::st_geometry(m) <- names(m)[vapply(m, \(x) inherits(x, "sfc"), TRUE)][1]
+  b <- bacias$tabela
+  nb <- if (nrow(b)) b |> dplyr::filter(status == "forte") |> dplyr::count(cd_mesorh, name = "n_especies") else
+    tibble::tibble(cd_mesorh = character(), n_especies = integer())
+  m$cd_mesorh <- as.character(m$cd_mesorh)
+  m <- dplyr::left_join(m, nb, by = "cd_mesorh")
+  p2 <- ggplot2::ggplot(m) + ggplot2::geom_sf(ggplot2::aes(fill = n_especies), colour = "white", linewidth = 0.1) +
+    ggplot2::scale_fill_viridis_c(name = "Espécies de água\ndoce com evidência\nconsistente", option = "viridis", direction = -1,
+                                  na.value = "grey92") +
+    ggplot2::labs(title = "b. Mesorregiões hidrográficas (IBGE DHN250)") + tema
+  patchwork::wrap_plots(p1, p2, nrow = 1)
+}

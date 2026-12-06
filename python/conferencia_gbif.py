@@ -132,13 +132,20 @@ def conferir_vouchers(r):
     return {"gbif_voucher_ids": SEP_VOUCHER.join(ids)}
 
 
-def outros_conjuntos(taxon, excluir, gid=None):
-    """Espécimes preservados do Brasil (ou da UF) em conjuntos fora da evidência da análise."""
+def outros_conjuntos(taxon, excluir, gid=None, wkt=None):
+    """Espécimes preservados do Brasil (ou da UF, ou dentro de uma geometria) em conjuntos fora da evidência da análise.
+
+    wkt: polígono (setor marinho da UF costeira ou bacia hidrográfica), porque o GBIF não indexa bacias e o GADM
+    (UF) cobre só a terra. Com wkt, o país não é exigido (registros no mar podem vir sem country)."""
     if not taxon:
         return {}
-    p = dict(scientificName=taxon, country="BR", basisOfRecord="PRESERVED_SPECIMEN", limit=0,
+    p = dict(scientificName=taxon, basisOfRecord="PRESERVED_SPECIMEN", limit=0,
              facet="datasetKey", facetLimit=200)
-    if gid:
+    if wkt:
+        p["geometry"] = wkt
+    else:
+        p["country"] = "BR"
+    if gid and not wkt:
         p["gadmLevel1Gid"] = gid
     d = get("occurrence/search", **p)
     if d is None:
@@ -161,15 +168,18 @@ def main(entrada, saida):
             out.update(conferir_registro(r))
             if r.codigo in ("COL-04", "COL-07", "COL-11"):
                 out.update(outros_conjuntos(r.taxon, excluir, gids.get(r.uf) if r.codigo in ("COL-07", "COL-11") else None))
-        if r.codigo in ("CTFB-01", "CTFB-02", "CTFB-03"):
+        if r.codigo in ("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11"):
             out.update(conferir_vouchers(r))
+        wkt = getattr(r, "gbif_wkt", None) or None
         if r.codigo == "CTFB-01":
             out.update(outros_conjuntos(r.taxon, excluir))
             m = get("species/match", name=r.taxon, kingdom="Animalia")
             if m:
                 out["gbif_backbone"] = f'{m.get("matchType")}: {m.get("scientificName", "")}'
         elif r.codigo in ("CTFB-02", "CTFB-03"):
-            out.update(outros_conjuntos(r.taxon, excluir, gids.get(r.uf)))
+            out.update(outros_conjuntos(r.taxon, excluir, gids.get(r.uf), wkt))
+        elif r.codigo in ("CTFB-08", "CTFB-11") and wkt:
+            out.update(outros_conjuntos(r.taxon, excluir, wkt=wkt))
         return out
 
     # ponytail: 6 conexões simultâneas (~6x mais rápido que em série); reduzir se o GBIF devolver 429 com frequência
