@@ -66,8 +66,9 @@ Detalhes em `arquitetura.md`, seções "A rede de dados", "Escopo dos dados" e e
 ## Uso
 
 ```bash
-# 1. Obter os dados (horas): atualiza fontes e ingere os IPTs em dados/biodiversidade.duckdb
-bash scripts/atualizar_dados.sh
+# 1. Obter os dados (horas): ingere os IPTs da lista curada em dados/biodiversidade.duckdb
+#    (no Mac, com ~/Documents no iCloud, guarde o banco fora dele: o script cria o link em dados/)
+BIODIV_DB=~/BiodivData/biodiversidade.duckdb bash scripts/atualizar_dados.sh
 
 # 2. Rodar a análise e gerar o relatório
 Rscript -e 'targets::tar_make()'
