@@ -12,10 +12,10 @@ from flask import (Flask, abort, flash, g, redirect, render_template, request, s
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import func, select
 
-from . import correio, relatorios, servicos
+from . import correio, planilhas, relatorios, servicos
 from .config import Config
-from .db import (Envio, Preferencia, RelatorioPipeline, Resposta, Rodada, TokenUsado, Usuario, Vinculo, agora,
-                 criar_sessao)
+from .db import (Envio, EnvioPlanilha, Preferencia, RelatorioPipeline, Resposta, Rodada, TokenUsado, Usuario, Vinculo,
+                 agora, criar_sessao)
 from .servicos import RESPOSTAS, normaliza_email
 
 POR_PAGINA = 100
@@ -26,7 +26,7 @@ def criar_app(cfg: Config | None = None) -> Flask:
     app = Flask(__name__)
     app.config.update(SECRET_KEY=cfg.secret_key, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                       SESSION_COOKIE_SECURE=cfg.cookie_seguro, PERMANENT_SESSION_LIFETIME=timedelta(days=30),
-                      MAX_CONTENT_LENGTH=10 * 1024 * 1024, TESTING=cfg.testing)
+                      MAX_CONTENT_LENGTH=21 * 1024 * 1024, TESTING=cfg.testing)
     Sessao = criar_sessao(cfg.database_url)
     assinador = URLSafeTimedSerializer(cfg.secret_key, salt="entrar")
     app.extensions["portal"] = {"cfg": cfg, "Sessao": Sessao}
@@ -299,7 +299,8 @@ def criar_app(cfg: Config | None = None) -> Flask:
     def baixar_relatorio():
         import io
         html = relatorios.relatorio_html(servicos.itens_visiveis(g.s, g.u), _titulo(), servicos.rodada_atual(g.s),
-                                         g.u.nome)
+                                         g.u.nome, planilhas=planilhas.relatorios_do_usuario(servicos.escopo(g.u).tags,
+                                                                                             cfg.dir_planilhas))
         r = servicos.rodada_atual(g.s)
         return send_file(io.BytesIO(html.encode()), as_attachment=True,
                          download_name=f"relatorio_{r.id if r else 'sem_rodada'}.html", mimetype="text/html")
@@ -356,6 +357,100 @@ def criar_app(cfg: Config | None = None) -> Flask:
         flash("Removido do seu cadastro.", "ok")
         return redirect(url_for("cadastro"))
 
+    # ------------------------------------------------------------------ planilhas (coleções sem IPT)
+    def _envio(eid):
+        e = g.s.get(EnvioPlanilha, eid)
+        if e is None or (e.usuario_id != g.u.id and not g.u.admin):
+            abort(404)
+        return e
+
+    @app.get("/planilhas")
+    @exige_login
+    def planilhas_lista():
+        from python.planilhas.saida import TEXTO_CONSENTIMENTO
+        return render_template("planilhas.html", envios=planilhas.meus_envios(g.s, g.u), texto_consentimento=TEXTO_CONSENTIMENTO)
+
+    @app.post("/planilhas")
+    @exige_login
+    def planilhas_enviar():
+        f = request.files.get("arquivo")
+        try:
+            e = planilhas.receber(g.s, g.u, f.filename if f else "", f.read() if f else b"", request.form.get("instituicao"),
+                                  request.form.get("colecao"), bool(request.form.get("consentimento")),
+                                  cfg.dir_planilhas_recebidas)
+        except ValueError as err:
+            flash(str(err), "erro")
+            return redirect(url_for("planilhas_lista"))
+        flash("Planilha recebida. Responda às perguntas abaixo para mapear as colunas.", "ok")
+        return redirect(url_for("planilha_mapear", eid=e.id))
+
+    @app.route("/planilhas/<int:eid>", methods=["GET", "POST"])
+    @exige_login
+    def planilha_mapear(eid):
+        from python.planilhas.mapeamento import MODOS
+        from python.planilhas.vocabulario import termos
+        e = _envio(eid)
+        lista_abas = [a.nome for a in planilhas.abas(e)]
+        if request.method == "POST":
+            if e.estado != "mapeando" or e.usuario_id != g.u.id:
+                abort(400, "Este envio não pode mais ser alterado.")
+            if request.form.get("aba") in lista_abas and request.form.get("aba") != e.aba:
+                e.aba, e.respostas = request.form["aba"], None
+                g.s.commit()
+            else:
+                planilhas.salvar_formulario(g.s, e, request.form)
+            return redirect(url_for("planilha_mapear", eid=eid))
+        p = planilhas.proposta(e, cfg.dir_planilhas) if e.aba else None
+        return render_template("planilha_mapear.html", e=e, abas=lista_abas, p=p, modos=MODOS, termos=sorted(termos()),
+                               r=e.respostas_dict())
+
+    @app.post("/planilhas/<int:eid>/enviar")
+    @exige_login
+    def planilha_enviar_aprovacao(eid):
+        e = _envio(eid)
+        if e.usuario_id != g.u.id or e.estado != "mapeando":
+            abort(400)
+        try:
+            planilhas.enviar_para_aprovacao(g.s, e, cfg.dir_planilhas)
+        except ValueError as err:
+            flash(str(err), "erro")
+            return redirect(url_for("planilha_mapear", eid=eid))
+        _avisar_admin(f"Nova planilha aguardando aprovação: {e.instituicao} {e.colecao} ({e.arquivo_nome}; {g.u.email})")
+        flash("Planilha enviada para aprovação. Você receberá um aviso quando for conferida.", "ok")
+        return redirect(url_for("planilhas_lista"))
+
+    @app.get("/planilhas/<int:eid>/relatorio.xlsx")
+    @exige_login
+    def planilha_relatorio(eid):
+        import io
+        from python.planilhas.saida import relatorio_xlsx
+        e = _envio(eid)
+        try:
+            _, rel = planilhas.previa(e, cfg.dir_planilhas)
+        except ValueError as err:
+            flash(str(err), "erro")
+            return redirect(url_for("planilha_mapear", eid=eid))
+        return send_file(io.BytesIO(relatorio_xlsx(rel)), as_attachment=True, download_name=f"mapeamento_{e.id}.xlsx",
+                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    @app.post("/admin/planilha/<int:eid>")
+    @exige_admin
+    def admin_planilha(eid):
+        e = g.s.get(EnvioPlanilha, eid)
+        if e is None:
+            abort(404)
+        try:
+            planilhas.decidir(g.s, e, request.form.get("decisao") == "aprovar", g.u.email, cfg.dir_planilhas)
+        except ValueError as err:
+            flash(str(err), "erro")
+            return redirect(url_for("admin"))
+        if e.usuario:
+            texto = (f"Sua planilha {e.arquivo_nome} ({e.instituicao} {e.colecao}) foi "
+                     f"{'aprovada' if e.estado == 'aprovado' else 'recusada'} no portal Coleções ↔ CTFB.\n\n{cfg.base_url}{url_for('planilhas_lista')}")
+            correio.enviar(cfg, g.s, correio.montar(cfg, e.usuario.email, "Sua planilha no portal Coleções ↔ CTFB", texto), "vinculo")
+        flash(f"Planilha {'aprovada' if e.estado == 'aprovado' else 'recusada'}.", "ok")
+        return redirect(url_for("admin"))
+
     def _avisar_admin(texto):
         for e in cfg.admin_emails:
             correio.enviar(cfg, g.s, correio.montar(cfg, e, "[Portal] cadastro aguardando aprovação",
@@ -387,6 +482,8 @@ def criar_app(cfg: Config | None = None) -> Flask:
         # as respostas ficam (sem ligação com a pessoa), porque já alimentam o pipeline e o CTFB
         for r in g.s.scalars(select(Resposta).where(Resposta.usuario_id == g.u.id)):
             r.usuario_id = None
+        for e in g.s.scalars(select(EnvioPlanilha).where(EnvioPlanilha.usuario_id == g.u.id)):
+            e.usuario_id = None      # o envio (e a aprovação) fica registrado, sem a pessoa
         g.s.query(TokenUsado).filter(TokenUsado.email == g.u.email).delete()
         g.s.query(Envio).filter(Envio.email == g.u.email).delete()
         g.s.delete(g.u)
@@ -403,7 +500,7 @@ def criar_app(cfg: Config | None = None) -> Flask:
         usuarios = list(g.s.scalars(select(Usuario).order_by(Usuario.criado_em)))
         rodadas = list(g.s.scalars(select(Rodada).order_by(Rodada.id.desc())))
         return render_template("admin.html", pend=pend, usuarios=usuarios, rodadas=rodadas,
-                               est=servicos.estatisticas(g.s))
+                               est=servicos.estatisticas(g.s), pend_planilhas=planilhas.pendentes(g.s))
 
     @app.post("/admin/vinculo/<int:vid>")
     @exige_admin

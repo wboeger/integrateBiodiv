@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block corpo %}
+{# arquitetura.md: Entrada por planilha (coleções sem IPT): confirmação do mapeamento #}
+<h1>{{ e.arquivo_nome }}</h1>
+<p class="nota">{{ e.instituicao }} {{ e.colecao }} · autoriza sugestões ao CTFB: {{ 'sim' if e.consentimento else 'não' }} · situação: {{ e.estado }}</p>
+{% set editavel = e.estado == 'mapeando' and e.usuario_id == u.id %}
+{% if abas|length > 1 %}
+<section class="cartao"><h2>Aba</h2>
+  <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <select name="aba" {{ 'disabled' if not editavel }}>{% for a in abas %}<option {{ 'selected' if a == e.aba }}>{{ a }}</option>{% endfor %}</select>
+    {% if editavel %}<button>Usar esta aba</button>{% endif %}</form>
+  <p class="nota">Uma aba por envio. Para outra aba, faça um novo envio do mesmo arquivo.</p></section>
+{% endif %}
+{% if p %}
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+<section class="cartao"><h2>1. O que cada linha da planilha representa?</h2>
+  {% for k, txt in modos.items() %}<label class="caixa"><input type="radio" name="representa" value="{{ k }}" {{ 'checked' if r.representa == k }} {{ 'disabled' if not editavel }}> {{ txt }}</label>{% endfor %}
+  <p class="nota">No modo hospedeiro, o espécime da coleção é o parasito: cada nome confirmado vira um registro, e o hospedeiro
+  vai para associatedTaxa. Linhas "Negativo" não geram registro.</p>
+</section>
+{% if p.modo %}
+<section class="cartao"><h2>2. Colunas</h2>
+  <p class="nota">Linha do cabeçalho: {{ p.linha_cabecalho }}. Confira o termo Darwin Core de cada coluna. Escreva
+  <code>ignorar</code> para deixar a coluna de fora{% if p.modo == 'hospedeiro' %}, <code>parasitas</code> para colunas com
+  nomes de parasitos e <code>hospedeiro:scientificName</code> (etc.) para dados do hospedeiro{% endif %}.</p>
+  <datalist id="termos"><option>ignorar</option>{% if p.modo == 'hospedeiro' %}<option>parasitas</option><option>hospedeiro:scientificName</option><option>hospedeiro:genus</option><option>hospedeiro:family</option>{% endif %}{% for t in termos %}<option>{{ t }}</option>{% endfor %}</datalist>
+  <table class="itens"><thead><tr><th>Coluna</th><th>Exemplos</th><th>Termo</th><th>Definição</th></tr></thead><tbody>
+  {% for c in p.colunas if c.situacao != 'excluido' %}
+  <tr><td>{{ c.nome }}<br><span class="estado {{ 'aprovado' if c.situacao in ('auto','confirmado') else 'pendente' }}">{{ {'auto':'automático','sugerido':'sugerido, confirme','perguntar':'responda','confirmado':'confirmado','ignorado':'ignorada'}[c.situacao] }}</span></td>
+    <td class="nota">{{ c.exemplos[:5] | join(' · ') }}</td>
+    <td><input name="col_{{ c.indice }}" list="termos" value="{{ 'ignorar' if c.situacao == 'ignorado' else (c.termo or '') }}" {{ 'disabled' if not editavel }}
+         placeholder="{{ c.alternativas | join(', ') }}">{% if c.motivo %}<br><span class="nota">{{ c.motivo }}</span>{% endif %}</td>
+    <td class="nota">{{ c.definicao_pt }}</td></tr>
+  {% endfor %}</tbody></table>
+  <p class="nota">Salvar confirma todos os termos preenchidos nesta tabela.</p>
+</section>
+{% for q in p.perguntas if q.id in ('hemisferio', 'utm', 'pais_uf_da_localidade') %}
+<section class="cartao"><h2>{{ q.texto }}</h2>
+  {% if q.id == 'hemisferio' %}{% for k, txt in q.opcoes.items() %}<label class="caixa"><input type="radio" name="hemisferio" value="{{ k }}"> {{ txt }}</label>{% endfor %}
+  {% elif q.id == 'utm' %}<input name="utm" maxlength="100" placeholder="22J SIRGAS2000">
+  {% else %}<label class="caixa"><input type="radio" name="pais_uf" value="sim"> Sim</label><label class="caixa"><input type="radio" name="pais_uf" value="nao"> Não</label>{% endif %}
+</section>
+{% endfor %}
+{% if p.candidatos_parasitas %}
+<section class="cartao"><h2>3. Nomes de parasitos</h2>
+  <p class="nota">Marque os nomes válidos e corrija a grafia, se preciso. Abreviações e anotações não são nomes.</p>
+  <table class="itens"><thead><tr><th>Aceito</th><th>Nome achado</th><th>Vezes</th><th>Corrigir para</th><th>Exemplos</th></tr></thead><tbody>
+  {% set conf = r.nomes_parasitas or {} %}
+  {% for c in p.candidatos_parasitas %}<tr>
+    <td><input type="hidden" name="cand_{{ loop.index }}" value="{{ c.nome }}">
+        <input type="checkbox" name="ok_{{ loop.index }}" value="1" {{ 'checked' if (conf[c.nome] if c.nome in conf else not c.possivel_abreviacao) }} {{ 'disabled' if not editavel }}></td>
+    <td><i>{{ c.nome }}</i>{% if c.possivel_abreviacao %} <span class="nota">(abreviação?)</span>{% endif %}</td><td>{{ c.n }}</td>
+    <td><input name="nome_{{ loop.index }}" value="{{ conf[c.nome] if conf.get(c.nome) and conf[c.nome] != c.nome else '' }}" maxlength="200" {{ 'disabled' if not editavel }}></td>
+    <td class="nota">{{ c.exemplos | join(' · ') }}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endif %}
+{% endif %}
+{% if editavel %}<button>Salvar respostas</button>{% endif %}
+</form>
+{% set pend = p.perguntas | rejectattr('id', 'in', ['instituicao', 'colecao']) | list %}
+<section class="cartao">
+  {% if p.erros %}<p class="erro">{{ p.erros | join('; ') }}</p>{% endif %}
+  {% if pend %}<p>Ainda faltam {{ pend|length }} respostas.</p>
+  {% else %}<p><a href="{{ url_for('planilha_relatorio', eid=e.id) }}">Baixar o relatório do mapeamento (.xlsx)</a></p>
+    {% if editavel %}<form method="post" action="{{ url_for('planilha_enviar_aprovacao', eid=e.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button>Enviar para aprovação</button></form>{% endif %}{% endif %}
+</section>
+{% endif %}
+{% endblock %}

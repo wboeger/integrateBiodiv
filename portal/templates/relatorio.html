@@ -61,6 +61,13 @@ Para os nomes novos (CTFB-01), a série completa de espécimes que usa o nome ve
 <p>Nenhuma sugestão pendente.</p>
 {% endif %}
 
+{% if planilhas %}
+<h2>Dados recebidos por planilha</h2>
+<p class="nota">O relatório cobre só os campos reconhecidos como Darwin Core. Registros de planilha não são conferidos no GBIF
+e não entram na análise principal do artigo.</p>
+{% include "_planilha_dados.html" %}
+{% endif %}
+
 <p class="nota">Responda no painel (Aceito, Discordo, Já corrigido, Vou verificar) ou pela planilha. Não responder também está tudo bem.
 Gerado em {{ hoje.strftime("%d/%m/%Y") }}.</p>
 </body>

@@ -1,0 +1,17 @@
+{# arquitetura.md: Entrada por planilha (coleções sem IPT): seção "Dados recebidos por planilha" #}
+{% for p in planilhas %}
+<h3>{{ p.instituicao }} {{ p.colecao }}: {{ p.arquivo or '' }}{% if p.aba %} (aba {{ p.aba }}){% endif %}</h3>
+<p>{% if p.gerado_em %}Recebida em {{ p.gerado_em[:10] }}. {% endif %}{{ p.n_linhas_lidas }} linhas lidas, {{ p.n_linhas_aceitas }} aceitas,
+{{ p.n_linhas_rejeitadas }} recusadas{% if p.rejeitadas_por_motivo %} ({% for m, n in p.rejeitadas_por_motivo.items() %}{{ m }}: {{ n }}{{ '; ' if not loop.last }}{% endfor %}){% endif %};
+{{ p.n_registros }} registros Darwin Core.
+{% if p.coordenadas %}Coordenadas lidas: {{ p.coordenadas.n_lidas }} de {{ p.coordenadas.n_com_valor }}.{% endif %}
+{% if not p.consentimento %}<b>Sem autorização para gerar sugestões ao CTFB.</b>{% endif %}</p>
+<table><thead><tr><th>Coluna da planilha</th><th>Termo Darwin Core</th><th>Como</th></tr></thead><tbody>
+{% for m in p.mapeamento if m.termo and m.termo != 'ignorar' %}<tr><td>{{ m.coluna }}</td><td><code>{{ m.termo }}</code></td><td class="nota">{{ m.metodo }}</td></tr>{% endfor %}
+</tbody></table>
+{% if p.colunas_ignoradas %}<p class="nota">Colunas ignoradas: {{ p.colunas_ignoradas | join(', ') }}.</p>{% endif %}
+<table><thead><tr><th>Recomendação</th><th>Situação</th><th>Detalhe</th></tr></thead><tbody>
+{% for x in p.matriz %}<tr><td><span class="cod">{{ x.codigo }}</span> {{ x.rotulo }}</td><td>{{ x.situacao | replace('_', ' ') }}</td><td class="nota">{{ x.detalhe }}</td></tr>{% endfor %}
+</tbody></table>
+<ul class="nota">{% for t in p.limitacoes %}<li>{{ t }}</li>{% endfor %}</ul>
+{% endfor %}

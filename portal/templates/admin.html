@@ -12,6 +12,18 @@
   {% else %}<tr><td colspan="4" class="nota">Nenhum.</td></tr>{% endfor %}</tbody></table>
 </section>
 <section class="cartao">
+  <h2>Planilhas aguardando aprovação ({{ pend_planilhas|length }})</h2>
+  <table class="itens"><thead><tr><th>Pessoa</th><th>Coleção</th><th>Arquivo</th><th>Autoriza CTFB</th><th></th></tr></thead><tbody>
+  {% for e in pend_planilhas %}<tr><td>{{ e.usuario.nome or '' }}<br><code>{{ e.usuario.email }}</code></td>
+    <td>{{ e.instituicao }} {{ e.colecao }}</td>
+    <td><a href="{{ url_for('planilha_mapear', eid=e.id) }}">{{ e.arquivo_nome }}</a> (aba {{ e.aba }})<br>
+      <a href="{{ url_for('planilha_relatorio', eid=e.id) }}">relatório do mapeamento (.xlsx)</a></td>
+    <td>{{ 'sim' if e.consentimento else 'não' }}</td>
+    <td><form method="post" action="{{ url_for('admin_planilha', eid=e.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button name="decisao" value="aprovar">Aprovar</button> <button name="decisao" value="recusar" class="secundario">Recusar</button></form></td></tr>
+  {% else %}<tr><td colspan="5" class="nota">Nenhuma.</td></tr>{% endfor %}</tbody></table>
+</section>
+<section class="cartao">
   <h2>Respostas por tipo de sugestão (rodada atual)</h2>
   <table class="itens"><thead><tr><th>Código</th><th>Papel</th><th>Vistos</th><th>Respondidos</th><th>Aceito</th><th>Discordo</th><th>Já corrigido</th><th>Vou verificar</th><th>Taxa de aceitação</th></tr></thead><tbody>
   {% for e in est %}<tr><td>{{ e.codigo }}</td><td>{{ e.papel }}</td><td>{{ e.itens_vistos }}</td><td>{{ e.respondidos }}</td><td>{{ e.aceito }}</td><td>{{ e.discordo }}</td><td>{{ e.ja_corrigido }}</td><td>{{ e.vou_verificar }}</td><td>{{ e.taxa_aceitacao if e.taxa_aceitacao is not none else '—' }}</td></tr>

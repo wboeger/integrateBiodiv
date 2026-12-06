@@ -13,6 +13,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 from openpyxl.worksheet.datavalidation import DataValidation
 
+from python.planilhas.saida import celula_segura
+
 from .servicos import RESPOSTAS, Linha, resumo_contagens
 
 MAX_TEXTO = 300  # como REC_MAX_PRIORITARIAS no pipeline: o texto traz as 300 mais importantes; a planilha traz tudo
@@ -59,9 +61,9 @@ def planilha(linhas: list[Linha], titulo: str) -> bytes:
     sg.append(cab)
     for cel in sg[1]:
         cel.font = Font(bold=True)
-    for l in linhas:
-        sg.append([_valor(l, c) for c, _ in COLUNAS] +
-                  [RESPOSTAS.get(l.resposta.resposta) if l.resposta else None, l.resposta.justificativa if l.resposta else None])
+    for l in linhas:   # textos vindos dos dados passam por celula_segura (= + - @ não viram fórmula)
+        sg.append([celula_segura(x) for x in [_valor(l, c) for c, _ in COLUNAS] +
+                  [RESPOSTAS.get(l.resposta.resposta) if l.resposta else None, l.resposta.justificativa if l.resposta else None]])
     if linhas:
         col = len(cab) - 1
         letra = sg.cell(row=1, column=col).column_letter
@@ -81,8 +83,8 @@ def planilha(linhas: list[Linha], titulo: str) -> bytes:
         for cel in ws2[1]:
             cel.font = Font(bold=True)
         for it, e in linhas_serie:
-            ws2.append([it.chave, it.taxon, e.get("instituicao"), e.get("colecao"), e.get("institutionCode"),
-                        e.get("collectionCode"), e.get("catalogNumber"), e.get("typeStatus"), e.get("uf"), e.get("occurrenceID")])
+            ws2.append([celula_segura(x) for x in [it.chave, it.taxon, e.get("instituicao"), e.get("colecao"), e.get("institutionCode"),
+                        e.get("collectionCode"), e.get("catalogNumber"), e.get("typeStatus"), e.get("uf"), e.get("occurrenceID")]])
         ws2.freeze_panes = "A2"
     buf = io.BytesIO()
     wb.save(buf)
@@ -117,8 +119,10 @@ def ler_planilha_respostas(dados: bytes) -> list[tuple[str, str, str | None]]:
     return out
 
 
-def relatorio_html(linhas: list[Linha], titulo: str, rodada, nome: str | None, desde: date | None = None) -> str:
+def relatorio_html(linhas: list[Linha], titulo: str, rodada, nome: str | None, desde: date | None = None,
+                   planilhas: list[dict] | None = None) -> str:
+    """planilhas: relatórios de mapeamento das planilhas aprovadas da pessoa (seção 'Dados recebidos por planilha')."""
     pend = [l for l in linhas if l.situacao == "pendente" and not l.item.so_planilha]
     return _env.get_template("relatorio.html").render(
         titulo=titulo, rodada=rodada, nome=nome, c=resumo_contagens(linhas, desde), pendentes=pend[:MAX_TEXTO],
-        n_pendentes=len(pend), max_texto=MAX_TEXTO, respostas=RESPOSTAS, hoje=date.today())
+        n_pendentes=len(pend), max_texto=MAX_TEXTO, respostas=RESPOSTAS, hoje=date.today(), planilhas=planilhas or [])
