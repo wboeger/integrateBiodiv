@@ -134,6 +134,9 @@ justificar a presença da espécie no Brasil ou na UF, e é o coordenador quem o
   marcada como não adotada.
 - **Material-tipo primeiro:** quando a coleção publica `typeStatus` (holótipo, parátipo, síntipo…),
   o espécime-tipo é escolhido antes dos demais e aparece com o tipo entre parênteses.
+  O `typeStatus` vem da coluna homônima da tabela `occurrence` do BiodiversidadeDB, que o fork local
+  importa do termo Darwin Core `dwc:typeStatus` desde 06/12/2026 (bancos anteriores precisam de uma
+  reingestão com `-force` para preenchê-la). Sem a coluna, nenhum espécime é marcado como tipo.
 
 ### Série de espécimes dos nomes novos (CTFB-01)
 

@@ -81,6 +81,13 @@ baixar_regioes <- function(dir = "dados/poligonos/regioes") {
 # Setores marinhos por UF costeira: Voronoi de pontos da costa (fronteira das UFs que toca o mar territorial),
 # unido por UF e recortado pela área marinha (águas interiores + mar territorial + ZEE + plataforma estendida).
 # Projeção policônica do Brasil (EPSG:5880) para o Voronoi.
+# Um target format = "file" guarda só os caminhos, sem os nomes: recoloca-os (ordem de baixar_regioes()).
+nomear_regioes <- function(regioes) {
+  if (is.null(names(regioes)) || !all(nzchar(names(regioes))))
+    names(regioes) <- c("macro_rh", "meso_rh", "meow")[seq_along(regioes)]
+  regioes
+}
+
 setores_marinhos_uf <- function(poligonos, saida = "dados/poligonos/regioes/setores_marinhos_uf.gpkg", passo_km = 5) {
   poly <- carregar_poligonos(poligonos)
   mar <- Filter(\(g) length(g) > 0, list(poly$ai, poly$mt12, poly$zee, poly$ecs))
@@ -101,6 +108,8 @@ construir_setores <- function(uf, mar, passo_km = 5) {
   perto <- sf::st_buffer(marp, 2000)
   costa <- suppressWarnings(sf::st_intersection(sf::st_cast(sf::st_boundary(ufp), "MULTILINESTRING"), perto))
   costa <- costa[!sf::st_is_empty(costa), ]
+  # a interseção devolve tipos mistos (MULTILINESTRING, GEOMETRYCOLLECTION com pontos); st_line_sample só aceita LINESTRING
+  costa <- suppressWarnings(sf::st_cast(sf::st_collection_extract(costa, "LINESTRING"), "LINESTRING"))
   if (!nrow(costa)) stop("Nenhuma UF toca a área marinha: confira as camadas.")
   # amostra por linha (mantém a UF de cada ponto)
   amostra <- lapply(seq_len(nrow(costa)), function(i) {
@@ -134,6 +143,7 @@ regioes_coordenadas <- function(geo, setores, regioes, poligonos, saida = "dados
 }
 
 carregar_regioes <- function(setores, regioes, poligonos) {
+  regioes <- nomear_regioes(regioes)
   ler <- function(f, cols) {
     if (is.na(f) || !file.exists(f)) return(NULL)
     x <- sf::st_read(f, quiet = TRUE)
@@ -227,6 +237,7 @@ wkt_simplificado <- function(geom, max_vertices = 250L) {
 
 # Tabela das geometrias de conferência: unidade (U|UF-mar, B|cd_mesorh) -> WKT
 geometrias_gbif <- function(setores, regioes, saida = "dados/intermediarios/geometrias_gbif.parquet") {
+  regioes <- nomear_regioes(regioes)
   out <- list()
   if (file.exists(setores)) {
     s <- sf::st_read(setores, quiet = TRUE); names(s) <- tolower(names(s)); sf::st_geometry(s) <- "geom"
