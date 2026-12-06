@@ -25,10 +25,12 @@ brasileiro ou do exterior. A busca de IPTs é a primeira etapa de cada rodada me
 - **IPTs brasileiros** (etapa 1.1, `python/descobrir_ipts.py`): registro do GBIF e inventário de
   cada IPT → `ipts_candidatos.csv`. Entram no CSV de fontes só depois da aprovação do Walter,
   como os cadastros feitos pelos curadores no formulário.
-- **IPTs do exterior** (etapa 1.3, `python/descobrir_ipts_internacionais.py`, em implementação): entram só coleções
-  que publicam espécimes preservados de animais do Brasil. As que cumprem os critérios entram
-  automaticamente, marcadas como novas em `dados/sistema/ipts_internacionais.csv`, e podem ser
-  vetadas à mão.
+- **IPTs do exterior** (etapa 1.3, `python/descobrir_ipts_internacionais.py`, roda dentro de
+  `scripts/atualizar_dados.sh`): entram só coleções que publicam espécimes preservados de animais
+  coletados em território brasileiro (terra, mar territorial ou ZEE, pelo país que o GBIF atribui ao
+  registro) e que não são herbários (Animalia ≥ 5% dos espécimes). Entram automaticamente na lista
+  curada, marcadas como novas (`novo = sim`) em `dados/sistema/ipts_internacionais.csv`; para vetar
+  uma, escreva `excluida` na coluna `situacao`. `PULAR_INTERNACIONAIS=1` pula a etapa.
 
 De todas as coleções, a análise usa só os registros de espécimes do Brasil.
 Detalhes em `arquitetura.md`, seções "A rede de dados", "Escopo dos dados" e etapa 1.

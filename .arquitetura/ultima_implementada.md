@@ -62,8 +62,8 @@ flowchart LR
   exterior. A busca de IPTs é uma etapa do ciclo mensal (etapas 1.1 e 1.3) e explora ativamente
   fontes fora do SiBBr; nenhuma coleção fica de fora por não estar no SiBBr. O repositório de
   origem de cada coleção e se ela é brasileira ou do exterior são registrados.
-- **Coleções do exterior** entram só se publicam espécimes preservados de animais com
-  `country` = Brasil (critério obrigatório da etapa 1.3). Delas, como das brasileiras, a análise
+- **Coleções do exterior** entram só se publicam espécimes preservados de animais coletados em
+  território brasileiro (critério obrigatório da etapa 1.3; decisão do Walter, 03-04/12/2026). Delas, como das brasileiras, a análise
   usa só os registros do Brasil.
 - **Entrada de fontes novas**: IPTs brasileiros encontrados na busca (1.1) e coleções cadastradas
   pelos curadores no formulário só entram no CSV de fontes depois da aprovação do Walter; IPTs do
@@ -179,13 +179,22 @@ Os dados são gerados localmente com o BiodiversidadeDB e a planilha de IPTs del
 1.2. Corrigir endereços mudados, remover fontes mortas e fontes só de plantas/fungos do
      CSV local (com registro em `dados/intermediarios/`), rodar a ingestão e registrar
      data e versão do snapshot.
-1.3. **IPTs do exterior** (a cada rodada mensal; `python/descobrir_ipts_internacionais.py`, em
-     implementação): no registro do GBIF, datasets de ocorrência publicados por IPT de
-     organização sediada fora do Brasil, com ao menos 10 espécimes preservados de Animalia com
-     `country` = Brasil e com Animalia como ao menos metade dos espécimes preservados. O registro
-     persistente `dados/sistema/ipts_internacionais.csv` guarda a primeira e a última vez que cada
-     dataset foi visto e a situação; os que cumprem os critérios entram no `ipt_sources.csv`
-     marcados como novos; recursos muito grandes ficam para revisão manual; `excluida` veta.
+1.3. **IPTs do exterior** (a cada rodada mensal, dentro de `scripts/atualizar_dados.sh`;
+     `python/descobrir_ipts_internacionais.py`): no registro do GBIF, datasets de ocorrência
+     publicados por IPT de organização sediada fora do Brasil, com **ao menos um espécime preservado
+     de Animalia coletado em território brasileiro**. Território = `country` = BR interpretado pelo
+     GBIF (país declarado ou, na falta dele, as coordenadas, que o GBIF atribui ao país também no mar
+     territorial e na ZEE). A zona de cada registro (terra e águas interiores / mar territorial / ZEE e
+     plataforma / fora da jurisdição; anfíbios só terra e águas interiores) é decidida na etapa 4,
+     como para as coleções brasileiras. **Só animais**, com a regra da lista curada (1.2): Animalia
+     < 5% dos espécimes preservados → fora; ≥ 95% → `kingdom = Animalia`; entre os dois → misto, sem
+     kingdom (o universo filtra os registros não animais). Os que cumprem os critérios **entram
+     automaticamente** na lista curada (`patches/ipt_sources_local.csv`) e na cópia do
+     BiodiversidadeDB, marcados como novos (`novo = sim`) no registro persistente
+     `dados/sistema/ipts_internacionais.csv`, que guarda a primeira e a última vez que cada dataset
+     foi visto e a situação. `excluida` escrita à mão veta um dataset para sempre. Datasets com mais de
+     2 milhões de registros (o DwC-A é baixado inteiro) ficam como `grande_revisar` até o Walter
+     marcar `incluida_manual`. A etapa não toca no banco.
 
 ### 2. Filtrar o universo (implementada; escopo acima)
 2.1. Só Animalia (reino do registro; na falta, pela classificação do nome no CTFB).
@@ -419,14 +428,6 @@ suspensos até o portal estar no ar. Rodada mensal no GitHub Actions (etapa futu
     só terra e águas interiores. Vale para a etapa 4 (e daí para o artigo, a Tabela 2 e a Figura 1),
     para o recorte da etapa 9 e para o COL-05 da etapa 10. Terra + 12 mn e terra + ZEE ficam como
     sensibilidade.
-
-20. (04/12/2026) Decidido pelo Walter: o envio de e-mail não solicitado sai e entra um sistema
-    híbrido, controlado por cada pessoa (etapa 10.7, `docs/portal.md`). Acesso sem senha; o curador
-    cadastra os IPTs da coleção e o coordenador do CTFB, os táxons; vínculo conferido pelo EML do
-    recurso, senão aprovado pelo Walter; curadores e coordenadores respondem a cada item (aceito,
-    discordo, já corrigido), e o recusado não volta; um único convite; no piloto, o portal roda no
-    computador do Walter, pronto para ser hospedado. A análise não muda. O artigo apresenta o portal
-    como uma solução possível para a iluminação recíproca.
 
 ## Decisões em aberto
 - Com a etapa 1.3, o número de coleções do exterior cresce. A análise de sensibilidade 7.4 (hoje
