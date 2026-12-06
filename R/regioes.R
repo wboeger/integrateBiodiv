@@ -101,6 +101,8 @@ construir_setores <- function(uf, mar, passo_km = 5) {
   perto <- sf::st_buffer(marp, 2000)
   costa <- suppressWarnings(sf::st_intersection(sf::st_cast(sf::st_boundary(ufp), "MULTILINESTRING"), perto))
   costa <- costa[!sf::st_is_empty(costa), ]
+  # a interseção devolve tipos mistos (MULTILINESTRING, GEOMETRYCOLLECTION com pontos); st_line_sample só aceita LINESTRING
+  costa <- suppressWarnings(sf::st_cast(sf::st_collection_extract(costa, "LINESTRING"), "LINESTRING"))
   if (!nrow(costa)) stop("Nenhuma UF toca a área marinha: confira as camadas.")
   # amostra por linha (mantém a UF de cada ponto)
   amostra <- lapply(seq_len(nrow(costa)), function(i) {
