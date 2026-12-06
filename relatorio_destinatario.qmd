@@ -28,6 +28,19 @@ conta <- function(est) sum(r$estado_dest %in% est)
 texto <- r |> filter(!(codigo %in% x$so_planilha))                  # COL-09 e COL-10 só na planilha
 prioridade <- texto |> filter(confianca %in% c("alta", "media"), estado_dest %in% c("nova", "persistente", "reaberta"))
 n_planilha <- sum(r$codigo %in% x$so_planilha & r$estado_dest != "resolvida")
+# vouchers (CTFB-01/02/03) como links Markdown: "[UFPR DZUP 1234](https://www.gbif.org/occurrence/...); ..."
+SEP_V <- " | "
+celula_vouchers <- function(v, l) {
+  vapply(seq_along(v), function(i) {
+    if (is.na(v[i]) || !nzchar(v[i])) return("**sem voucher publicado**")
+    t <- strsplit(v[i], SEP_V, fixed = TRUE)[[1]]
+    u <- if (!is.null(l) && !is.na(l[i])) strsplit(l[i], SEP_V, fixed = TRUE)[[1]] else character()
+    t <- gsub("([][|])", "\\\\\\1", t)
+    paste(ifelse(seq_along(t) <= length(u) & nzchar(u[seq_along(t)]), sprintf("[%s](%s)", t, u[seq_along(t)]), t), collapse = "; ")
+  }, "")
+}
+for (v in c("vouchers", "vouchers_gbif", "serie_especimes", "material_tipo")) if (!v %in% names(r)) r[[v]] <- NA_character_
+for (v in c("n_especimes_serie", "n_colecoes_serie")) if (!v %in% names(r)) r[[v]] <- NA_real_
 ```
 
 **`r x$titulo`**
@@ -88,6 +101,40 @@ if (!eh_ctfb && n_planilha > 0)
   cat(sprintf("\nAlém disso, a planilha traz %s itens sobre o padrão Darwin Core e a publicação no IPT, que não entram neste texto.\n", fmt(n_planilha)))
 ```
 
+```{r}
+#| results: asis
+tem_v <- eh_ctfb && any(r$codigo %in% c("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11") & r$estado_dest != "resolvida")
+if (tem_v) {
+  cat("## Vouchers para citar no CTFB\n\n")
+  cat("Cada sugestão de **espécie nova para o Brasil** (CTFB-01) ou de **UF nova** (CTFB-02 e CTFB-03) vem com até três",
+      "espécimes-testemunho (vouchers), de instituições diferentes quando possível: instituição, coleção e número de catálogo,",
+      "com o link do registro no GBIF. **Se adotar a sugestão, cite no CTFB pelo menos um destes números de catálogo** para",
+      "justificar a presença da espécie no Brasil ou naquela UF. A lista completa está na coluna `vouchers` da planilha",
+      "(links na coluna `vouchers_gbif`). Quando aparece \"sem voucher publicado\" ou \"sem catalogNumber publicado\",",
+      "a coleção ainda não publica o número de catálogo desse registro no IPT.",
+      "O mesmo vale para as sugestões dos outros campos do CTFB: **bacia hidrográfica** (CTFB-08, um voucher por espécie e bacia),",
+      "**hábitat marinho** (CTFB-09), **material-tipo** publicado pelas coleções (CTFB-10, os próprios espécimes-tipo) e",
+      "**domínio biogeográfico marinho** (CTFB-11: ecorregião e província MEOW do campo \"Marine Biogeographic Domain\";",
+      "o campo não é exportado pelo CTFB, então confira se já está marcado).",
+      "Nas UFs novas sustentadas por registros no mar, a UF é a costeira defronte, como o CTFB registra a distribuição marinha.\n\n")
+  nn <- r[r$codigo == "CTFB-01" & r$estado_dest != "resolvida" & !is.na(r$serie_especimes), , drop = FALSE]
+  if (nrow(nn)) {
+    nn <- nn[order(-as.numeric(nn$n_colecoes_serie), -as.numeric(nn$n_especimes_serie)), , drop = FALSE]
+    cat("### Séries de espécimes dos nomes novos (CTFB-01)\n\n")
+    cat("Um nome novo também se apoia nos espécimes depositados. Para cada nome sugerido, esta é a série de espécimes",
+        "que o usa, agrupada por coleção; o **material-tipo** aparece entre parênteses quando a coleção publica `typeStatus`.",
+        "A lista completa, um espécime por linha e com o link no GBIF, está na aba **Serie de especimes** da planilha.\n\n")
+    for (i in seq_len(min(nrow(nn), 30))) {
+      cat(sprintf("- ***%s*** (%s espécime(s) em %s coleção(ões)%s): %s\n", nn$taxon[i], fmt(as.numeric(nn$n_especimes_serie[i])),
+                  fmt(as.numeric(nn$n_colecoes_serie[i])), if (!is.na(nn$material_tipo[i])) "; inclui material-tipo" else "",
+                  gsub("([*_])", "\\\\\\1", nn$serie_especimes[i])))
+    }
+    if (nrow(nn) > 30) cat(sprintf("\n*… e mais %s nomes na planilha.*\n", fmt(nrow(nn) - 30)))
+    cat("\n")
+  }
+}
+```
+
 ## Destaques (confiança alta e média)
 
 ```{r}
@@ -100,9 +147,19 @@ if (!nrow(prioridade)) {
     cat(sprintf("\n### %s: %s (%s)\n\n%s.\n\n", cod, x$rotulo[cod], itens(nrow(d)), d$detalhe[1]))
     ex <- head(d, 10)
     if (eh_ctfb) {
-      print(knitr::kable(ex |> transmute(Táxon = taxon, UF = uf, Coleções = coalesce(colecoes, as.character(n_colecoes)), Instituições = n_instituicoes,
-                                         Localidades = n_localidades,
-                                         `Outros conjuntos no GBIF` = gbif_outros_conjuntos)))
+      tab <- ex |> transmute(Táxon = taxon, UF = uf, Coleções = coalesce(colecoes, as.character(n_colecoes)), Instituições = n_instituicoes,
+                             Localidades = n_localidades,
+                             `Outros conjuntos no GBIF` = gbif_outros_conjuntos)
+      if (cod == "CTFB-08" && "bacia" %in% names(ex)) tab$UF <- NULL
+      if (cod == "CTFB-08" && "bacia" %in% names(ex)) tab <- dplyr::mutate(tab, Bacia = ex$bacia, .after = Táxon)
+      if (cod == "CTFB-11" && "dominios_ctfb" %in% names(ex)) { tab$UF <- NULL; tab <- dplyr::mutate(tab, `Marcar no CTFB` = ex$dominios_ctfb, .after = Táxon) }
+      if (cod %in% c("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11"))
+        tab$`Voucher(s) a citar no CTFB` <- celula_vouchers(ex$vouchers, ex$vouchers_gbif)
+      if (cod %in% c("CTFB-01", "CTFB-10"))
+        tab$`Série de espécimes` <- ifelse(is.na(ex$n_especimes_serie), "—",
+          paste0(fmt(as.numeric(ex$n_especimes_serie)), " em ", fmt(as.numeric(ex$n_colecoes_serie)), " coleção(ões)",
+                 ifelse(is.na(ex$material_tipo), "", "; com material-tipo")))
+      print(knitr::kable(tab))
     } else {
       print(knitr::kable(ex |> transmute(Catálogo = coalesce(catalogNumber, occurrenceID), `Nome publicado` = nome_publicado,
                                          `Nome no CTFB` = nome_ctfb, UF = uf, GBIF = atualidade)))

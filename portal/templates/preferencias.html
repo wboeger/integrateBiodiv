@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block corpo %}
+<h1>Como você quer receber</h1>
+<section class="cartao estreito">
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <fieldset><legend>Aviso das novidades</legend>
+    <label class="caixa"><input type="radio" name="notificacao" value="painel" {{ 'checked' if p.notificacao=='painel' }}> Só no painel, quando eu quiser (nenhum e-mail)</label>
+    <label class="caixa"><input type="radio" name="notificacao" value="email" {{ 'checked' if p.notificacao=='email' }}> Por e-mail, com um resumo do que mudou</label>
+  </fieldset>
+  <fieldset><legend>Com que frequência (se por e-mail)</legend>
+    {% for k, r in [('mensal','Mensal'),('trimestral','Trimestral'),('semestral','Semestral'),('anual','Anual')] %}
+    <label class="caixa"><input type="radio" name="periodicidade" value="{{ k }}" {{ 'checked' if p.periodicidade==k }}> {{ r }}</label>{% endfor %}
+    <p class="nota">Os dados são atualizados uma vez por mês. Se não houver novidade, não enviamos nada.</p>
+  </fieldset>
+  <fieldset><legend>Relatório e planilha</legend>
+    <label class="caixa"><input type="radio" name="entrega_relatorio" value="download" {{ 'checked' if p.entrega_relatorio=='download' }}> Eu baixo no painel</label>
+    <label class="caixa"><input type="radio" name="entrega_relatorio" value="email" {{ 'checked' if p.entrega_relatorio=='email' }}> Anexados ao e-mail de resumo</label>
+  </fieldset>
+  <button>Salvar</button>
+</form>
+</section>
+<section class="cartao estreito perigo">
+  <h2>Excluir minha conta</h2>
+  <p class="nota">Apaga seu e-mail, nome, cadastro e preferências. As respostas já dadas ficam, sem ligação com você.</p>
+  <form method="post" action="{{ url_for('excluir_conta') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Digite EXCLUIR<input name="confirmo"></label><button class="perigo">Excluir</button>
+  </form>
+</section>
+{% endblock %}

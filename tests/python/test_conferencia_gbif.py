@@ -93,3 +93,13 @@ def test_main_grava_todas_as_colunas(fake, tmp_path):
     # a UF foi traduzida para o GID do GADM conferido pelo nome
     gids = [p.get("gadmLevel1Gid") for c, p in fake.chamadas if p.get("facet")]
     assert any(g and g.startswith("BRA.") for g in gids)
+
+
+def test_vouchers_chave_gbif_na_ordem(fake):
+    """CTFB-01/02/03: cada voucher citado ganha a chave do registro no GBIF (vazio se não achou)."""
+    R = pd.Series({"voucher_occurrenceIDs": "urn:occ:1 | urn:occ:2 | urn:occ:9",
+                   "voucher_catalogos": "CAT-1 | CAT-2 | CAT-9",
+                   "voucher_gbif_keys": "k-dzup | k-dzup | k-outro"})
+    out = cg.conferir_vouchers(R)
+    assert out["gbif_voucher_ids"] == "111 | 222 | "
+    assert cg.conferir_vouchers(pd.Series({"voucher_occurrenceIDs": None})) == {}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block corpo %}
+<h1>Administração</h1>
+<section class="cartao">
+  <h2>Cadastros aguardando aprovação ({{ pend|length }})</h2>
+  <table class="itens"><thead><tr><th>Pessoa</th><th>Pedido</th><th>Verificação</th><th></th></tr></thead><tbody>
+  {% for v in pend %}<tr><td>{{ v.usuario.nome or '' }}<br><code>{{ v.usuario.email }}</code></td>
+    <td>{% if v.tipo == 'curador' %}Curador(a) de <code>{{ v.tag_ipt }}</code> {{ v.colecao or '' }}<br><a href="{{ v.url_ipt }}" target="_blank" rel="noopener">{{ v.url_ipt }}</a>{% else %}Coordenador(a) de {{ v.taxon }}{% endif %}</td>
+    <td class="nota">{{ v.detalhe_verificacao or '' }}</td>
+    <td><form method="post" action="{{ url_for('admin_decidir', vid=v.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button name="decisao" value="aprovar">Aprovar</button> <button name="decisao" value="recusar" class="secundario">Recusar</button></form></td></tr>
+  {% else %}<tr><td colspan="4" class="nota">Nenhum.</td></tr>{% endfor %}</tbody></table>
+</section>
+<section class="cartao">
+  <h2>Respostas por tipo de sugestão (rodada atual)</h2>
+  <table class="itens"><thead><tr><th>Código</th><th>Papel</th><th>Vistos</th><th>Respondidos</th><th>Aceito</th><th>Discordo</th><th>Já corrigido</th><th>Vou verificar</th><th>Taxa de aceitação</th></tr></thead><tbody>
+  {% for e in est %}<tr><td>{{ e.codigo }}</td><td>{{ e.papel }}</td><td>{{ e.itens_vistos }}</td><td>{{ e.respondidos }}</td><td>{{ e.aceito }}</td><td>{{ e.discordo }}</td><td>{{ e.ja_corrigido }}</td><td>{{ e.vou_verificar }}</td><td>{{ e.taxa_aceitacao if e.taxa_aceitacao is not none else '—' }}</td></tr>
+  {% else %}<tr><td colspan="9" class="nota">Sem dados.</td></tr>{% endfor %}</tbody></table>
+</section>
+<section class="cartao">
+  <h2>Pessoas ({{ usuarios|length }})</h2>
+  <table class="itens"><thead><tr><th>Pessoa</th><th>Entrou</th><th>Convite</th><th>Recebe</th><th>Vínculos</th></tr></thead><tbody>
+  {% for x in usuarios %}<tr><td>{{ x.nome or '' }} <code>{{ x.email }}</code></td><td>{{ 'sim' if x.consentimento_em else 'não' }}</td>
+    <td>{{ x.convite_enviado_em.strftime('%Y-%m-%d') if x.convite_enviado_em else '—' }}</td>
+    <td>{% if x.preferencia %}{{ x.preferencia.notificacao }}{% if x.preferencia.notificacao == 'email' %} ({{ x.preferencia.periodicidade }}){% endif %}{% else %}—{% endif %}</td>
+    <td>{% for v in x.vinculos %}<span class="estado {{ v.estado }}">{{ v.tag_ipt or v.taxon }}</span> {% endfor %}</td></tr>{% endfor %}</tbody></table>
+</section>
+<section class="cartao"><h2>Rodadas</h2><ul>{% for r in rodadas %}<li>{{ r.id }}: {{ r.n_itens }} itens, importada em {{ r.importada_em.strftime('%Y-%m-%d %H:%M') }}</li>{% endfor %}</ul></section>
+{% endblock %}

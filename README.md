@@ -46,6 +46,8 @@ Detalhes em `arquitetura.md`, seções "A rede de dados", "Escopo dos dados" e e
 | `vendor/` | Clones locais de BiodiversidadeDB (Go) e validator (Python) |
 | `dados/` | Banco DuckDB, polígonos e arquivos intermediários (não versionados) |
 | `output/` | Figuras e tabelas geradas |
+| `portal/`, `docs/portal.md` | Portal dos curadores e coordenadores (Flask; etapa 10.7) |
+| `docs/manual_usuario.md`, `docs/user_manual.md` | Manual do portal para curadores e coordenadores (pt e en) |
 | `relatorio.qmd`, `relatorio.html` | Relatório Quarto (resultados e problemas das fontes) |
 | `artigo.qmd`, `artigo/referencias.bib` | Manuscrito do artigo (HTML e DOCX), com números lidos do pipeline |
 | `vendor/biodiversityDataSkills` | Skills de Eduardo Dalcin (Darwin Core, IPT) usadas como referência no bloco D |
@@ -116,3 +118,31 @@ Rscript scripts/marcar_enviados.R AAAA-MM # depois de enviar os e-mails
 Saídas em `output/destinatarios/AAAA-MM/<pessoa>_<curador|ctfb>/`: planilha `.xlsx`, relatório HTML e `resumo.json`
 (números para o texto do e-mail), mais o manifesto `destinatarios_da_rodada.csv`. Nada é enviado automaticamente.
 Destinatários em `dados/sistema/destinatarios.csv`; ligação de famílias a superfamílias em `dados/sistema/hierarquia_extra.csv`.
+
+Distribuição além da UF (05/12/2026): o CTFB publicado só tem UF (também para as espécies marinhas, pela UF costeira) e não tem região marinha nem bacia. Registros no mar contam para a **UF costeira defronte** (setores marinhos, `R/regioes.R`), e o **domínio biogeográfico marinho** (ecorregião e província MEOW, o campo "Marine Biogeographic Domain" do workspace do CTFB, CTFB-11); as espécies de água doce ganham a **bacia hidrográfica** (IBGE DHN250, CTFB-08, proposta de campo novo); e entram o **substrato marinho** (CTFB-09) e o **material-tipo** publicado pelas coleções (CTFB-10). Mesmas regras da UF nova: ≥ 2 instituições, ≥ 3 localidades, voucher por condição e conferência no GBIF (pela geometria do setor ou da bacia).
+
+Sugestões de espécie nova para o Brasil (CTFB-01), de UF nova (CTFB-02, CTFB-03), de bacia (CTFB-08), de substrato marinho (CTFB-09) e de material-tipo (CTFB-10) e de domínio marinho (CTFB-11) trazem os **vouchers** a citar no CTFB:
+até 3 espécimes por condição (instituição, coleção, `catalogNumber` e link do registro no GBIF), nas colunas `vouchers` e
+`vouchers_gbif` da planilha, numa coluna das tabelas do relatório e em cada item do portal. Os nomes novos (CTFB-01) trazem
+também a série completa de espécimes que usa o nome, por coleção e com o material-tipo destacado (aba `Serie de especimes`
+da planilha). Detalhes em `recomendacoes.md`.
+
+## Portal dos curadores e coordenadores (etapa 10.7)
+
+A entrega das sugestões é feita por um portal em que cada pessoa decide como e quando recebe (decisão 20).
+Um único convite por e-mail; depois, a pessoa entra sem senha (link de uso único ou ORCID), cadastra os IPTs da
+coleção ou os táxons que coordena no CTFB, responde a cada sugestão (aceito, discordo, já corrigido, vou
+verificar) e escolhe entre ver tudo no painel, quando quiser, ou receber um resumo por e-mail na periodicidade
+dela, com o relatório para baixar ou anexado. As respostas voltam ao pipeline por `dados/sistema/respostas.csv`.
+Detalhes, fluxo e hospedagem em [`docs/portal.md`](docs/portal.md). Manual para curadores e coordenadores:
+[`docs/manual_usuario.md`](docs/manual_usuario.md) (português) e [`docs/user_manual.md`](docs/user_manual.md) (English),
+também abertos no próprio portal, em "Manual" (`/manual` e `/manual/en`), sem precisar entrar.
+
+![Painel do portal (dados fictícios)](docs/img/portal_painel.png)
+
+```bash
+.venv/bin/pip install -r requirements-portal.txt && cp .env.exemplo .env
+scripts/ciclo_portal.sh --sem-pipeline   # importa a rodada exportada (target portal_rodada) e gera os resumos
+.venv/bin/python -m portal servir        # http://localhost:8000 (experimento local)
+docker compose up --build                # o mesmo portal em contêiner, pronto para um servidor
+```

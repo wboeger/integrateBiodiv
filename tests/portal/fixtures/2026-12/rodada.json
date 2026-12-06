@@ -1,0 +1,27 @@
+{
+  "rodada": "2026-12",
+  "data_rodada": "2026-12-05",
+  "n_itens": 16,
+  "ctfb_versao": "exemplo",
+  "data_snapshot": null,
+  "rotulos": {
+    "COL-01": "Nome válido do CTFB",
+    "COL-02": "Nome ambíguo",
+    "COL-03": "Grafia do nome",
+    "COL-04": "Nome ausente do CTFB",
+    "COL-05": "País x coordenada",
+    "COL-06": "Georreferência",
+    "COL-07": "UF fora do CTFB",
+    "COL-08": "Coordenadas verbatim",
+    "COL-09": "Darwin Core",
+    "COL-10": "Publicação no IPT",
+    "COL-11": "Outlier da espécie",
+    "CTFB-01": "Inclusão de espécie",
+    "CTFB-02": "Ampliação de UF",
+    "CTFB-03": "Distribuição ausente",
+    "CTFB-04": "Sinonímia pouco adotada",
+    "CTFB-05": "Lacunas de acervo",
+    "CTFB-07": "Discordâncias de curadores"
+  },
+  "so_planilha": ["COL-09", "COL-10"]
+}

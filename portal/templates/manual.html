@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }} · Coleções ↔ CTFB{% endblock %}
+{% block corpo %}
+<p class="linguas">{% if lingua == 'pt' %}<b>Português</b> · <a href="{{ url_for('manual', lingua='en') }}">English</a>{% else %}<a href="{{ url_for('manual', lingua='pt') }}">Português</a> · <b>English</b>{% endif %}</p>
+<article class="cartao manual">{{ corpo }}</article>
+{% endblock %}

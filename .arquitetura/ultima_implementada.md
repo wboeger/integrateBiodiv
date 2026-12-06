@@ -307,16 +307,32 @@ pode ter outra opinião taxonômica.
 10.1. Recomendações para as coleções (sinônimo, nome ambíguo, grafia, nome ausente, país ×
      coordenada, erro típico, fora da distribuição, coordenada verbatim, Darwin Core, IPT).
 10.2. Recomendações para o CTFB (inclusão de espécie, ampliação de UF, distribuição ausente,
-     sinonímia pouco adotada, lacunas de acervo, discordâncias de curadores).
+     sinonímia pouco adotada, lacunas de acervo, discordâncias de curadores). Toda sugestão de
+     espécie nova para o Brasil ou de UF nova (CTFB-01, CTFB-02, CTFB-03) cita pelo menos um voucher
+     por condição (cada espécie; cada espécie × UF): instituição, coleção e número de catálogo
+     (`catalogNumber`), com o link do registro no GBIF, até 3 por condição e de instituições diferentes
+     quando possível. É o número que o coordenador cita no CTFB para justificar a presença da espécie
+     no Brasil ou na UF. Aparece no relatório, na planilha e no portal.
 10.3. Conferência no GBIF (`python/conferencia_gbif.py`): atualidade do registro, issues do
      GBIF e espécimes de conjuntos independentes. O GBIF corrobora; o CTFB é a referência.
 10.4. Estado (nova, persistente, resolvida, reaberta) por chave estável; respostas opcionais
      em `dados/sistema/respostas.csv`; "não adotada" encerra o item até a evidência mudar.
 10.5. Periodicidade escolhida por cada destinatário (`dados/sistema/destinatarios.csv`).
 10.6. Saídas por destinatário: planilha `.xlsx` e relatório HTML em `output/destinatarios/`.
+10.7. Portal dos curadores e coordenadores (`portal/`, detalhes em `docs/portal.md`): cada pessoa
+     entra sem senha (link de uso único por e-mail ou ORCID), cadastra os IPTs da sua coleção ou
+     os táxons que coordena no CTFB (vínculo conferido pelo EML do recurso ou pela lista do piloto;
+     senão, aprovação da coordenação geral), vê as sugestões que lhe cabem e responde a cada uma
+     (aceito, discordo com justificativa, já corrigido, vou verificar). Cada pessoa escolhe e muda
+     quando quiser: só o painel, a qualquer hora, ou resumo por e-mail na periodicidade dela; relatório
+     e planilha para baixar ou anexados. Um único convite por e-mail; nada mais sem adesão. As respostas
+     voltam ao pipeline por `respostas.csv` (10.4), e as taxas de resposta e de aceitação viram resultado
+     do artigo. Entrada: a rodada inteira exportada pelo target `portal_rodada` (`output/portal/AAAA-MM/`).
+     Roda localmente no experimento e está pronto para um servidor (Docker, configuração por ambiente).
+     Manual de uso em português e inglês (`docs/manual_usuario.md`, `docs/user_manual.md`), aberto no portal.
 Piloto: UFRGS Peixes, MPEG Ophidia e Lacertilia, DZUP Coleoptera, MCTP Aranhas (IBSP
-Arachnida aguarda publicação). Rascunhos de e-mail no Gmail do Walter; nada é enviado
-automaticamente. Rodada mensal no GitHub Actions (etapa futura).
+Arachnida aguarda publicação). A entrega é pelo portal (10.7); os rascunhos de e-mail do piloto ficam
+suspensos até o portal estar no ar. Rodada mensal no GitHub Actions (etapa futura).
 
 ## Saídas
 - **Tabelas**: universo e filtros por coleção; estado taxonômico e geográfico por coleção;
@@ -417,6 +433,8 @@ automaticamente. Rodada mensal no GitHub Actions (etapa futura).
 - Com a etapa 1.3, o número de coleções do exterior cresce. A análise de sensibilidade 7.4 (hoje
   sem os três IPTs "repatriados") pode passar a excluir todas as coleções do exterior, para
   mostrar o quanto elas mudam os resultados (sugestão, não implementada).
+- Portal (10.7): onde hospedar (servidor institucional, serviço gerenciado ou o SiBBr) e qual remetente
+  de e-mail usar ficam para depois do experimento local.
 - B3 (tipos) não foi feito: a tabela `taxon_types_and_specimen` do CTFB veio vazia na ingestão. Reavaliar se uma nova versão do CTFB trouxer os tipos.
 - Sugestões (não implementadas) sobre o SiBBr: (a) reportar a fração das coleções e dos registros
   do universo publicados pelo IPT do SiBBr, para dimensionar a dependência dessa infraestrutura;

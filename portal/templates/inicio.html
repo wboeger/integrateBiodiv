@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block corpo %}
+<section class="hero">
+  <h1>Coleções zoológicas e o Catálogo Taxonômico da Fauna do Brasil, um ajudando o outro</h1>
+  <p>Todo mês comparamos os dados que as coleções publicam nos seus IPTs com o CTFB e conferimos no GBIF.
+  Daí saem sugestões para os curadores (nomes, coordenadas, Darwin Core) e para os coordenadores do CTFB
+  (espécies e distribuições que as coleções documentam).</p>
+  <p>Você decide como e quando quer ver: no painel, quando quiser, ou por e-mail, na frequência que escolher.
+  Pode mudar a qualquer momento. Não usamos senha.</p>
+</section>
+<section class="cartao estreito">
+  <h2>Entrar</h2>
+  <form method="post" action="{{ url_for('pedir_link') }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Seu e-mail institucional<input type="email" name="email" required autocomplete="email" placeholder="nome@instituicao.br"></label>
+    <button>Receber link de entrada</button>
+  </form>
+  <p class="nota">Enviaremos um link que vale por pouco tempo e só uma vez.
+  Dúvidas? Veja o <a href="{{ url_for('manual') }}">manual</a> (<a href="{{ url_for('manual', lingua='en') }}">English</a>).</p>
+  {% if orcid_ativo %}<p><a class="botao secundario" href="{{ url_for('orcid_entrar') }}">Entrar com ORCID</a></p>{% endif %}
+</section>
+{% endblock %}
