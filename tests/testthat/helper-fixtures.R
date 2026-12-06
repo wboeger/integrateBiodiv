@@ -2,6 +2,7 @@
 raiz <- normalizePath(file.path(testthat::test_path(), "..", ".."))
 OUT <- file.path(tempdir(), "output_teste"); INT <- file.path(tempdir(), "int_teste")
 source(file.path(raiz, "R", "recomendacoes.R")); source(file.path(raiz, "R", "instituicoes.R"))
+source(file.path(raiz, "R", "geografia.R")); source(file.path(raiz, "R", "distribuicao.R"))  # sql_registros_validados, CLASSES_SO_TERRA
 
 # registros de duas coleções do piloto (um por gatilho)
 fx_registros <- function() {

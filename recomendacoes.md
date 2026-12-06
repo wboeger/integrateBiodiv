@@ -90,11 +90,23 @@ do CTFB, para que cada coordenador receba só o seu grupo.
 | **CTFB-05** | Lacunas de acervo (informativo) | Etapa 6.1 / 7.3: espécies válidas sem nenhum espécime publicado, por grupo | Não se aplica | Informativa |
 | **CTFB-06** | Tipos citados não localizados | Etapa 6.5 (B3) | Busca por `catalogNumber` + `collectionCode` no GBIF | **Suspenso**: a tabela de tipos do CTFB veio vazia |
 | **CTFB-07** | Discordâncias de curadores (informativo) | Respostas `não adotada` dos curadores a COL-01 a COL-04, com a justificativa | Não se aplica | Informativa |
+| **CTFB-08** | Distribuição por bacia hidrográfica (campo que o CTFB não tem) | Etapa 6.8: espécie de água doce no CTFB com registros validados de ≥ 2 instituições e ≥ 3 localidades numa mesorregião hidrográfica do IBGE (DHN250) | Espécimes preservados de outros conjuntos dentro da bacia (geometria simplificada) | Alta com GBIF concordante; senão média |
+| **CTFB-09** | Avaliar substrato marinho | Etapa 6.9: hábitat no CTFB sem "marinho" e registros validados no mar aberto (≥ 5 km da terra) de ≥ 2 instituições e ≥ 3 localidades | Só os vouchers | Média |
+| **CTFB-10** | Material-tipo publicado pelas coleções (informativo) | Etapa 6.10: espécimes de nome válido ou sinônimo com `typeStatus` de material-tipo | Só os vouchers | Informativa |
+| **CTFB-11** | Conferir e marcar o domínio biogeográfico marinho | Etapa 6.11: registros validados no mar de ≥ 2 instituições e ≥ 3 localidades numa ecorregião MEOW (campo "Marine Biogeographic Domain" do workspace: ecorregião, província e "Oceanic islands") | Espécimes de outros conjuntos dentro da ecorregião (geometria) | Alta com GBIF concordante; senão média |
+
+**Registros marinhos e UF (05/12/2026).** O CTFB guarda a distribuição marinha pela UF costeira e não
+tem campo de região marinha. Registros validados no mar (águas interiores, mar territorial, ZEE e
+plataforma; anfíbios não) contam para a UF costeira defronte (setores marinhos da etapa 4.5) e entram
+no CTFB-02/03 como os de terra. O item diz quando a evidência é marinha, e a conferência no GBIF usa o
+setor marinho da UF (o GADM do GBIF é só terra). O workspace do CTFB também tem o campo "Marine
+Biogeographic Domain" (províncias e ecorregiões MEOW e "Oceanic islands"; print do Walter), que não sai no
+IPT: o CTFB-11 sugere conferir e marcar a ecorregião com evidência, porque não dá para ver o que já está marcado. Países e endemismo ficam para depois (exigem os registros de fora do Brasil).
 
 O CTFB **nunca** recebe recomendação de retirar uma UF ou um nome: falta de registro não
 é prova de ausência (`ctfb_sem_registro` só aparece como contexto).
 
-### Vouchers para citar no CTFB (CTFB-01, CTFB-02, CTFB-03)
+### Vouchers para citar no CTFB (CTFB-01, CTFB-02, CTFB-03, CTFB-08 a CTFB-11)
 
 Pedido do Walter (05/12/2026): toda sugestão de **espécie nova para o Brasil/CTFB** ou de
 **UF nova** indica pelo menos um espécime-testemunho (voucher) **para cada condição**: cada
@@ -103,7 +115,9 @@ justificar a presença da espécie no Brasil ou na UF, e é o coordenador quem o
 
 - **De onde vêm:** dos mesmos registros que formam a evidência da regra. CTFB-01: registros do
   nome ausente do CTFB, preferindo os dentro da jurisdição brasileira. CTFB-02/03: registros
-  validados da etapa 6.4 naquela UF (terra, sem erro típico nem outlier, nome válido ou sinônimo).
+  validados da etapa 6.4 naquela UF (terra ou mar pela UF costeira, sem erro típico nem outlier, nome
+  válido ou sinônimo). CTFB-08: os da espécie naquela bacia. CTFB-09: os da espécie no mar aberto.
+  CTFB-11: os da espécie no mar naquela ecorregião. CTFB-10: os próprios espécimes-tipo (com a série completa, como no CTFB-01).
 - **Quantos:** até 3 por condição, de instituições diferentes quando possível, primeiro os que
   têm `catalogNumber` publicado.
 - **Como aparecem:** `INSTITUIÇÃO COLEÇÃO catalogNumber` (sem repetir a sigla quando o número já a
@@ -144,7 +158,8 @@ sendo o resumo para citar; a série é a documentação completa.
   recomendação; colunas comuns `chave`, `codigo`, `confianca`, `estado`, `resposta`, `justificativa`
   (nova/persistente/resolvida), `primeira_vez` (data da rodada), mais as colunas
   específicas (nome publicado, nome válido do CTFB, UF, coordenadas, link para o
-  registro no GBIF e no IPT; para CTFB-01/02/03, os vouchers a citar no CTFB).
+  registro no GBIF e no IPT; para CTFB-01/02/03/08/09/10, os vouchers a citar no CTFB; para
+  CTFB-08, a bacia e o código da mesorregião hidrográfica; para CTFB-02/03, `n_registros_mar`).
 - **Relatório curto** (Quarto → HTML e PDF), um por destinatário: o que mudou desde o
   último relatório, as recomendações de confiança alta e média em texto, gráficos simples
   e uma nota de método com as versões do CTFB e do snapshot.

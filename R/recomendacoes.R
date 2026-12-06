@@ -204,7 +204,9 @@ recs_colecoes <- function(registros, universo, nomes_ausentes, distribuicao, sna
 # cob : cobertura do CTFB (taxonid, especie, classe, ordem, familia, coberta)
 # Os limiares (>= 2 coleções; >= 3 localidades para UF) já vêm aplicados das etapas 6.3 e 6.4
 # (candidato_omissao_forte e nova_forte).
-regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL) {
+# bac: distribuição por bacia (6.8); hab: hábitat marinho (6.9); tip: material-tipo publicado (6.10)
+# dom: domínio biogeográfico marinho (6.11; campo "Marine Biogeographic Domain" do workspace do CTFB)
+regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL, bac = NULL, hab = NULL, tip = NULL, dom = NULL) {
   completa <- function(d) {
     if (is.null(d)) return(NULL)
     for (v in c("classe", "ordem", "familia", "colecoes")) if (!v %in% names(d)) d[[v]] <- NA_character_
@@ -212,6 +214,15 @@ regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL) {
     d
   }
   aus <- completa(aus); dist <- completa(dist); sin <- completa(sin); cob <- completa(cob)
+  bac <- completa(bac); hab <- completa(hab); tip <- completa(tip); dom <- completa(dom)
+  # UF pela costa: evidência só (ou também) de registros no mar, atribuídos à UF costeira defronte (etapa 4.5)
+  nota_mar <- function(d) {   # texto acrescentado ao detalhe de CTFB-02/03
+    nm <- if ("n_registros_mar" %in% names(d)) dplyr::coalesce(as.numeric(d$n_registros_mar), 0) else rep(0, nrow(d))
+    ifelse(nm <= 0, "",
+           ifelse(nm >= dplyr::coalesce(as.numeric(d$n_registros), 0),
+                  " Evidência marinha: registros no mar atribuídos à UF costeira defronte (o CTFB registra a distribuição marinha por UF).",
+                  paste0(" Inclui ", nm, " registro(s) no mar, atribuído(s) à UF costeira defronte.")))
+  }
   out <- list()
   if (!is.null(aus) && nrow(aus)) {
     out$c1 <- dplyr::filter(aus, categoria == "candidato_omissao_forte") |>
@@ -224,18 +235,20 @@ regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL) {
     tem <- dist |> dplyr::group_by(taxonid) |>
       dplyr::summarise(tem_uf_ctfb = any(status %in% c("confirmada", "ctfb_sem_registro")), .groups = "drop")
     dist <- dplyr::left_join(dist, tem, by = "taxonid")
+    dist$nota_mar <- nota_mar(dist)
+    if (!"n_registros_mar" %in% names(dist)) dist$n_registros_mar <- 0
     out$c2 <- dist |> dplyr::filter(status == "nova_forte", tem_uf_ctfb) |>
       dplyr::transmute(chave = chave_rec("CTFB-02", taxonid, uf), codigo = "CTFB-02", taxonid, taxon = especie, classe, ordem, familia, uf,
-                       n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
-                       detalhe = "UF não listada no CTFB com evidência consistente (registros validados de ≥ 2 instituições e ≥ 3 localidades); avaliar ampliação da distribuição e, se ampliar, citar no CTFB o(s) voucher(s) da UF",
+                       n_registros_mar, n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
+                       detalhe = paste0("UF não listada no CTFB com evidência consistente (registros validados de ≥ 2 instituições e ≥ 3 localidades); avaliar ampliação da distribuição e, se ampliar, citar no CTFB o(s) voucher(s) da UF.", nota_mar),
                        confianca_base = "media", evidencia = paste(n_instituicoes, n_localidades))
     # CTFB-03: sem UF nenhuma no CTFB. Com evidência fraca (nova_fraca) fica em confiança baixa (só planilha),
     # para respeitar o limiar de >= 2 coleções e >= 3 localidades (ANALISE.md, 02/12/2026).
     out$c3 <- dist |> dplyr::filter(status %in% c("nova_forte", "nova_fraca"), !tem_uf_ctfb) |>
       dplyr::transmute(chave = chave_rec("CTFB-03", taxonid, uf), codigo = "CTFB-03", taxonid, taxon = especie, classe, ordem, familia, uf,
-                       n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
-                       detalhe = "Espécie sem distribuição por UF no CTFB; registros validados sugerem esta UF (citar no CTFB o(s) voucher(s) da UF)",
-                       confianca_base = ifelse(status == "nova_forte", "media", "baixa"),
+                       n_registros_mar, n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
+                       detalhe = paste0("Espécie sem distribuição por UF no CTFB; registros validados sugerem esta UF (citar no CTFB o(s) voucher(s) da UF).", nota_mar),
+                       confianca_base = as.character(ifelse(status == "nova_forte", "media", "baixa")),
                        evidencia = paste(n_instituicoes, n_localidades))
   }
   if (!is.null(sin) && nrow(sin)) {
@@ -265,6 +278,55 @@ regras_ctfb <- function(aus = NULL, dist = NULL, sin = NULL, cob = NULL) {
                                      chave_rec("CTFB-05", familia, classe, ordem), chave))
     }
   }
+  if (!is.null(bac) && nrow(bac)) {
+    # CTFB-08: bacia hidrográfica (campo que o CTFB não tem; proposta de campo novo). Só espécies de água doce no CTFB.
+    out$c8 <- dplyr::filter(bac, status == "forte") |>
+      dplyr::transmute(chave = chave_rec("CTFB-08", taxonid, cd_mesorh), codigo = "CTFB-08", taxonid, taxon = especie,
+                       classe, ordem, familia, uf = NA_character_, cd_mesorh, bacia = paste0(nm_mesorh, " (", nm_macrorh, ")"),
+                       n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
+                       detalhe = paste0("Espécie de água doce com registros validados de ≥ 2 instituições e ≥ 3 localidades na bacia ",
+                                        nm_mesorh, " (região hidrográfica ", nm_macrorh, ", IBGE DHN250). O CTFB não tem campo de bacia: ",
+                                        "informação para um campo novo, com o(s) voucher(s) da bacia"),
+                       confianca_base = "media", evidencia = paste(n_instituicoes, n_localidades))
+  }
+  if (!is.null(hab) && nrow(hab)) {
+    # CTFB-09: hábitat (substrato) marinho ausente no CTFB, com espécimes no mar aberto
+    out$c9 <- dplyr::filter(hab, status == "forte") |>
+      dplyr::transmute(chave = chave_rec("CTFB-09", taxonid), codigo = "CTFB-09", taxonid, taxon = especie, classe, ordem, familia,
+                       uf = NA_character_, n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
+                       detalhe = paste0("Hábitat no CTFB: ", dplyr::coalesce(habitat_ctfb, "não informado"),
+                                        ". Registros validados no mar aberto (a ≥ 5 km da terra; UF costeira: ", dplyr::coalesce(ufs_costeiras, "?"),
+                                        ") de ≥ 2 instituições e ≥ 3 localidades; avaliar incluir o substrato marinho"),
+                       confianca_base = "media", evidencia = paste(n_instituicoes, n_localidades))
+  }
+  if (!is.null(tip) && nrow(tip)) {
+    # CTFB-10: material-tipo publicado pelas coleções (o campo de tipos do CTFB veio vazio; informativa)
+    out$c10 <- tip |> dplyr::group_by(taxonid) |>
+      dplyr::summarise(taxon = dplyr::first(especie), classe = dplyr::first(classe), ordem = dplyr::first(ordem),
+                       familia = dplyr::first(familia), n_registros = dplyr::n(), n_colecoes = dplyr::n_distinct(colecao),
+                       n_instituicoes = dplyr::n_distinct(dplyr::coalesce(instituicao, colecao)),
+                       colecoes = paste(sort(unique(colecao)), collapse = "; "),
+                       tipos = paste(sort(unique(trimws(typeStatus))), collapse = "; "),
+                       nomes = paste(sort(unique(stats::na.omit(nome_publicado))), collapse = "; "), .groups = "drop") |>
+      dplyr::transmute(chave = chave_rec("CTFB-10", taxonid), codigo = "CTFB-10", taxonid, taxon, classe, ordem, familia,
+                       uf = NA_character_, n_registros, n_colecoes, n_instituicoes, n_localidades = NA_real_, colecoes,
+                       detalhe = paste0(n_registros, " espécime(s) publicado(s) como material-tipo (", tipos, "; nome publicado: ",
+                                        nomes, "); conferir e registrar no campo de tipos do CTFB"),
+                       confianca_base = "informativa", evidencia = as.character(n_registros))
+  }
+  if (!is.null(dom) && nrow(dom)) {
+    # CTFB-11: ecorregião/província MEOW com evidência consistente; o campo existe no workspace do CTFB mas não é exportado,
+    # então a sugestão é "conferir e marcar" (pode já estar marcado)
+    out$c11 <- dplyr::filter(dom, status == "forte") |>
+      dplyr::transmute(chave = chave_rec("CTFB-11", taxonid, ecorregiao_marinha), codigo = "CTFB-11", taxonid, taxon = especie,
+                       classe, ordem, familia, uf = NA_character_, ecorregiao_marinha, dominios_ctfb,
+                       n_registros, n_colecoes, n_instituicoes, n_localidades, colecoes,
+                       detalhe = paste0("Registros validados no mar de ≥ 2 instituições e ≥ 3 localidades na ecorregião ", ecorregiao_marinha,
+                                        " (MEOW; UF costeira: ", dplyr::coalesce(ufs_costeiras, "?"), "). Conferir e, se faltar, marcar no campo ",
+                                        "\"Marine Biogeographic Domain\" do CTFB: ", dominios_ctfb,
+                                        " (o campo não é exportado; pode já estar marcado)"),
+                       confianca_base = "media", evidencia = paste(n_instituicoes, n_localidades))
+  }
   d <- dplyr::bind_rows(out)
   if (!nrow(d)) return(d)
   d$genero <- ifelse(d$codigo == "CTFB-05", NA_character_, sub(" .*", "", d$taxon))
@@ -291,7 +353,7 @@ hierarquia_ctfb <- function(ctfb_db) {
 # coordenador cita no CTFB para justificar a presença da espécie no Brasil ou na UF.
 # ---------------------------------------------------------------------------
 SEP_VOUCHER <- " | "
-CODIGOS_VOUCHER <- c("CTFB-01", "CTFB-02", "CTFB-03")
+CODIGOS_VOUCHER <- c("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11")
 MAX_VOUCHERS <- 3L
 
 # Texto de um voucher: "INST COLEÇÃO catalogNumber" sem repetir a sigla quando o número já a traz (ex.: "MCP 1234",
@@ -353,7 +415,7 @@ serie_especimes <- function(v) {
   vazio <- tibble::tibble(chave_voucher = character(), n_especimes_serie = integer(), n_colecoes_serie = integer(),
                           serie_especimes = character(), material_tipo = character(), serie_json = character())
   if (is.null(v) || !nrow(v)) return(vazio)
-  v <- v[startsWith(v$chave_voucher, "N|"), , drop = FALSE]
+  v <- v[startsWith(v$chave_voucher, "N|") | startsWith(v$chave_voucher, "T|"), , drop = FALSE]
   if (!nrow(v)) return(vazio)
   for (c in c("instituicao", "institutionCode", "collectionCode", "catalogNumber", "typeStatus", "uf")) if (!c %in% names(v)) v[[c]] <- NA_character_
   v$instituicao <- dplyr::coalesce(v$instituicao, v$institutionCode, paste0("RECURSO:", v$colecao))
@@ -410,9 +472,19 @@ serie_longa <- function(r, chaves = chaves_gbif()) {
   dplyr::bind_rows(out)
 }
 
-# Chave do voucher de cada recomendação: o nome (CTFB-01) ou taxonid|UF (CTFB-02, CTFB-03)
-chave_voucher_rec <- function(d) ifelse(d$codigo == "CTFB-01", paste0("N|", d$taxon),
-                                        paste0("U|", dplyr::coalesce(as.character(d$taxonid), ""), "|", dplyr::coalesce(d$uf, "")))
+# Chave do voucher de cada recomendação: o nome (CTFB-01), taxonid|UF (CTFB-02, CTFB-03), taxonid|bacia (CTFB-08),
+# taxonid (CTFB-09, hábitat marinho; CTFB-10, material-tipo)
+chave_voucher_rec <- function(d) {
+  if (!"cd_mesorh" %in% names(d)) d$cd_mesorh <- NA_character_
+  if (!"ecorregiao_marinha" %in% names(d)) d$ecorregiao_marinha <- NA_character_
+  tx <- dplyr::coalesce(as.character(d$taxonid), "")
+  dplyr::case_when(d$codigo == "CTFB-01" ~ paste0("N|", d$taxon),
+                   d$codigo == "CTFB-08" ~ paste0("B|", tx, "|", dplyr::coalesce(d$cd_mesorh, "")),
+                   d$codigo == "CTFB-09" ~ paste0("H|", tx),
+                   d$codigo == "CTFB-10" ~ paste0("T|", tx),
+                   d$codigo == "CTFB-11" ~ paste0("D|", tx, "|", dplyr::coalesce(d$ecorregiao_marinha, "")),
+                   TRUE ~ paste0("U|", tx, "|", dplyr::coalesce(d$uf, "")))
+}
 
 anexar_vouchers <- function(d, v) {
   if (is.null(d) || !nrow(d)) return(d)
@@ -424,7 +496,7 @@ anexar_vouchers <- function(d, v) {
   # CTFB-01: série completa de espécimes do nome novo
   se <- serie_especimes(v)
   d <- dplyr::left_join(d[, setdiff(names(d), setdiff(names(se), "chave_voucher")), drop = FALSE], se, by = "chave_voucher")
-  d$n_especimes_serie[d$codigo == "CTFB-01" & is.na(d$n_especimes_serie)] <- 0L
+  d$n_especimes_serie[d$codigo %in% c("CTFB-01", "CTFB-10") & is.na(d$n_especimes_serie)] <- 0L
   dplyr::select(d, -chave_voucher)
 }
 
@@ -452,18 +524,31 @@ candidatos_voucher <- function(con, registros, universo, snapshot_db = NULL, ins
   # instituição pela tabela de instituições (R/instituicoes.R); r.instituicao é outra coisa (coordenada na sede)
   inst_sql <- if (!is.null(instituicoes)) "i.instituicao" else "NULL::VARCHAR"
   junta_inst <- if (!is.null(instituicoes)) sprintf("LEFT JOIN read_parquet('%s') i ON i.colecao = r.colecao", instituicoes) else ""
-  geo_sql <- if (tem("geo_classe")) "r.geo_classe = 'terra'" else "true"
-  tibble::as_tibble(DBI::dbGetQuery(con, sprintf("
-    SELECT CASE WHEN r.categoria_taxonomica = 'ausente_ctfb'
-                THEN 'N|' || trim(u.genus) || ' ' || lower(trim(u.\"specificEpithet\"))
-                ELSE 'U|' || CAST(r.taxonid_ctfb AS VARCHAR) || '|' || r.uf END AS chave_voucher,
+  nomes <- tibble::as_tibble(DBI::dbGetQuery(con, sprintf("
+    SELECT 'N|' || trim(u.genus) || ' ' || lower(trim(u.\"specificEpithet\")) AS chave_voucher,
            r.\"occurrenceID\", r.colecao, %s AS instituicao, u.\"institutionCode\", u.\"collectionCode\",
            %s AS \"catalogNumber\", %s AS \"typeStatus\", r.uf, %s AS dentro
     FROM read_parquet('%s') r JOIN read_parquet('%s') u USING (\"occurrenceID\", colecao) %s %s
-    WHERE (r.categoria_taxonomica = 'ausente_ctfb' AND u.genus IS NOT NULL AND u.\"specificEpithet\" IS NOT NULL)
-       OR (r.categoria_taxonomica IN ('valido', 'sinonimo') AND r.tem_coord AND %s AND NOT r.erro_tipico
-           AND NOT r.outlier_f AND r.uf IS NOT NULL AND r.taxonid_ctfb IS NOT NULL)",
-    inst_sql, cat_sql, tipo_sql, dentro_sql, registros, universo, junta_cat, junta_inst, geo_sql)))
+    WHERE r.categoria_taxonomica = 'ausente_ctfb' AND u.genus IS NOT NULL AND u.\"specificEpithet\" IS NOT NULL",
+    inst_sql, cat_sql, tipo_sql, dentro_sql, registros, universo, junta_cat, junta_inst)))
+  # UF (CTFB-02/03; terra e, desde 05/12/2026, mar pela UF costeira), bacia (CTFB-08) e hábitat marinho (CTFB-09):
+  # os mesmos registros validados das etapas 6.4, 6.8 e 6.9 (sql_registros_validados)
+  junta_cat_v <- if (cat_sql == "NULL::VARCHAR") "" else "LEFT JOIN catv c ON c.\"occurrenceID\" = r.\"occurrenceID\""
+  junta_inst_v <- if (!is.null(instituicoes)) sprintf("LEFT JOIN read_parquet('%s') i ON i.colecao = r.colecao", instituicoes) else ""
+  val <- tibble::as_tibble(DBI::dbGetQuery(con, sprintf("
+    WITH r AS (%s)
+    SELECT unnest(list_concat(['U|' || r.taxonid || '|' || r.uf],
+                              CASE WHEN r.ambiente = 'terra' AND r.cd_mesorh IS NOT NULL THEN ['B|' || r.taxonid || '|' || r.cd_mesorh] ELSE [] END,
+                              CASE WHEN r.ambiente = 'marinho' AND r.mar_aberto THEN ['H|' || r.taxonid] ELSE [] END,
+                              CASE WHEN r.ambiente = 'marinho' AND r.ecorregiao_marinha IS NOT NULL
+                                   THEN ['D|' || r.taxonid || '|' || r.ecorregiao_marinha] ELSE [] END)) AS chave_voucher,
+           r.\"occurrenceID\", r.colecao, %s AS instituicao, u.\"institutionCode\", u.\"collectionCode\",
+           %s AS \"catalogNumber\", %s AS \"typeStatus\", r.uf, true AS dentro
+    FROM r JOIN read_parquet('%s') u USING (\"occurrenceID\", colecao) %s %s",
+    sql_registros_validados(registros), inst_sql, cat_sql, tipo_sql, universo, junta_cat_v, junta_inst_v)))
+  txt <- c("chave_voucher", "occurrenceID", "colecao", "instituicao", "institutionCode", "collectionCode", "catalogNumber", "typeStatus", "uf")
+  com_tipo <- function(x) { for (c in intersect(txt, names(x))) x[[c]] <- as.character(x[[c]]); x$dentro <- as.logical(x$dentro); x }
+  dplyr::bind_rows(com_tipo(nomes), com_tipo(val))
 }
 
 # Links dos vouchers no GBIF: o registro exato quando a conferência no GBIF o encontrou (gbif_voucher_ids);
@@ -492,8 +577,10 @@ links_vouchers <- function(recs, chaves = chaves_gbif()) {
 }
 
 # Leitura dos resultados da análise -> regras_ctfb()
+# bacias, habitat, tipos: saídas das etapas 6.8, 6.9 e 6.10 (listas com $tabela), opcionais
 recs_ctfb <- function(registros, universo, nomes_ausentes, distribuicao, ctfb_db = NULL, instituicoes = NULL,
-                      cobertura_arq = file.path(OUT, "tabelas", "cobertura_especies_ctfb.csv"), snapshot_db = NULL) {
+                      cobertura_arq = file.path(OUT, "tabelas", "cobertura_especies_ctfb.csv"), snapshot_db = NULL,
+                      bacias = NULL, habitat = NULL, tipos = NULL, dominio = NULL) {
   con <- DBI::dbConnect(duckdb::duckdb()); on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
   gen <- DBI::dbGetQuery(con, sprintf("SELECT trim(genus) AS genero, any_value(class) AS classe, any_value(\"order\") AS ordem,
                                        mode(family) AS familia
@@ -540,9 +627,20 @@ recs_ctfb <- function(registros, universo, nomes_ausentes, distribuicao, ctfb_db
     d$familia <- dplyr::coalesce(d$familia_ctfb, if ("familia" %in% names(d)) d$familia else NA_character_, d$familia_univ)
     dplyr::select(d, -genero_tmp, -familia_ctfb, -familia_univ)
   }
-  d <- regras_ctfb(aus, fam(dist), fam(sin), fam(cob))
-  # vouchers para CTFB-01/02/03 (um por condição; até MAX_VOUCHERS, de instituições diferentes quando possível)
-  anexar_vouchers(d, candidatos_voucher(con, registros, universo, snapshot_db, instituicoes))
+  tab <- function(x) if (!is.null(x) && !is.null(x$tabela) && nrow(x$tabela)) x$tabela else NULL
+  tip <- tab(tipos)
+  dom <- tab(dominio)
+  d <- regras_ctfb(aus, fam(dist), fam(sin), fam(cob), bac = tab(bacias), hab = tab(habitat), tip = if (!is.null(tip)) fam(tip),
+                   dom = if (!is.null(dom)) fam(dom))
+  # vouchers por condição (CTFB-01/02/03/08/09; até MAX_VOUCHERS, de instituições diferentes quando possível);
+  # CTFB-10: os próprios espécimes-tipo
+  v <- candidatos_voucher(con, registros, universo, snapshot_db, instituicoes)
+  if (!is.null(tip)) v <- dplyr::bind_rows(v, tibble::tibble(chave_voucher = paste0("T|", tip$taxonid), occurrenceID = tip$occurrenceID,
+                                                             colecao = tip$colecao, instituicao = tip$instituicao,
+                                                             institutionCode = tip$institutionCode, collectionCode = tip$collectionCode,
+                                                             catalogNumber = tip$catalogNumber, typeStatus = tip$typeStatus,
+                                                             uf = tip$uf, dentro = TRUE))
+  anexar_vouchers(d, v)
 }
 
 # ===========================================================================
@@ -625,6 +723,7 @@ aplicar_gbif <- function(recs, gbif) {
     recs$codigo == "COL-11" & outros > 0 ~ "media",
     recs$codigo %in% c("CTFB-01", "CTFB-02") & outros > 0 ~ "alta",
     recs$codigo == "CTFB-03" & recs$confianca_base == "media" & outros > 0 ~ "alta",
+    recs$codigo %in% c("CTFB-08", "CTFB-11") & outros > 0 ~ "alta",
     TRUE ~ recs$confianca_base)
   pub <- as.logical(recs$gbif_publicado)
   nome_mudou <- recs$codigo %in% c("COL-01", "COL-02", "COL-03", "COL-04") & lg(recs$gbif_publicado) &
@@ -639,8 +738,11 @@ aplicar_gbif <- function(recs, gbif) {
 }
 
 # Subconjunto que vai à conferência no GBIF: só o que pode chegar a algum destinatário do piloto
+# geometrias: parquet (unidade, wkt) de geometrias_gbif(); a conferência de UF pela costa (evidência só marinha) e de
+# bacia (CTFB-08) usa a geometria, porque o GBIF não indexa bacias e o GADM (UF) é só terra.
 recs_para_gbif <- function(col, ctfb, saida = file.path(INT, "recs_para_gbif.parquet"),
-                           dest = ler_csv_sis("destinatarios.csv"), ipts_cand = "dados/ipts_candidatos.csv") {
+                           dest = ler_csv_sis("destinatarios.csv"), ipts_cand = "dados/ipts_candidatos.csv",
+                           geometrias = NULL) {
   alvo_col <- unique(stats::na.omit(dest$tag_ipt[dest$papel %in% c("curador", "tecnico_copia")]))
   taxa <- taxa_lista(dest$taxa[dest$papel == "coordenador_ctfb"])
   chaves <- chaves_gbif(dest, ipts_cand)
@@ -648,7 +750,7 @@ recs_para_gbif <- function(col, ctfb, saida = file.path(INT, "recs_para_gbif.par
     dplyr::left_join(chaves, by = c("destino" = "tag")) |>
     dplyr::transmute(chave, codigo, gbif_key, occurrenceID, catalogNumber, taxon = dplyr::coalesce(nome_ctfb, nome_publicado), uf,
                      gbif_keys_evidencia = gbif_key)
-  b <- ctfb |> dplyr::filter(codigo %in% c("CTFB-01", "CTFB-02", "CTFB-03"), confianca_base != "baixa")
+  b <- ctfb |> dplyr::filter(codigo %in% c("CTFB-01", "CTFB-02", "CTFB-03", "CTFB-08", "CTFB-09", "CTFB-10", "CTFB-11"), confianca_base != "baixa")
   b <- b[casa_taxa(hierarquia_tokens(b), taxa) | colecoes_tem(b$colecoes, alvo_col), , drop = FALSE]
   # chaves GBIF das coleções que já são evidência (para contar só conjuntos independentes)
   b$gbif_keys_evidencia <- vapply(strsplit(dplyr::coalesce(b$colecoes, ""), "; "), function(t)
@@ -657,8 +759,17 @@ recs_para_gbif <- function(col, ctfb, saida = file.path(INT, "recs_para_gbif.par
   for (v in c("voucher_occurrenceIDs", "voucher_catalogos", "voucher_colecoes")) if (!v %in% names(b)) b[[v]] <- NA_character_
   b$voucher_gbif_keys <- vapply(strsplit(dplyr::coalesce(b$voucher_colecoes, ""), SEP_VOUCHER, fixed = TRUE), function(t)
     paste(dplyr::coalesce(chaves$gbif_key[match(t, chaves$tag)], ""), collapse = SEP_VOUCHER), "")
+  for (v in c("cd_mesorh", "n_registros_mar", "ecorregiao_marinha")) if (!v %in% names(b)) b[[v]] <- NA
+  so_mar <- dplyr::coalesce(as.numeric(b$n_registros_mar), 0) > 0 &
+    dplyr::coalesce(as.numeric(b$n_registros_mar), 0) >= dplyr::coalesce(as.numeric(b$n_registros), 1)
+  unidade <- dplyr::case_when(b$codigo == "CTFB-08" ~ paste0("BACIA|", b$cd_mesorh),
+                              b$codigo == "CTFB-11" ~ paste0("MEOW|", b$ecorregiao_marinha),
+                              b$codigo %in% c("CTFB-02", "CTFB-03") & so_mar ~ paste0("MAR|", b$uf),
+                              TRUE ~ NA_character_)
+  geo <- if (!is.null(geometrias) && file.exists(geometrias)) tibble::as_tibble(arrow::read_parquet(geometrias)) else NULL
+  b$gbif_wkt <- if (!is.null(geo)) geo$wkt[match(unidade, geo$unidade)] else NA_character_
   b <- dplyr::transmute(b, chave, codigo, gbif_key = NA_character_, occurrenceID = NA_character_, catalogNumber = NA_character_,
-                        taxon, uf, gbif_keys_evidencia, voucher_occurrenceIDs, voucher_catalogos, voucher_gbif_keys)
+                        taxon, uf, gbif_keys_evidencia, voucher_occurrenceIDs, voucher_catalogos, voucher_gbif_keys, gbif_wkt)
   x <- dplyr::bind_rows(a, b)
   dir.create(dirname(saida), showWarnings = FALSE, recursive = TRUE)
   arrow::write_parquet(x, saida)
@@ -819,7 +930,8 @@ ROTULO <- c(
   "COL-07" = "UF fora do CTFB", "COL-08" = "Coordenadas verbatim", "COL-09" = "Darwin Core",
   "COL-10" = "Publicação no IPT", "COL-11" = "Outlier da espécie", "CTFB-01" = "Inclusão de espécie", "CTFB-02" = "Ampliação de UF",
   "CTFB-03" = "Distribuição ausente", "CTFB-04" = "Sinonímia pouco adotada", "CTFB-05" = "Lacunas de acervo",
-  "CTFB-07" = "Discordâncias de curadores")
+  "CTFB-07" = "Discordâncias de curadores", "CTFB-08" = "Bacia hidrográfica", "CTFB-09" = "Hábitat marinho",
+  "CTFB-10" = "Material-tipo publicado", "CTFB-11" = "Domínio biogeográfico marinho")
 
 # Agrupa as linhas de destinatarios.csv em pessoas-papel: cada pessoa recebe um conjunto de saídas
 # como curador(a) e outro como coordenador(a) do CTFB (ids <pessoa>_curador e <pessoa>_ctfb).
@@ -866,6 +978,7 @@ resumo_destinatario <- function(r, p, snapshot_info = list()) {
        exemplo_principal = exemplo,
        n_ctfb01 = n("CTFB-01"), n_ctfb02 = n("CTFB-02"), n_ctfb03 = n("CTFB-03"), n_ctfb04 = n("CTFB-04"),
        n_ctfb05 = n("CTFB-05"), n_ctfb07 = n("CTFB-07"),
+       n_ctfb08 = n("CTFB-08"), n_ctfb09 = n("CTFB-09"), n_ctfb10 = n("CTFB-10"), n_ctfb11 = n("CTFB-11"),
        n_prioritarias = min(nrow(ab), max_prioritarias()), max_prioritarias = max_prioritarias(),
        n_especies_lacuna = sum(suppressWarnings(as.numeric(ab$n_especies[ab$codigo == "CTFB-05"])), na.rm = TRUE),
        ctfb_versao = snapshot_info$ctfb_versao %||% NA_character_,
@@ -873,8 +986,8 @@ resumo_destinatario <- function(r, p, snapshot_info = list()) {
 }
 
 COLS_PLANILHA <- c("chave", "codigo", "confianca", "estado_dest", "primeira_vez", "resolvida_em", "occurrenceID", "catalogNumber",
-                   "nome_publicado", "nome_ctfb", "taxon", "classe", "ordem", "familia", "uf", "lat", "lon",
-                   "n_registros", "n_colecoes", "n_instituicoes", "n_localidades", "n_especies", "colecoes", "vouchers", "vouchers_gbif",
+                   "nome_publicado", "nome_ctfb", "taxon", "classe", "ordem", "familia", "uf", "bacia", "cd_mesorh", "ecorregiao_marinha", "dominios_ctfb", "lat", "lon",
+                   "n_registros", "n_registros_mar", "n_colecoes", "n_instituicoes", "n_localidades", "n_especies", "colecoes", "vouchers", "vouchers_gbif",
                    "n_especimes_serie", "n_colecoes_serie", "material_tipo", "serie_especimes",
                    "exemplos", "detalhe", "atualidade",
                    "gbif_issues", "gbif_outros_conjuntos", "gbif_outros_registros", "gbif_backbone", "link_gbif",
