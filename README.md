@@ -137,6 +137,12 @@ também abertos no próprio portal, em "Manual" (`/manual` e `/manual/en`), sem 
 
 ![Painel do portal (dados fictícios)](docs/img/portal_painel.png)
 
+Coleções que ainda não publicam em IPT podem **enviar uma planilha** (`.xlsx`, `.xls` ou `.csv`) no portal, em
+"Planilhas" (etapa 11 de `arquitetura.md`). O portal propõe o mapeamento das colunas para o Darwin Core, faz as
+perguntas que faltam e pede a autorização para gerar sugestões ao CTFB; a coordenação aprova cada envio. As
+planilhas aprovadas entram nas sugestões (às próprias coleções e, com autorização, ao CTFB, como evidência não
+publicada) e ficam fora da análise principal. Linha de comando e regras em [`python/planilhas/README.md`](python/planilhas/README.md).
+
 ```bash
 .venv/bin/pip install -r requirements-portal.txt && cp .env.exemplo .env
 scripts/ciclo_portal.sh --sem-pipeline   # importa a rodada exportada (target portal_rodada) e gera os resumos

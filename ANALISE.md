@@ -20,6 +20,7 @@ flowchart LR
   J --> M[relatorio.qmd]
   K --> M
   L --> M
+  P[planilhas aprovadas: coleções sem IPT] -.->|"universo_todos, origem = planilha"| D
 ```
 
 ## Dados
@@ -404,3 +405,62 @@ os espécimes marinhos nunca geravam sugestão de UF.
 
 **Efeito esperado nos números:** mais pares espécie-UF avaliados na 4.4 e na 6.4 (os marinhos), logo mais `confirmada` e
 `nova_*`; a Tabela de lacunas (7.3) também muda. Os números do artigo dependem da próxima rodada do pipeline.
+
+## Entrada por planilha: coleções sem IPT (etapa 11; 06/12/2026; código pronto, pipeline a reexecutar)
+
+Pedido e desenho do Walter (06/12/2026). Implementação em `python/planilhas/` (leitura e mapeamento), `portal/planilhas.py`
+(envio, consentimento, aprovação) e `R/planilhas.R` (pipeline).
+
+```mermaid
+flowchart LR
+  U["curador(a) envia .xlsx/.xls/.csv<br/>+ consentimento"] --> M["mapeamento DwC<br/>(perguntas no portal)"]
+  M --> A{"aprovação do<br/>administrador"}
+  A -->|aprovada| D["dados/planilhas/slug/<br/>registros.parquet"]
+  D --> UT["universo_todos<br/>(IPT + planilhas, origem)"]
+  IPT["universo dos IPTs"] --> UT
+  IPT --> ART["artigo: só origem = ipt"]
+  UT --> R["registros"]
+  R --> RI["registros_ipt"] --> ART
+  R --> RC["recs_col<br/>(COL da planilha)"]
+  R --> RCT["registros_ctfb<br/>(IPT + planilhas com consentimento)"] --> CP["recs_ctf_pla"]
+  RI --> CI["recs_ctf_ipt"]
+  CI --> CB["combinar_ctfb: só-planilha =<br/>evidência não publicada, máx. média"]
+  CP --> CB
+```
+
+Escolhas (conservadoras quando o texto não decide):
+
+- **Quem envia**: qualquer pessoa com conta no portal; cada envio fica pendente até o administrador aprovar (como o
+  cadastro de IPT sem EML). A aprovação cria o vínculo de curador(a) com a coleção `planilha:<slug>`. Exigir um
+  vínculo de curador já aprovado antes do envio fica como decisão em aberto.
+- **Lista de termos**: termos recomendados do Simple Darwin Core (TDWG, versão 2025-06-12; 198 termos), gerada do
+  `term_versions.csv` das biodiversityDataSkills, com definição em português escrita aqui e a definição oficial em inglês.
+- **Pontuação**: exato 1,0; sinônimo 0,92; sinônimo contido no cabeçalho 0,75; semelhança de texto no máximo 0,70
+  (só sugere); pelos valores no máximo 0,85. Valores incompatíveis vetam o palpite do cabeçalho (ex.: "Data" com
+  nomes de espécies). Empate entre termos vira pergunta. Cabeçalhos repetidos são avaliados um a um.
+- **Modo hospedeiro**: candidatos a nome de parasito saem das colunas marcadas como `parasitas`; siglas em
+  maiúsculas, palavras comuns, números e células de ausência ou negação ("Negativo", "não foram coletados") não são
+  candidatos. Abreviações curtas (ex.: "Gyro") vêm desmarcadas: o curador decide.
+- **Coordenadas**: graus decimais, graus-minutos(-segundos) com ou sem símbolo, vírgula decimal; hemisfério padrão
+  sul/oeste só com confirmação; UTM não é convertido (fica em `verbatimCoordinates`, com zona e datum informados).
+  O relatório conta as coordenadas lidas e as não lidas.
+- **País e UF**: nenhum país é presumido. País ou UF citados no texto da localidade só preenchem `country` e
+  `stateProvince` com confirmação. Sem país, o registro só entra no universo "sem país" (se tiver coordenada).
+- **Datas**: dia/mês ambíguo é decidido pela ordem predominante na coluna e sinalizado no relatório.
+- **Duplicados com o IPT**: chave = instituição (correção manual ou `institutionCode`, normalizados) + número de
+  catálogo sem a sigla da instituição na frente, sem pontuação e sem zeros à esquerda. Na dúvida, não é duplicado.
+  Os espécimes que ainda não estão no IPT vão para `dados/planilhas/<slug>/fora_do_ipt.csv` (fora do git).
+- **Artigo**: `universo.parquet` continua só com IPT; os alvos do artigo usam `registros_ipt` (`origem = 'ipt'`).
+  Sem planilha aprovada, os resultados são idênticos aos de antes.
+- **Outlier da espécie**: calculado só com o IPT; registros de planilha não recebem a marca (COL-11 não feito).
+- **CTFB**: duas rodadas de `recs_ctfb()`, uma só com IPT e outra com IPT + planilhas com consentimento
+  (distribuição por UF e por bacia recalculadas em `dados/intermediarios/ctfb_com_planilhas/`; hábitat marinho,
+  material-tipo e domínio marinho só com IPT nesta versão). Vale a versão do IPT de cada item; o que só existe por
+  causa das planilhas entra marcado "evidência não publicada (planilha)", com confiança no máximo média, sem
+  conferência no GBIF e sem link de voucher. Os nomes ausentes do CTFB também são recalculados com as planilhas
+  (uma vez para as coleções, outra só com as que autorizam o CTFB); sem planilha, nada roda de novo.
+- **UF sem coordenada**: não gera CTFB-02 (a UF da evidência vem da coordenada); listada em
+  `uf_sem_coordenada.csv`. Nenhum centroide de município.
+- **Testes**: `tests/python/test_planilhas.py` (34, sintéticos), `tests/python/test_planilhas_lempe.py` (só local,
+  com a planilha real do LEMPE fora do git; caminho em `LEMPE_XLSX`), `tests/portal/test_planilhas_portal.py` (3) e
+  `tests/testthat/test-planilhas.R` (7 blocos). O pipeline não foi reexecutado: havia um `tar_make` em andamento.
