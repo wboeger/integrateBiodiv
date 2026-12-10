@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Recomendações Coleções ↔ CTFB{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased flex flex-col">
+  <header class="border-b border-slate-200 bg-white">
+    <div class="mx-auto max-w-7xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <a href="/" class="flex items-center gap-2.5">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-700 text-white font-bold text-sm">FB</span>
+        <div>
+          <div class="font-semibold text-slate-900 leading-tight">Coleções Zoológicas ↔ CTFB</div>
+          <div class="text-xs text-slate-500">Sistema de recomendações e retroalimentação taxonômica</div>
+        </div>
+      </a>
+      <nav class="flex flex-wrap items-center gap-4 text-sm">
+        <a href="/cadastro-ipt" class="text-slate-600 hover:text-emerald-700">Cadastrar / atualizar IPT</a>
+        {% block nav_extra %}{% endblock %}
+        <a href="/admin" class="text-slate-400 hover:text-slate-700 text-xs">Administração</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 mx-auto w-full max-w-7xl px-4 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white mt-10">
+    <div class="mx-auto max-w-7xl px-4 py-4 text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+      <span>Referência taxonômica e de distribuição: Catálogo Taxonômico da Fauna do Brasil (CTFB). Recomendações são sugestões, nunca exigências.</span>
+      <a href="/cadastro-ipt" class="text-emerald-700 hover:underline">Cadastrar coleção ou alterar endereço de IPT</a>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

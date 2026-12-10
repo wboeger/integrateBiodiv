@@ -1,0 +1,9 @@
+# Mantém o contexto de build Docker mínimo (~200 KB) — só o portal web vai para o Railway.
+*
+!Dockerfile
+!web/
+!web/**
+web/.venv/
+web/__pycache__/
+web/**/__pycache__/
+web/**/*.pyc

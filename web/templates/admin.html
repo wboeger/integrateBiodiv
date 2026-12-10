@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block title %}Administração — Coleções ↔ CTFB{% endblock %}
+
+{% block nav_extra %}
+<form method="post" action="/admin/sair" class="inline">
+  <button type="submit" class="text-slate-600 hover:text-red-700">Sair do Admin</button>
+</form>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Área Administrativa</h1>
+      <p class="text-xs text-slate-500">
+        Rodada ativa: <strong>{{ rodada_ativa.id if rodada_ativa else 'Nenhuma' }}</strong>
+        {% if rodada_ativa and rodada_ativa.ctfb_versao %} · CTFB v{{ rodada_ativa.ctfb_versao }}{% endif %}
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2 text-xs">
+      <a href="/admin/export/respostas.csv" class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium hover:bg-slate-50">
+        Exportar respostas.csv ({{ respostas | length }})
+      </a>
+      <a href="/admin/export/cadastros_aprovados.csv" class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium hover:bg-slate-50">
+        Exportar IPTs aprovados
+      </a>
+      <a href="/admin/export/periodicidades.csv" class="rounded-lg border border-slate-300 bg-white px-3 py-2 font-medium hover:bg-slate-50">
+        Exportar periodicidades
+      </a>
+    </div>
+  </div>
+
+  {% if msg %}
+  <div class="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
+    {{ msg }}
+  </div>
+  {% endif %}
+
+  <!-- Abas do Admin -->
+  <div class="border-b border-slate-200 flex flex-wrap gap-2 text-sm">
+    <a href="/admin?aba=destinatarios"
+      class="px-3 py-2 border-b-2 font-medium {% if aba == 'destinatarios' %}border-emerald-700 text-emerald-800{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+      Destinatários e Links ({{ dests | length }})
+    </a>
+    <a href="/admin?aba=respostas"
+      class="px-3 py-2 border-b-2 font-medium {% if aba == 'respostas' %}border-emerald-700 text-emerald-800{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+      Respostas ({{ respostas | length }}) e Discordâncias ({{ discordancias | length }})
+    </a>
+    <a href="/admin?aba=cadastros"
+      class="px-3 py-2 border-b-2 font-medium {% if aba == 'cadastros' %}border-emerald-700 text-emerald-800{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+      Cadastros IPT {% if pendentes_ipt %}<span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{{ pendentes_ipt }} pendente(s)</span>{% endif %}
+    </a>
+    <a href="/admin?aba=rodadas"
+      class="px-3 py-2 border-b-2 font-medium {% if aba == 'rodadas' %}border-emerald-700 text-emerald-800{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+      Rodadas ({{ rodadas | length }})
+    </a>
+  </div>
+
+  <!-- ABA 1: DESTINATÁRIOS -->
+  {% if aba == 'destinatarios' %}
+  <section class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div class="text-xs text-slate-600">
+        Gere links mágicos individuais ou baixe um CSV com links e textos de rascunho prontos para o Gmail.
+      </div>
+      <form method="post" action="/admin/destinatarios/gerar-todos-csv" class="flex items-center gap-2 text-xs">
+        <label class="text-slate-600">Validade (dias):</label>
+        <input type="number" name="valid_days" value="90" min="1" max="365" class="w-16 rounded border border-slate-300 px-2 py-1">
+        <button type="submit" class="rounded-lg bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800">
+          Gerar CSV com todos os links e rascunhos
+        </button>
+      </form>
+    </div>
+
+    <div class="divide-y divide-slate-200">
+      {% for d in dests %}
+      {% set tinfo = token_info.get(d.id, {}) %}
+      {% set nresp = resp_counts.get(d.id, 0) %}
+      <div class="p-4 text-xs space-y-2">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-sm text-slate-900">{{ d.nome }}</span>
+              <span class="rounded-full px-2 py-0.5 text-[11px] font-medium {% if d.papel == 'coordenador_ctfb' %}bg-indigo-100 text-indigo-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                {{ "CTFB" if d.papel == "coordenador_ctfb" else "Curador" }}
+              </span>
+              <span class="rounded bg-slate-100 px-2 py-0.5 text-slate-600">{{ PERIODICIDADES_ROTULOS.get(d.periodicidade, d.periodicidade) }}</span>
+              {% if nresp %}
+              <span class="rounded bg-sky-100 px-2 py-0.5 text-sky-800 font-medium">{{ nresp }} resposta(s)</span>
+              {% endif %}
+            </div>
+            <div class="text-slate-600">
+              {{ d.colecao if d.papel == 'curador' else (d.taxa | join(', ')) }}
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-slate-500">
+              <span>E-mail: <strong>{{ d.email or '(sem e-mail)' }}</strong></span>
+              <span>Links ativos: <strong>{{ tinfo.get('ativos', 0) }}</strong></span>
+              {% if tinfo.get('ultimo_uso') %}<span>Último acesso: {{ tinfo.ultimo_uso }}</span>{% endif %}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <form hx-post="/admin/destinatarios/{{ d.id }}/link" hx-target="#link-box-{{ loop.index }}" hx-swap="innerHTML">
+              <input type="hidden" name="valid_days" value="90">
+              <button type="submit" class="rounded bg-slate-900 px-3 py-1.5 font-medium text-white hover:bg-emerald-700">
+                Gerar link mágico
+              </button>
+            </form>
+            {% if tinfo.get('ativos', 0) > 0 %}
+            <form method="post" action="/admin/destinatarios/{{ d.id }}/revogar"
+              onsubmit="return confirm('Revogar todos os links ativos de {{ d.nome }}?')">
+              <button type="submit" class="rounded border border-red-200 px-2.5 py-1.5 text-red-700 hover:bg-red-50">
+                Revogar links
+              </button>
+            </form>
+            {% endif %}
+            <details class="inline-block">
+              <summary class="cursor-pointer rounded border border-slate-300 px-2.5 py-1.5 text-slate-700 hover:bg-slate-50">Editar e-mail</summary>
+              <form method="post" action="/admin/destinatarios/{{ d.id }}/email" class="mt-2 flex gap-1.5">
+                <input type="email" name="email" value="{{ d.email or '' }}" placeholder="novo@email.br"
+                  class="rounded border border-slate-300 px-2 py-1 text-xs">
+                <button type="submit" class="rounded bg-emerald-700 px-2.5 py-1 text-white">Salvar</button>
+              </form>
+            </details>
+          </div>
+        </div>
+        <div id="link-box-{{ loop.index }}"></div>
+      </div>
+      {% else %}
+      <div class="p-8 text-center text-sm text-slate-500">
+        Nenhum destinatário carregado ainda. Publique uma rodada na aba "Rodadas" ou via <code>scripts/sincronizar_portal.py</code>.
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- ABA 2: RESPOSTAS E DISCORDÂNCIAS -->
+  {% if aba == 'respostas' %}
+  <div class="space-y-6">
+    <section class="rounded-xl border border-amber-200 bg-white shadow-sm overflow-hidden">
+      <div class="bg-amber-50 px-4 py-3 border-b border-amber-200">
+        <h2 class="text-sm font-semibold text-amber-900">Discordâncias de curadores candidatas a CTFB-07 ({{ discordancias | length }})</h2>
+        <p class="text-xs text-amber-800">Itens COL-01 a COL-04 marcados como "não adotada" — voltam ao coordenador do CTFB na próxima rodada.</p>
+      </div>
+      {% if not discordancias %}
+      <div class="p-6 text-xs text-slate-500">Nenhuma discordância registrada até o momento.</div>
+      {% else %}
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-xs">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
+            <tr>
+              <th class="p-3 text-left">Data</th>
+              <th class="p-3 text-left">Código / Chave</th>
+              <th class="p-3 text-left">Curador(a)</th>
+              <th class="p-3 text-left">Nome publicado → CTFB</th>
+              <th class="p-3 text-left">Justificativa</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for r in discordancias %}
+            <tr>
+              <td class="p-3 whitespace-nowrap">{{ r.data_resposta }}</td>
+              <td class="p-3 font-mono">{{ r.codigo or '' }}<div class="text-[10px] text-slate-400 break-all">{{ r.chave }}</div></td>
+              <td class="p-3">{{ r.destinatario_nome or r.fonte }}</td>
+              <td class="p-3"><em>{{ r.nome_publicado or '—' }}</em> → <em>{{ r.nome_ctfb or '—' }}</em></td>
+              <td class="p-3">{{ r.justificativa or '(não informada)' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-slate-900">Todas as respostas registradas ({{ respostas | length }})</h2>
+        <a href="/admin/export/respostas.csv" class="text-xs text-emerald-700 font-medium hover:underline">Baixar respostas.csv</a>
+      </div>
+      {% if not respostas %}
+      <div class="p-6 text-xs text-slate-500">Nenhuma resposta registrada ainda.</div>
+      {% else %}
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-xs">
+          <thead class="bg-slate-50 border-b border-slate-200 text-slate-500">
+            <tr>
+              <th class="p-3 text-left">Data</th>
+              <th class="p-3 text-left">Resposta</th>
+              <th class="p-3 text-left">Chave</th>
+              <th class="p-3 text-left">Respondente</th>
+              <th class="p-3 text-left">Justificativa</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for r in respostas %}
+            <tr>
+              <td class="p-3 whitespace-nowrap">{{ r.data_resposta }}</td>
+              <td class="p-3 font-medium">{{ RESPOSTAS_ROTULOS.get(r.resposta, r.resposta) }}</td>
+              <td class="p-3 font-mono text-[11px] break-all">{{ r.chave }}</td>
+              <td class="p-3">{{ r.destinatario_nome or r.fonte }}</td>
+              <td class="p-3">{{ r.justificativa or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+  {% endif %}
+
+  <!-- ABA 3: CADASTROS IPT -->
+  {% if aba == 'cadastros' %}
+  <section class="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+      <h2 class="text-sm font-semibold text-slate-900">Solicitações de cadastro/atualização de IPT</h2>
+      <a href="/admin/export/cadastros_aprovados.csv" class="text-xs text-emerald-700 font-medium hover:underline">Exportar aprovados (.csv)</a>
+    </div>
+    {% if not cadastros %}
+    <div class="p-6 text-xs text-slate-500">Nenhuma solicitação recebida pelo formulário ainda.</div>
+    {% else %}
+    <div class="divide-y divide-slate-200">
+      {% for c in cadastros %}
+      <div class="p-4 text-xs space-y-2">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-semibold text-sm text-slate-900">{{ c.nome_colecao }}</span>
+              <span class="text-slate-500">({{ c.instituicao }})</span>
+              <span class="rounded-full px-2 py-0.5 font-medium
+                {% if c.status == 'aprovado' %}bg-emerald-100 text-emerald-800
+                {% elif c.status == 'rejeitado' %}bg-red-100 text-red-800
+                {% else %}bg-amber-100 text-amber-800{% endif %}">
+                {{ c.status }}
+              </span>
+              <span class="rounded bg-slate-100 px-2 py-0.5 text-slate-600">{{ c.tipo }}</span>
+            </div>
+            <div>
+              <strong>IPT:</strong>
+              <a href="{{ c.url_ipt }}" target="_blank" rel="noopener" class="font-mono text-emerald-700 hover:underline">{{ c.url_ipt }}</a>
+            </div>
+            <div class="text-slate-600">
+              <strong>Curador(a):</strong> {{ c.nome_curador }} ({{ c.email_curador }}) ·
+              <strong>Periodicidade:</strong> {{ PERIODICIDADES_ROTULOS.get(c.periodicidade, c.periodicidade) }} ·
+              <strong>Recebido em:</strong> {{ c.criado_em }}
+            </div>
+            {% if c.observacoes %}<div class="text-slate-700"><strong>Obs.:</strong> {{ c.observacoes }}</div>{% endif %}
+          </div>
+
+          <form method="post" action="/admin/cadastros/{{ c.id }}/status" class="flex flex-wrap items-center gap-2">
+            <input type="text" name="nota_admin" value="{{ c.nota_admin }}" placeholder="Nota interna..."
+              class="rounded border border-slate-300 px-2 py-1 text-xs">
+            <button type="submit" name="status" value="aprovado"
+              class="rounded bg-emerald-700 px-2.5 py-1 text-white font-medium hover:bg-emerald-800">Aprovar</button>
+            <button type="submit" name="status" value="rejeitado"
+              class="rounded border border-red-300 px-2.5 py-1 text-red-700 hover:bg-red-50">Rejeitar</button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <!-- ABA 4: RODADAS -->
+  {% if aba == 'rodadas' %}
+  <div class="grid lg:grid-cols-2 gap-6">
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+      <h2 class="text-sm font-semibold text-slate-900">Publicar nova rodada (pacote .tar.gz ou .zip)</h2>
+      <p class="text-xs text-slate-600">
+        Gere o pacote localmente com <code class="bg-slate-100 px-1 rounded">python3 scripts/sincronizar_portal.py pack 2026-12</code>
+        ou publique direto pelo terminal com <code class="bg-slate-100 px-1 rounded">push 2026-12</code>.
+      </p>
+      <form method="post" action="/admin/rodadas/upload" enctype="multipart/form-data" class="space-y-3 text-xs">
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Identificador da rodada (AAAA-MM)</label>
+          <input type="text" name="rodada_id" required placeholder="2026-12"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block font-medium text-slate-700 mb-1">Arquivo do pacote (.tar.gz ou .zip)</label>
+          <input type="file" name="pacote" required accept=".tar.gz,.tgz,.zip"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white">
+        </div>
+        <button type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800">
+          Enviar e ativar rodada
+        </button>
+      </form>
+    </section>
+
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+      <h2 class="text-sm font-semibold text-slate-900">Rodadas publicadas</h2>
+      {% if not rodadas %}
+      <p class="text-xs text-slate-500">Nenhuma rodada publicada ainda.</p>
+      {% else %}
+      <div class="divide-y divide-slate-100 text-xs">
+        {% for rod in rodadas %}
+        <div class="py-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-semibold text-slate-900">
+              {{ rod.id }}
+              {% if rod.ativa %}<span class="ml-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] text-emerald-800">Ativa</span>{% endif %}
+            </div>
+            <div class="text-slate-500">
+              CTFB {{ rod.ctfb_versao or '—' }} · Snapshot {{ rod.data_snapshot or '—' }} · Publicada em {{ rod.publicada_em }}
+            </div>
+          </div>
+          {% if not rod.ativa %}
+          <form method="post" action="/admin/rodadas/{{ rod.id }}/ativar">
+            <button type="submit" class="rounded border border-slate-300 px-2.5 py-1 hover:bg-slate-50">Ativar</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

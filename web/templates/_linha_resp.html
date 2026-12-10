@@ -1,0 +1,7 @@
+{% if salvo.resposta %}
+<span class="inline-flex items-center rounded bg-emerald-100 px-1.5 py-0.5 font-medium text-emerald-800">
+  ✓ {{ salvo.status_msg }}
+</span>
+{% else %}
+<span class="text-slate-500">{{ salvo.status_msg }}</span>
+{% endif %}

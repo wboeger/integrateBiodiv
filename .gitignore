@@ -32,3 +32,5 @@ dados/sistema/cache_gbif/
 dados/sistema/respostas_recebidas/
 .pytest_cache/
 dados/sistema/historico/
+.portal_data/
+web/.venv/

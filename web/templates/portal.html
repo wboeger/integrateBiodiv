@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block title %}Painel — {{ dest.nome }} | Coleções ↔ CTFB{% endblock %}
+
+{% block nav_extra %}
+<form method="post" action="/sair" class="inline">
+  <button type="submit" class="text-slate-600 hover:text-red-700">Sair</button>
+</form>
+{% endblock %}
+
+{% block content %}
+{% set eh_ctfb = dest.papel == 'coordenador_ctfb' %}
+<div class="space-y-6">
+  <!-- Cabeçalho do destinatário -->
+  <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {% if eh_ctfb %}bg-indigo-100 text-indigo-800{% else %}bg-emerald-100 text-emerald-800{% endif %}">
+            {{ "Coordenador(a) CTFB" if eh_ctfb else "Curador(a) de Coleção" }}
+          </span>
+          {% if rodada %}
+          <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">
+            Rodada {{ rodada.id }}{% if rodada.ctfb_versao %} · CTFB v{{ rodada.ctfb_versao }}{% endif %}
+          </span>
+          {% endif %}
+        </div>
+        <h1 class="text-xl font-bold text-slate-900">{{ dest.nome }}</h1>
+        <p class="text-sm text-slate-600">
+          {% if eh_ctfb %}
+            Táxons sob sua coordenação: <strong>{{ dest.taxa | join(", ") }}</strong>
+          {% else %}
+            {{ dest.colecao }}
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        {% if tem_xlsx %}
+        <a href="/portal/download/xlsx"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          Baixar planilha (.xlsx)
+        </a>
+        {% endif %}
+        {% if tem_html %}
+        <a href="/portal/download/html" target="_blank"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          Abrir relatório (.html)
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
+      <p class="max-w-3xl">
+        <strong>Nota:</strong> estas recomendações são <em>sugestões, não exigências</em>.
+        Um item marcado como <strong>Não adotada</strong> deixa de ser reenviado nas próximas rodadas, a menos que a evidência mude.
+        Não responder também é perfeitamente aceitável.
+      </p>
+      <form hx-post="/portal/periodicidade" hx-target="#per-status" hx-swap="innerHTML" class="flex items-center gap-2">
+        <label for="periodicidade" class="font-medium text-slate-700 whitespace-nowrap">Frequência dos envios:</label>
+        <select id="periodicidade" name="periodicidade" onchange="this.form.requestSubmit()"
+          class="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs">
+          {% for val, rot in PERIODICIDADES_ROTULOS.items() %}
+          <option value="{{ val }}" {% if dest.periodicidade == val %}selected{% endif %}>{{ rot }}</option>
+          {% endfor %}
+        </select>
+        <span id="per-status"></span>
+      </form>
+    </div>
+  </section>
+
+  <!-- Alertas de carga do arquivo IPT -->
+  {% if summary.problemas_carga and not eh_ctfb %}
+  <section class="rounded-xl border border-red-300 bg-red-50 p-4 space-y-2">
+    <h2 class="text-sm font-semibold text-red-900">Antes de tudo: problemas no arquivo publicado no IPT</h2>
+    <p class="text-xs text-red-800">
+      Nesta rodada, parte ou todos os registros da coleção não puderam ser lidos por causa do formato do arquivo DwC-A publicado:
+    </p>
+    <ul class="list-disc pl-5 text-xs text-red-900 space-y-1">
+      {% for prob in summary.problemas_carga %}
+      <li>{{ prob }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <!-- Cards de resumo -->
+  <section class="grid grid-cols-2 md:grid-cols-5 gap-3">
+    <div class="rounded-xl border border-slate-200 bg-white p-4">
+      <div class="text-xs text-slate-500">Em aberto</div>
+      <div class="mt-1 text-2xl font-bold text-slate-900">{{ summary.total_aberto | fmt_int }}</div>
+    </div>
+    <div class="rounded-xl border border-slate-200 bg-white p-4">
+      <div class="text-xs text-slate-500">Novas nesta rodada</div>
+      <div class="mt-1 text-2xl font-bold text-emerald-700">{{ summary.estados.nova | fmt_int }}</div>
+    </div>
+    <div class="rounded-xl border border-slate-200 bg-white p-4">
+      <div class="text-xs text-slate-500">Ainda em aberto</div>
+      <div class="mt-1 text-2xl font-bold text-slate-700">{{ summary.estados.persistente | fmt_int }}</div>
+    </div>
+    <div class="rounded-xl border border-slate-200 bg-white p-4">
+      <div class="text-xs text-slate-500">Resolvidas</div>
+      <div class="mt-1 text-2xl font-bold text-sky-700">{{ summary.estados.resolvida | fmt_int }}</div>
+    </div>
+    <div class="rounded-xl border border-slate-200 bg-white p-4">
+      <div class="text-xs text-slate-500">Respondidas por você</div>
+      <div class="mt-1 text-2xl font-bold text-indigo-700">{{ n_respondidas | fmt_int }}</div>
+    </div>
+  </section>
+
+  <!-- Resumo clicável por código -->
+  {% if summary.por_codigo %}
+  <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-sm font-semibold text-slate-800">Resumo por tipo de recomendação</h2>
+      {% if codigo %}
+      <a href="/portal?aba={{ aba }}" class="text-xs text-emerald-700 hover:underline">Limpar filtro de código</a>
+      {% endif %}
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-xs">
+        <thead class="border-b border-slate-200 text-slate-500">
+          <tr>
+            <th class="py-2 pr-3 text-left font-medium">Código</th>
+            <th class="py-2 pr-3 text-left font-medium">Recomendação</th>
+            <th class="py-2 px-2 text-right font-medium">Alta</th>
+            <th class="py-2 px-2 text-right font-medium">Média</th>
+            <th class="py-2 px-2 text-right font-medium">Baixa</th>
+            <th class="py-2 px-2 text-right font-medium">Info</th>
+            <th class="py-2 pl-2 text-right font-medium">Total</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for row in summary.por_codigo %}
+          <tr class="hover:bg-slate-50 {% if codigo == row.codigo %}bg-emerald-50{% endif %}">
+            <td class="py-1.5 pr-3 font-mono font-semibold">
+              <a href="/portal?aba={{ 'dwc_ipt' if row.so_planilha else 'todas' }}&codigo={{ row.codigo }}"
+                class="text-emerald-800 hover:underline">{{ row.codigo }}</a>
+            </td>
+            <td class="py-1.5 pr-3 text-slate-700">{{ row.rotulo }}</td>
+            <td class="py-1.5 px-2 text-right {% if row.alta %}font-semibold text-red-700{% else %}text-slate-300{% endif %}">{{ row.alta | fmt_int }}</td>
+            <td class="py-1.5 px-2 text-right {% if row.media %}font-semibold text-amber-700{% else %}text-slate-300{% endif %}">{{ row.media | fmt_int }}</td>
+            <td class="py-1.5 px-2 text-right {% if row.baixa %}text-slate-700{% else %}text-slate-300{% endif %}">{{ row.baixa | fmt_int }}</td>
+            <td class="py-1.5 px-2 text-right {% if row.informativa %}text-sky-700{% else %}text-slate-300{% endif %}">{{ row.informativa | fmt_int }}</td>
+            <td class="py-1.5 pl-2 text-right font-semibold text-slate-900">{{ row.total | fmt_int }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <!-- Abas e filtros -->
+  <section class="rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="border-b border-slate-200 px-4 pt-3 flex flex-wrap items-center gap-2 text-sm">
+      <a href="/portal?aba=prioritarias"
+        class="px-3 py-2 border-b-2 font-medium {% if aba == 'prioritarias' %}border-emerald-700 text-emerald-800{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+        Prioritárias (até {{ max_prio }})
+      </a>
+      <a href="/portal?aba=todas"
+        class="px-3 py-2 border-b-2 font-medium {% if aba == 'todas' %}border-emerald-700 text-emerald-800{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+        Todas ({{ summary.total_aberto | fmt_int }})
+      </a>
+      {% if not eh_ctfb %}
+      <a href="/portal?aba=mapa"
+        class="px-3 py-2 border-b-2 font-medium {% if aba == 'mapa' %}border-emerald-700 text-emerald-800{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+        Mapa (georreferência)
+      </a>
+      <a href="/portal?aba=dwc_ipt"
+        class="px-3 py-2 border-b-2 font-medium {% if aba == 'dwc_ipt' %}border-emerald-700 text-emerald-800{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">
+        Darwin Core / IPT ({{ summary.total_so_planilha | fmt_int }})
+      </a>
+      {% endif %}
+    </div>
+
+    {% if aba == 'mapa' and not eh_ctfb %}
+    <div class="p-4 border-b border-slate-200 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-medium text-slate-700">Filtrar pontos no mapa:</span>
+          <button type="button" onclick="carregarMapaGeral('')" class="rounded border border-slate-300 px-2.5 py-1 hover:bg-slate-50">Todos</button>
+          <button type="button" onclick="carregarMapaGeral('COL-05')" class="rounded border border-red-200 bg-red-50 px-2.5 py-1 text-red-800 hover:bg-red-100">COL-05 (Fora da jurisdição)</button>
+          <button type="button" onclick="carregarMapaGeral('COL-06')" class="rounded border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-800 hover:bg-amber-100">COL-06 (Erro típico)</button>
+          <button type="button" onclick="carregarMapaGeral('COL-11')" class="rounded border border-purple-200 bg-purple-50 px-2.5 py-1 text-purple-800 hover:bg-purple-100">COL-11 (Outlier)</button>
+        </div>
+        <span id="mapa-geral-status" class="text-slate-500">Carregando mapa...</span>
+      </div>
+      <div id="mapa-geral-canvas" class="h-96 w-full rounded-lg border border-slate-200"></div>
+    </div>
+    {% endif %}
+
+    <!-- Barra de filtros HTMX -->
+    <form hx-get="/portal/tabela" hx-target="#tabela-container" hx-push-url="false"
+      hx-trigger="change, submit" class="p-4 border-b border-slate-200 bg-slate-50/70 grid grid-cols-2 md:grid-cols-6 gap-2.5 text-xs">
+      <input type="hidden" name="aba" value="{{ aba }}">
+      <div>
+        <label class="block text-slate-500 mb-1">Código</label>
+        <select name="codigo" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5">
+          <option value="">Todos</option>
+          {% for row in summary.por_codigo %}
+          <option value="{{ row.codigo }}" {% if codigo == row.codigo %}selected{% endif %}>{{ row.codigo }} — {{ row.rotulo }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-slate-500 mb-1">Confiança</label>
+        <select name="confianca" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5">
+          <option value="">Todas</option>
+          {% for val, rot in CONFIANCA_ROTULOS.items() %}
+          <option value="{{ val }}" {% if confianca == val %}selected{% endif %}>{{ rot }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-slate-500 mb-1">Situação</label>
+        <select name="estado" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5">
+          <option value="">Todas</option>
+          <option value="nova" {% if estado == 'nova' %}selected{% endif %}>Nova</option>
+          <option value="persistente" {% if estado == 'persistente' %}selected{% endif %}>Persistente</option>
+          <option value="reaberta" {% if estado == 'reaberta' %}selected{% endif %}>Reaberta</option>
+          <option value="resolvida" {% if estado == 'resolvida' %}selected{% endif %}>Resolvida</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-slate-500 mb-1">Sua resposta</label>
+        <select name="filtro_resposta" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5">
+          <option value="">Todas</option>
+          <option value="sem_resposta" {% if filtro_resposta == 'sem_resposta' %}selected{% endif %}>Sem resposta</option>
+          <option value="respondidas" {% if filtro_resposta == 'respondidas' %}selected{% endif %}>Já respondidas</option>
+        </select>
+      </div>
+      <div class="col-span-2 flex gap-2 items-end">
+        <div class="flex-1">
+          <label class="block text-slate-500 mb-1">Buscar táxon, catálogo ou detalhe</label>
+          <input type="text" name="busca" value="{{ busca }}" placeholder="Ex.: Brycon, MZUSP, PR..."
+            class="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5">
+        </div>
+        <button type="submit" class="rounded bg-emerald-700 px-3 py-1.5 font-medium text-white hover:bg-emerald-800">
+          Filtrar
+        </button>
+      </div>
+    </form>
+
+    <div id="tabela-container">
+      {% include "_tabela_recs.html" %}
+    </div>
+  </section>
+</div>
+
+<!-- Modal do mapa para item individual -->
+<div id="modal-mapa" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4" onclick="if(event.target===this) fecharMapaModal()">
+  <div class="w-full max-w-2xl rounded-xl bg-white shadow-xl overflow-hidden">
+    <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
+      <div>
+        <h3 id="modal-mapa-titulo" class="text-sm font-semibold text-slate-900"></h3>
+        <p id="modal-mapa-detalhe" class="text-xs text-slate-600 mt-0.5"></p>
+      </div>
+      <button type="button" onclick="fecharMapaModal()" class="rounded px-2 py-1 text-slate-500 hover:bg-slate-100">✕</button>
+    </div>
+    <div id="mapa-modal-canvas" class="h-80 w-full"></div>
+    <div class="flex items-center justify-between border-t border-slate-200 px-4 py-2.5 text-xs">
+      <a id="modal-mapa-gbif" href="#" target="_blank" rel="noopener" class="hidden text-emerald-700 font-medium hover:underline">
+        Abrir registro no GBIF ↗
+      </a>
+      <button type="button" onclick="fecharMapaModal()" class="ml-auto rounded border border-slate-300 px-3 py-1 text-slate-700 hover:bg-slate-50">
+        Fechar
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if aba == 'mapa' and not eh_ctfb %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => carregarMapaGeral("{{ codigo }}"));
+</script>
+{% endif %}
+{% endblock %}

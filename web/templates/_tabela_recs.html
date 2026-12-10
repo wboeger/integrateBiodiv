@@ -1,0 +1,159 @@
+{% set eh_ctfb = dest.papel == 'coordenador_ctfb' %}
+<div class="px-4 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+  <span>
+    Mostrando <strong>{{ resultado['items'] | length }}</strong> de <strong>{{ resultado.total | fmt_int }}</strong> itens
+    (página {{ resultado.page }} de {{ resultado.pages }})
+  </span>
+  {% if aba == 'prioritarias' and resultado.total == max_prio %}
+  <span class="text-amber-700">Lista limitada às {{ max_prio }} sugestões prioritárias; use a aba "Todas" para ver o conjunto completo.</span>
+  {% endif %}
+</div>
+
+{% if not resultado['items'] %}
+<div class="p-8 text-center text-sm text-slate-500">
+  Nenhuma recomendação encontrada com os filtros selecionados.
+</div>
+{% else %}
+<div class="divide-y divide-slate-200">
+  {% for item in resultado['items'] %}
+  <article class="p-4 hover:bg-slate-50/70 transition-colors">
+    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+      <!-- Dados da recomendação -->
+      <div class="space-y-1.5 flex-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="rounded bg-slate-900 px-2 py-0.5 font-mono font-semibold text-white">{{ item.codigo }}</span>
+          <span class="font-medium text-slate-800">{{ item.rotulo_codigo }}</span>
+          <span class="rounded-full px-2 py-0.5 font-medium
+            {% if item.confianca == 'alta' %}bg-red-100 text-red-800
+            {% elif item.confianca == 'media' %}bg-amber-100 text-amber-800
+            {% elif item.confianca == 'baixa' %}bg-slate-100 text-slate-700
+            {% else %}bg-sky-100 text-sky-800{% endif %}">
+            Confiança {{ CONFIANCA_ROTULOS.get(item.confianca, item.confianca or '—') }}
+          </span>
+          <span class="rounded-full bg-slate-100 px-2 py-0.5 text-slate-600">
+            {{ ESTADO_ROTULOS.get(item.estado_dest, item.estado_dest) }}
+          </span>
+          {% if item.uf %}
+          <span class="rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 font-mono text-emerald-800">UF: {{ item.uf }}</span>
+          {% endif %}
+        </div>
+
+        <div class="text-sm text-slate-900">
+          {% if eh_ctfb %}
+            <span class="font-semibold italic">{{ item.taxon or item.nome_ctfb or item.nome_publicado or '—' }}</span>
+            {% if item.familia %}<span class="text-xs text-slate-500">({{ item.familia }})</span>{% endif %}
+            <div class="text-xs text-slate-600 mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5">
+              {% if item.colecoes %}<span><strong>Coleções:</strong> {{ item.colecoes }}</span>{% endif %}
+              {% if item.n_instituicoes %}<span><strong>Instituições:</strong> {{ item.n_instituicoes }}</span>{% endif %}
+              {% if item.n_localidades %}<span><strong>Localidades:</strong> {{ item.n_localidades }}</span>{% endif %}
+              {% if item.n_registros %}<span><strong>Registros:</strong> {{ item.n_registros | fmt_int }}</span>{% endif %}
+              {% if item.n_especies %}<span><strong>Espécies sem registro:</strong> {{ item.n_especies | fmt_int }}</span>{% endif %}
+              {% if item.gbif_outros_conjuntos is not none %}<span><strong>Outros conjuntos GBIF:</strong> {{ item.gbif_outros_conjuntos }}</span>{% endif %}
+            </div>
+          {% else %}
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              {% if item.catalogNumber or item.occurrenceID %}
+              <span class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">
+                {{ item.catalogNumber or item.occurrenceID }}
+              </span>
+              {% endif %}
+              {% if item.nome_publicado %}
+              <span>Publicado: <em class="font-medium">{{ item.nome_publicado }}</em></span>
+              {% endif %}
+              {% if item.nome_ctfb and item.nome_ctfb != item.nome_publicado %}
+              <span class="text-emerald-800">→ CTFB: <em class="font-semibold">{{ item.nome_ctfb }}</em></span>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+
+        {% if item.detalhe %}
+        <p class="text-xs text-slate-700">{{ item.detalhe }}</p>
+        {% endif %}
+
+        <div class="flex flex-wrap items-center gap-3 text-xs pt-0.5">
+          {% if item.atualidade %}
+          <span class="text-slate-500">GBIF: {{ item.atualidade }}</span>
+          {% endif %}
+          {% if item.gbif_issues %}
+          <span class="font-mono text-[11px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">{{ item.gbif_issues }}</span>
+          {% endif %}
+          {% if item.link_gbif %}
+          <a href="{{ item.link_gbif }}" target="_blank" rel="noopener" class="text-emerald-700 hover:underline font-medium">
+            Ver no GBIF ↗
+          </a>
+          {% endif %}
+          {% if item.tem_mapa %}
+          <button type="button" onclick="abrirMapaItem(this)"
+            data-lat="{{ item.lat }}" data-lon="{{ item.lon }}"
+            data-titulo="{{ item.codigo }} · {{ item.nome_publicado or item.nome_ctfb or item.catalogNumber or '' }}"
+            data-detalhe="{{ item.detalhe or '' }}"
+            data-gbif="{{ item.link_gbif or '' }}"
+            class="text-sky-700 hover:underline font-medium">
+            Ver no mapa ({{ "%.3f"|format(item.lat) }}, {{ "%.3f"|format(item.lon) }})
+          </button>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Formulário de resposta inline -->
+      <div class="lg:w-80 shrink-0 rounded-lg border border-slate-200 bg-white p-3">
+        <form hx-post="/portal/responder" hx-target="#resp-status-{{ loop.index }}" hx-swap="innerHTML" class="space-y-2">
+          <input type="hidden" name="chave" value="{{ item.chave }}">
+          <select name="resposta" class="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs">
+            <option value="">Sem resposta</option>
+            {% for val, rot in RESPOSTAS_ROTULOS.items() %}
+            <option value="{{ val }}" {% if item.resposta_atual == val %}selected{% endif %}>{{ rot }}</option>
+            {% endfor %}
+          </select>
+          <input type="text" name="justificativa" value="{{ item.justificativa_atual }}"
+            placeholder="Justificativa ou nota opcional..."
+            class="w-full rounded border border-slate-300 px-2 py-1 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <div id="resp-status-{{ loop.index }}" class="text-[11px]">
+              {% if item.resposta_atual %}
+              <span class="inline-flex items-center rounded bg-emerald-100 px-1.5 py-0.5 font-medium text-emerald-800">
+                Salvo{% if item.data_resposta %} ({{ item.data_resposta }}){% endif %}
+              </span>
+              {% else %}
+              <span class="text-slate-400">Opcional</span>
+              {% endif %}
+            </div>
+            <button type="submit" class="rounded bg-slate-800 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-700">
+              Salvar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+<!-- Paginação -->
+{% if resultado.pages > 1 %}
+<div class="px-4 py-3 border-t border-slate-200 flex items-center justify-between text-xs">
+  <div>
+    {% if resultado.page > 1 %}
+    <button type="button"
+      hx-get="/portal/tabela?aba={{ aba }}&codigo={{ codigo }}&confianca={{ confianca }}&estado={{ estado }}&uf={{ uf }}&busca={{ busca | urlencode }}&filtro_resposta={{ filtro_resposta }}&page={{ resultado.page - 1 }}"
+      hx-target="#tabela-container"
+      class="rounded border border-slate-300 bg-white px-3 py-1.5 font-medium hover:bg-slate-50">
+      ← Anterior
+    </button>
+    {% endif %}
+  </div>
+  <span class="text-slate-600">Página {{ resultado.page }} de {{ resultado.pages }}</span>
+  <div>
+    {% if resultado.page < resultado.pages %}
+    <button type="button"
+      hx-get="/portal/tabela?aba={{ aba }}&codigo={{ codigo }}&confianca={{ confianca }}&estado={{ estado }}&uf={{ uf }}&busca={{ busca | urlencode }}&filtro_resposta={{ filtro_resposta }}&page={{ resultado.page + 1 }}"
+      hx-target="#tabela-container"
+      class="rounded border border-slate-300 bg-white px-3 py-1.5 font-medium hover:bg-slate-50">
+      Próxima →
+    </button>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endif %}
