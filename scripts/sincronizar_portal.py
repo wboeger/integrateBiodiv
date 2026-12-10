@@ -73,9 +73,18 @@ def _ensure_parquet(rodada_id: str, work_dir: Path) -> Path:
     )
 
 
-def build_round_archive(rodada_id: str, out_archive: Path) -> Path:
+def build_round_archive(
+    rodada_id: str, out_archive: Path, incluir_artefatos: bool = False
+) -> Path:
+    """Empacota a rodada de forma enxuta (~30 MB mesmo para 1.000+ destinatários).
+
+    Por padrão inclui apenas recs.parquet, CSVs de sistema e os resumo.json (~1 KB cada),
+    já que o portal gera .xlsx e relatório HTML/PDF sob demanda. Passe
+    incluir_artefatos=True apenas se quiser anexar .xlsx e .html pré-gerados.
+    """
     sis_dir = REPO_DIR / "dados" / "sistema"
     dest_out_dir = REPO_DIR / "output" / "destinatarios" / rodada_id
+    allowed_suffixes = (".json", ".xlsx", ".html") if incluir_artefatos else (".json",)
 
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp) / "stage"
@@ -96,7 +105,7 @@ def build_round_archive(rodada_id: str, out_archive: Path) -> Path:
                 target_sub = dest_stage / sub.name
                 target_sub.mkdir()
                 for item in sub.iterdir():
-                    if item.is_file() and item.suffix in (".json", ".xlsx", ".html"):
+                    if item.is_file() and item.suffix in allowed_suffixes:
                         shutil.copy2(item, target_sub / item.name)
 
         out_archive.parent.mkdir(parents=True, exist_ok=True)
@@ -109,7 +118,7 @@ def build_round_archive(rodada_id: str, out_archive: Path) -> Path:
 
 def cmd_pack(args: argparse.Namespace) -> None:
     out = Path(args.output or (REPO_DIR / "output" / f"portal_rodada_{args.rodada}.tar.gz"))
-    build_round_archive(args.rodada, out)
+    build_round_archive(args.rodada, out, incluir_artefatos=args.incluir_artefatos)
     size_mb = out.stat().st_size / (1024 * 1024)
     print(f"Pacote gerado: {out} ({size_mb:.1f} MB)")
 
@@ -121,7 +130,7 @@ def cmd_load_local(args: argparse.Namespace) -> None:
     init_db()
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp) / f"rodada_{args.rodada}.tar.gz"
-        build_round_archive(args.rodada, archive)
+        build_round_archive(args.rodada, archive, incluir_artefatos=args.incluir_artefatos)
         with get_conn() as conn:
             info = ingest_round_archive(conn, args.rodada, archive, ativar=True)
     print(
@@ -147,7 +156,7 @@ def cmd_push(args: argparse.Namespace) -> None:
     url, token = _resolve_remote(args)
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp) / f"rodada_{args.rodada}.tar.gz"
-        build_round_archive(args.rodada, archive)
+        build_round_archive(args.rodada, archive, incluir_artefatos=args.incluir_artefatos)
         size_mb = archive.stat().st_size / (1024 * 1024)
         print(f"Enviando {archive.name} ({size_mb:.1f} MB) para {url}...")
         with open(archive, "rb") as fh:
@@ -223,16 +232,23 @@ def main() -> None:
     p_pack = sub.add_parser("pack", help="Empacota uma rodada local em .tar.gz")
     p_pack.add_argument("rodada", help="Identificador da rodada (ex.: 2026-12)")
     p_pack.add_argument("-o", "--output", help="Caminho do arquivo .tar.gz de saída")
+    p_pack.add_argument(
+        "--incluir-artefatos",
+        action="store_true",
+        help="Inclui também .xlsx e .html pré-gerados (não necessário; portal gera sob demanda)",
+    )
     p_pack.set_defaults(func=cmd_pack)
 
     p_load = sub.add_parser("load-local", help="Carrega rodada local em .portal_data/")
     p_load.add_argument("rodada", help="Identificador da rodada (ex.: 2026-12)")
+    p_load.add_argument("--incluir-artefatos", action="store_true")
     p_load.set_defaults(func=cmd_load_local)
 
     p_push = sub.add_parser("push", help="Envia rodada local para o portal no Railway")
     p_push.add_argument("rodada", help="Identificador da rodada (ex.: 2026-12)")
     p_push.add_argument("--url", help="URL base do portal (ou env PORTAL_URL)")
     p_push.add_argument("--token", help="Token admin Bearer (ou env PORTAL_TOKEN)")
+    p_push.add_argument("--incluir-artefatos", action="store_true")
     p_push.set_defaults(func=cmd_push)
 
     p_pull = sub.add_parser("pull", help="Baixa respostas e cadastros aprovados do portal")

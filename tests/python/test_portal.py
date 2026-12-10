@@ -9,6 +9,7 @@ import tarfile
 from pathlib import Path
 
 import duckdb
+import openpyxl
 import pytest
 from fastapi.testclient import TestClient
 
@@ -97,10 +98,7 @@ def _make_sample_bundle(tmp_path: Path, rodada_id: str = "2026-12") -> Path:
         ),
         encoding="utf-8",
     )
-    (dest_dir / "recomendacoes_maria_curadora_curador.xlsx").write_bytes(b"PK\x03\x04fake-xlsx")
-    (dest_dir / "relatorio_maria_curadora_curador.html").write_text(
-        "<html><body>Relatório Maria</body></html>", encoding="utf-8"
-    )
+    # Sem .xlsx nem .html pré-gerados no pacote: o portal deve gerar ambos sob demanda!
 
     archive = tmp_path / f"rodada_{rodada_id}.tar.gz"
     with tarfile.open(archive, "w:gz") as tf:
@@ -194,13 +192,26 @@ def test_curator_magic_link_routing_responses_map_and_downloads(portal_env):
     assert r_per.status_code == 200
     assert "Semestral" in r_per.text
 
-    # Downloads .xlsx e .html funcionam
+    # Downloads .xlsx e relatório HTML/PDF são gerados sob demanda (sem arquivos pré-gerados)
     dl_x = client.get("/portal/download/xlsx")
     assert dl_x.status_code == 200
-    assert dl_x.content.startswith(b"PK\x03\x04")
+    wb = openpyxl.load_workbook(io.BytesIO(dl_x.content), read_only=True)
+    assert "Resumo" in wb.sheetnames
+    assert any(s.startswith("COL-01") for s in wb.sheetnames)
+    col01_sheet = wb[[s for s in wb.sheetnames if s.startswith("COL-01")][0]]
+    rows_col01 = list(col01_sheet.iter_rows(values_only=True))
+    headers_col01 = list(rows_col01[0])
+    assert "resposta" in headers_col01
+    # A resposta salva inline no portal já sai refletida na planilha gerada sob demanda!
+    idx_resp = headers_col01.index("resposta")
+    assert rows_col01[1][idx_resp] == "nao_adotada"
+    wb.close()
+
     dl_h = client.get("/portal/download/html")
     assert dl_h.status_code == 200
-    assert "Relatório Maria" in dl_h.text
+    assert "Maria Curadora" in dl_h.text
+    assert "Brycon insignis" in dl_h.text
+    assert "Imprimir / Salvar PDF" in dl_h.text
 
 
 def test_ctfb_coordinator_routing_via_hierarquia_extra(portal_env):

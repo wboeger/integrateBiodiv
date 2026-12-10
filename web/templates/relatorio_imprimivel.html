@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ titulo }}</title>
+  <style>
+    :root { color-scheme: light; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      background: #f8fafc;
+      margin: 0;
+      padding: 24px 16px 48px;
+      line-height: 1.55;
+    }
+    .page {
+      max-width: 920px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 32px 36px;
+    }
+    .toolbar {
+      max-width: 920px;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #0f172a;
+      text-decoration: none;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .btn-primary {
+      background: #047857;
+      border-color: #047857;
+      color: #fff;
+    }
+    h1 { font-size: 22px; margin: 0 0 8px; }
+    h2 { font-size: 17px; margin: 28px 0 10px; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; }
+    h3 { font-size: 15px; margin: 20px 0 6px; color: #065f46; }
+    p, li { font-size: 14px; }
+    .subtitle { font-weight: 600; color: #334155; margin-bottom: 16px; }
+    .alert {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 16px 0;
+      color: #7f1d1d;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      font-size: 12.5px;
+    }
+    th, td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f1f5f9; font-weight: 600; color: #334155; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+    .muted { color: #64748b; font-size: 13px; }
+    a { color: #047857; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none; }
+      .page { border: none; padding: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <a href="/portal" class="btn">← Voltar ao painel interativo</a>
+    <div>
+      <a href="/portal/download/xlsx" class="btn">Baixar planilha (.xlsx)</a>
+      <button type="button" onclick="window.print()" class="btn btn-primary">Imprimir / Salvar PDF</button>
+    </div>
+  </div>
+
+  <article class="page">
+    <h1>Recomendações coleções ↔ CTFB</h1>
+    <div class="subtitle">{{ titulo }}</div>
+
+    <p>Prezado(a) {{ dest.nome }},</p>
+    <p>
+      Este relatório compara os dados que
+      {% if eh_ctfb %}as coleções publicam nos IPTs{% else %}a sua coleção publica no IPT{% endif %}
+      com o Catálogo Taxonômico da Fauna do Brasil (CTFB), versão {{ (rodada.ctfb_versao if rodada and rodada.ctfb_versao else '(sem versão)') }}.
+      {% if eh_ctfb %}
+        Ele está restrito aos táxons que você coordena no CTFB: <strong>{{ dest.taxa | join(', ') }}</strong>.
+      {% endif %}
+      As recomendações são <strong>sugestões, não exigências</strong>: quem conhece o grupo pode ter outra opinião taxonômica,
+      e essa opinião é legítima. Você pode registrar sua resposta diretamente no portal ou na planilha anexa; uma sugestão marcada
+      como <em>não adotada</em> deixa de ser reenviada, a menos que a evidência mude. Não responder também está tudo bem.
+    </p>
+
+    {% if summary.problemas_carga and not eh_ctfb %}
+    <div class="alert">
+      <strong>Antes de tudo: problemas no arquivo publicado no IPT</strong>
+      <p style="margin: 6px 0;">Nesta rodada, parte ou todos os registros da coleção não puderam ser lidos por causa do formato do arquivo DwC-A publicado:</p>
+      <ul style="margin: 6px 0 0 18px; padding: 0;">
+        {% for prob in summary.problemas_carga %}
+        <li>{{ prob }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <h2>O que mudou desde o último relatório</h2>
+    <table>
+      <thead>
+        <tr><th>Situação</th><th class="num">Itens</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Novas</td><td class="num">{{ summary.estados.nova | fmt_int }}</td></tr>
+        <tr><td>Ainda em aberto</td><td class="num">{{ summary.estados.persistente | fmt_int }}</td></tr>
+        <tr><td>Resolvidas desde o último relatório</td><td class="num">{{ summary.estados.resolvida | fmt_int }}</td></tr>
+        <tr><td>Reabertas (a evidência mudou)</td><td class="num">{{ summary.estados.reaberta | fmt_int }}</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Resumo por tipo de recomendação</h2>
+    {% set cods_texto = summary.por_codigo | rejectattr('so_planilha') | list %}
+    {% if not cods_texto %}
+    <p class="muted">Nenhuma recomendação em aberto nesta rodada.</p>
+    {% else %}
+    <table>
+      <thead>
+        <tr>
+          <th>Código</th>
+          <th>Recomendação</th>
+          <th class="num">Alta</th>
+          <th class="num">Média</th>
+          <th class="num">Baixa</th>
+          <th class="num">Informativa</th>
+          <th class="num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in cods_texto %}
+        <tr>
+          <td class="mono"><strong>{{ row.codigo }}</strong></td>
+          <td>{{ row.rotulo }}</td>
+          <td class="num">{{ row.alta | fmt_int }}</td>
+          <td class="num">{{ row.media | fmt_int }}</td>
+          <td class="num">{{ row.baixa | fmt_int }}</td>
+          <td class="num">{{ row.informativa | fmt_int }}</td>
+          <td class="num"><strong>{{ row.total | fmt_int }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endif %}
+
+    {% if summary.total_aberto > max_prioritarias %}
+    <p>
+      São muitas sugestões para uma rodada só. A aba <strong>Prioritarias</strong> da planilha e do portal reúne as
+      {{ max_prioritarias | fmt_int }} mais importantes (confiança mais alta e mais recentes primeiro, alternando os tipos);
+      a lista completa fica nas abas por código. Não há pressa nem obrigação de rever tudo.
+    </p>
+    {% endif %}
+
+    {% if n_familias_lacuna > 0 %}
+    <p>
+      Lacunas de acervo (CTFB-05) estão resumidas por família: <strong>{{ n_especies_lacuna | fmt_int }}</strong> espécies
+      válidas sem nenhum espécime publicado, em {{ n_familias_lacuna | fmt_int }} famílias.
+    </p>
+    {% endif %}
+
+    {% if not eh_ctfb and summary.total_so_planilha > 0 %}
+    <p>
+      Além disso, a planilha traz <strong>{{ summary.total_so_planilha | fmt_int }}</strong> itens sobre o padrão Darwin Core
+      e a publicação no IPT (COL-09 / COL-10), que ficam fora deste texto.
+    </p>
+    {% endif %}
+
+    <h2>Destaques (confiança alta e média)</h2>
+    {% if not destaques %}
+    <p class="muted">Nenhuma recomendação de confiança alta ou média nesta rodada.</p>
+    {% else %}
+      {% for bloco in destaques %}
+      <h3>{{ bloco.codigo }}: {{ bloco.rotulo }} ({{ bloco.total | fmt_int }} {{ 'item' if bloco.total == 1 else 'itens' }})</h3>
+      {% if bloco.detalhe_geral %}<p>{{ bloco.detalhe_geral }}</p>{% endif %}
+      <table>
+        <thead>
+          {% if eh_ctfb %}
+          <tr>
+            <th>Táxon</th>
+            <th>UF</th>
+            <th>Coleções</th>
+            <th class="num">Instituições</th>
+            <th class="num">Localidades</th>
+            <th class="num">Outros conjuntos GBIF</th>
+          </tr>
+          {% else %}
+          <tr>
+            <th>Catálogo</th>
+            <th>Nome publicado</th>
+            <th>Nome no CTFB</th>
+            <th>UF</th>
+            <th>GBIF</th>
+          </tr>
+          {% endif %}
+        </thead>
+        <tbody>
+          {% for ex in bloco.exemplos %}
+          {% if eh_ctfb %}
+          <tr>
+            <td><em>{{ ex.taxon or '—' }}</em></td>
+            <td>{{ ex.uf or '—' }}</td>
+            <td>{{ ex.colecoes or ex.n_colecoes or '—' }}</td>
+            <td class="num">{{ ex.n_instituicoes if ex.n_instituicoes is not none else '—' }}</td>
+            <td class="num">{{ ex.n_localidades if ex.n_localidades is not none else '—' }}</td>
+            <td class="num">{{ ex.gbif_outros_conjuntos if ex.gbif_outros_conjuntos is not none else '—' }}</td>
+          </tr>
+          {% else %}
+          <tr>
+            <td class="mono">{{ ex.catalogNumber or ex.occurrenceID or '—' }}</td>
+            <td><em>{{ ex.nome_publicado or '—' }}</em></td>
+            <td><em>{{ ex.nome_ctfb or '—' }}</em></td>
+            <td>{{ ex.uf or '—' }}</td>
+            <td>
+              {{ ex.atualidade or '—' }}
+              {% if ex.link_gbif %} (<a href="{{ ex.link_gbif }}" target="_blank" rel="noopener">GBIF</a>){% endif %}
+            </td>
+          </tr>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+      {% if bloco.restantes > 0 %}
+      <p class="muted"><em>… e mais {{ bloco.restantes | fmt_int }} itens na planilha e no portal.</em></p>
+      {% endif %}
+      {% endfor %}
+    {% endif %}
+
+    <h2>Como as recomendações foram feitas</h2>
+    <ul>
+      <li><strong>Referência:</strong> CTFB, versão {{ rodada.ctfb_versao if rodada and rodada.ctfb_versao else '?' }}. Nenhuma outra lista decide se um nome ou uma UF está certo.</li>
+      <li><strong>Dados:</strong> registros de espécimes preservados de animais com país Brasil, publicados nos IPTs (snapshot de {{ rodada.data_snapshot if rodada and rodada.data_snapshot else '?' }}).</li>
+      <li><strong>GBIF:</strong> usado apenas para conferir se o registro ainda está publicado, se os indicadores de qualidade apontam o mesmo sinal e se há espécimes independentes que corroboram a sugestão.</li>
+      <li><strong>Confiança:</strong> alta = regra direta sobre o CTFB ou sinal confirmado pelo GBIF; média = sinal acima do limiar de evidência; baixa = sinal isolado. Inclusão de espécie exige coleções de ≥ 2 instituições; ampliação de UF exige registros validados de ≥ 2 instituições e ≥ 3 localidades.</li>
+      <li>Outliers e ocorrências fora da UF listada podem ser <strong>novas ocorrências</strong>, não erros. O sistema nunca sugere retirar um nome ou uma UF do CTFB.</li>
+    </ul>
+
+    <p class="muted" style="margin-top: 20px;">
+      Para cadastrar outra coleção, corrigir o endereço do IPT ou alterar a frequência destes relatórios, acesse
+      <a href="/cadastro-ipt">o formulário de cadastro de IPT</a> ou ajuste diretamente no seu painel.
+    </p>
+  </article>
+</body>
+</html>

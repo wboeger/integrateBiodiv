@@ -64,7 +64,6 @@ from web.db import (
     get_destinatario,
     get_hierarquia_extra,
     get_respostas_map,
-    get_round_artifact_path,
     init_db,
     list_cadastros_ipt,
     list_destinatarios,
@@ -76,6 +75,7 @@ from web.db import (
     update_periodicidade,
     upsert_resposta,
 )
+from web.exports import build_report_context, build_xlsx_bytes
 from web.ingest import ingest_round_archive
 from web.recs import (
     CONFIANCA_ROTULOS,
@@ -399,8 +399,8 @@ def portal_home(
     )
 
     rodada_id = rodada["id"] if rodada else ""
-    tem_xlsx = bool(rodada_id and get_round_artifact_path(rodada_id, dest_id, "xlsx"))
-    tem_html = bool(rodada_id and get_round_artifact_path(rodada_id, dest_id, "html"))
+    tem_xlsx = bool(rodada_id and parquet_path.exists())
+    tem_html = bool(rodada_id and parquet_path.exists())
     n_respondidas = sum(
         1 for r in respostas_map.values() if r.get("destinatario_id") == dest_id
     )
@@ -557,20 +557,43 @@ def portal_periodicidade(request: Request, periodicidade: str = Form(...)):
 def portal_download(request: Request, kind: str):
     if kind not in ("xlsx", "html"):
         raise HTTPException(status_code=404)
-    dest_id, _dest = _require_portal_dest(request)
+    dest_id, dest = _require_portal_dest(request)
     with get_conn() as conn:
         rodada = get_active_rodada(conn)
+        hier = get_hierarquia_extra(conn)
+        respostas_map = get_respostas_map(conn)
     if not rodada:
         raise HTTPException(status_code=404, detail="Nenhuma rodada ativa.")
-    path = get_round_artifact_path(rodada["id"], dest_id, kind)
-    if not path or not path.exists():
-        raise HTTPException(status_code=404, detail="Arquivo não disponível nesta rodada.")
-    media = (
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        if kind == "xlsx"
-        else "text/html; charset=utf-8"
+    parquet_path = _active_parquet(rodada)
+    if not parquet_path.exists():
+        raise HTTPException(status_code=404, detail="Dados da rodada não encontrados.")
+
+    max_prio = int((dest.get("resumo") or {}).get("max_prioritarias") or 300)
+    if kind == "xlsx":
+        data = build_xlsx_bytes(
+            parquet_path,
+            dest,
+            hier,
+            respostas_map,
+            rodada,
+            max_prioritarias=max_prio,
+        )
+        fname = f"recomendacoes_{dest_id}_{rodada['id']}.xlsx"
+        return Response(
+            content=data,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+        )
+
+    ctx = build_report_context(
+        parquet_path,
+        dest,
+        hier,
+        respostas_map,
+        rodada,
+        max_prioritarias=max_prio,
     )
-    return FileResponse(path, media_type=media, filename=path.name)
+    return templates.TemplateResponse(request, "relatorio_imprimivel.html", ctx)
 
 
 # ---------------------------------------------------------------------------
