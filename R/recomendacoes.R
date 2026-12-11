@@ -1095,7 +1095,7 @@ saidas_destinatarios <- function(recs, snapshot_info, data_rodada = Sys.Date(), 
   copias <- dplyr::filter(dest, papel == "tecnico_copia", !is.na(email))
   pessoas <- pessoas_papel(dplyr::filter(dest, devido))
   raiz <- file.path(dir, format(data_rodada, "%Y-%m")); dir.create(raiz, showWarnings = FALSE, recursive = TRUE)
-  manifesto <- list(); arqs <- character()
+  manifesto <- list(); arqs <- character(); n_render <- 0
   for (p in pessoas) {
     r <- recs_do_destinatario(recs, p)
     id <- p$id[1]
@@ -1106,26 +1106,52 @@ saidas_destinatarios <- function(recs, snapshot_info, data_rodada = Sys.Date(), 
     res <- resumo_destinatario(r, p, snapshot_info)
     res$cc <- if (p$papel[1] == "curador") unique(copias$email[copias$tag_ipt %in% p$tag_ipt]) else character()
     xlsx <- planilha_destinatario(r, file.path(pasta, sprintf("recomendacoes_%s.xlsx", id)), titulo)
-    jsonlite::write_json(res, file.path(pasta, "resumo.json"), auto_unbox = TRUE, pretty = TRUE, na = "null")
     rds <- normalizePath(file.path(pasta, "dados.rds"), mustWork = FALSE)
     saveRDS(list(pessoa = p, recs = r, titulo = titulo, data = data_rodada, snapshot = snapshot_info,
                  rotulo = ROTULO, so_planilha = SO_PLANILHA, resumo = res), rds)
     html <- sprintf("relatorio_%s.html", id)
+    falha <- NA_character_
     if (renderizar) {
-      st <- system2("quarto", c("render", qmd, "--quiet", "-P", paste0("dados:", rds), "--output", html), stdout = FALSE)
-      if (st != 0) stop("Falha ao renderizar o relatório de ", p$nome[1])
-      file.rename(html, file.path(pasta, html))
-      arqs <- c(arqs, file.path(pasta, html))
+      # Uma falha não derruba os demais: fica registrada no manifesto e no resumo.json, com o fim do log do Quarto
+      falha <- tryCatch({
+        renderizar_relatorio(qmd, rds, html, file.path(pasta, "quarto.log"), p$nome[1])
+        file.rename(html, file.path(pasta, html))
+        arqs <- c(arqs, file.path(pasta, html))
+        NA_character_
+      }, error = function(e) {
+        warning(conditionMessage(e), call. = FALSE)
+        conditionMessage(e)
+      })
+      n_render <- n_render + 1
     }
+    res$render_ok <- if (renderizar) is.na(falha) else NA
+    jsonlite::write_json(res, file.path(pasta, "resumo.json"), auto_unbox = TRUE, pretty = TRUE, na = "null")
     arqs <- c(arqs, xlsx)
     manifesto[[id]] <- tibble::tibble(id = id, nome = p$nome[1], email = res$email, cc = paste(res$cc, collapse = "; "),
                                       papel = p$papel[1], destino = rotulo_dest, n_total = res$n_total, n_alta = res$n_alta,
                                       pasta = normalizePath(pasta, mustWork = FALSE),
-                                      sem_email = is.na(res$email))
+                                      sem_email = is.na(res$email),
+                                      falhas_render = if (is.na(falha)) "" else gsub("\\s+", " ", falha))
   }
   man <- dplyr::bind_rows(manifesto)
   readr::write_csv(man, file.path(raiz, "destinatarios_da_rodada.csv"), na = "")
+  if (n_render > 0 && all(nzchar(man$falhas_render)))
+    stop("Falha ao renderizar todos os relatórios da rodada. Primeira falha:\n", man$falhas_render[1])
   c(arqs, file.path(raiz, "destinatarios_da_rodada.csv"))
+}
+
+# Renderiza o relatório de uma pessoa com o Quarto. A saída do Quarto vai para `log` (apagado se deu certo);
+# se falhar, o erro traz as últimas linhas do log. Locale UTF-8 explícito: na rodada de 06/12/2026 o processo do R
+# chegou a usar US-ASCII, e o relatório de um destinatário falhou sem deixar mensagem.
+renderizar_relatorio <- function(qmd, rds, html, log, nome) {
+  st <- system2("quarto", c("render", qmd, "--quiet", "-P", paste0("dados:", rds), "--output", html),
+                stdout = log, stderr = log, env = c("LANG=en_US.UTF-8", "LC_ALL=en_US.UTF-8"))
+  if (!identical(as.integer(st), 0L) || !file.exists(html)) {
+    fim <- if (file.exists(log)) paste(utils::tail(readLines(log, warn = FALSE), 15), collapse = "\n") else ""
+    stop("Falha ao renderizar o relatório de ", nome, " (status ", st, ")", if (nzchar(fim)) paste0(":\n", fim))
+  }
+  unlink(log)
+  invisible(html)
 }
 
 # ===========================================================================

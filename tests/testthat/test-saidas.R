@@ -92,3 +92,49 @@ test_that("diagnóstico de publicação some quando a fonte volta a carregar", {
   expect_true(all(r$codigo == "COL-10"))
   expect_equal(nrow(recs_dwc_ipt(NULL, NULL, NULL, diag = diag)), 2)  # sem prob_ipt, mantém todos
 })
+
+test_that("falha de renderização de uma pessoa não derruba as demais", {
+  skip_if_not_installed("openxlsx"); skip_if_not_installed("jsonlite")
+  skip_on_os("windows")
+  # Quarto falso: falha para o Caio, escreve um HTML mínimo para os outros
+  bin <- file.path(tempdir(), "quarto_falso"); dir.create(bin, showWarnings = FALSE)
+  writeLines(c("#!/bin/sh",
+               "out=''; dados=''",
+               "while [ $# -gt 0 ]; do case \"$1\" in --output) out=\"$2\"; shift;; dados:*) dados=\"$1\";; esac; shift; done",
+               "case \"$dados\" in *caio_aranha*) echo 'ERROR: chunk quebrado de propósito' >&2; exit 1;; esac",
+               "echo '<html></html>' > \"$out\""), file.path(bin, "quarto"))
+  Sys.chmod(file.path(bin, "quarto"), "0755")
+  old_path <- Sys.getenv("PATH"); Sys.setenv(PATH = paste(bin, old_path, sep = ":")); on.exit(Sys.setenv(PATH = old_path))
+  dir_sis <- file.path(tempdir(), "sis_saidas_falha"); dir.create(dir_sis, showWarnings = FALSE)
+  readr::write_csv(fx_extra(), file.path(dir_sis, "hierarquia_extra.csv"))
+  old_sis <- Sys.getenv("SISTEMA_DIR"); Sys.setenv(SISTEMA_DIR = dir_sis); on.exit(Sys.setenv(SISTEMA_DIR = old_sis), add = TRUE)
+  b <- fx_recs_brutas(); dest <- fx_dest()
+  recs <- recomendacoes_rodada(b$col, b$ctfb, NULL, as.Date("2026-12-05"), resp = NULL, dest = dest,
+                               dir_h = file.path(dir_sis, "historico"), resumo_csv = NULL)
+  saida <- file.path(tempdir(), "dest_saidas_falha"); unlink(saida, recursive = TRUE)
+  wd <- file.path(tempdir(), "wd_falha"); dir.create(wd, showWarnings = FALSE)
+  old <- setwd(wd); on.exit(setwd(old), add = TRUE)
+  expect_warning(
+    saidas_destinatarios(recs, list(ctfb_versao = "1.2.3"), as.Date("2026-12-05"), dir = saida, dest = dest,
+                         qmd = "qualquer.qmd", renderizar = TRUE),
+    "Caio")
+  raiz_r <- file.path(saida, "2026-12")
+  man <- readr::read_csv(file.path(raiz_r, "destinatarios_da_rodada.csv"), show_col_types = FALSE,
+                         col_types = readr::cols(falhas_render = "c"))
+  expect_match(man$falhas_render[man$id == "caio_aranha_ctfb"], "chunk quebrado de propósito")
+  ok <- man$id != "caio_aranha_ctfb"
+  expect_true(all(is.na(man$falhas_render[ok]) | man$falhas_render[ok] == ""))
+  rc <- jsonlite::read_json(file.path(raiz_r, "caio_aranha_ctfb", "resumo.json"))
+  expect_false(rc$render_ok)
+  expect_true(file.exists(file.path(raiz_r, "caio_aranha_ctfb", "recomendacoes_caio_aranha_ctfb.xlsx")))
+  expect_true(file.exists(file.path(raiz_r, "caio_aranha_ctfb", "quarto.log")))
+  ra <- jsonlite::read_json(file.path(raiz_r, "ana_curadora_curador", "resumo.json"))
+  expect_true(ra$render_ok)
+  expect_true(file.exists(file.path(raiz_r, "ana_curadora_curador", "relatorio_ana_curadora_curador.html")))
+  expect_false(file.exists(file.path(raiz_r, "ana_curadora_curador", "quarto.log")))
+  # todos falhando: aí sim a rodada para
+  writeLines(c("#!/bin/sh", "echo 'ERROR: tudo quebrado' >&2", "exit 1"), file.path(bin, "quarto"))
+  expect_error(suppressWarnings(
+    saidas_destinatarios(recs, list(ctfb_versao = "1.2.3"), as.Date("2026-12-05"), dir = saida, dest = dest,
+                         qmd = "qualquer.qmd", renderizar = TRUE)), "todos os relatórios")
+})
