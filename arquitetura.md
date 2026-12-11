@@ -62,9 +62,12 @@ flowchart LR
   exterior. A busca de IPTs é uma etapa do ciclo mensal (etapas 1.1 e 1.3) e explora ativamente
   fontes fora do SiBBr; nenhuma coleção fica de fora por não estar no SiBBr. O repositório de
   origem de cada coleção e se ela é brasileira ou do exterior são registrados.
-- **Coleções do exterior** entram só se publicam espécimes preservados de animais coletados em
-  território brasileiro (critério obrigatório da etapa 1.3; decisão do Walter, 03-04/12/2026). Delas, como das brasileiras, a análise
-  usa só os registros do Brasil.
+- **Coleções do exterior** entram só se publicam **mais de 2** espécimes preservados de animais
+  coletados em território brasileiro (critério obrigatório da etapa 1.3; decisão do Walter,
+  03-04/12/2026; limiar "mais de 2" em 07/12/2026). Só **coleções**: datasets de sequências
+  (INSDC), compilações (FishBase, WoRMS, OBIS), datasets de literatura e coleções brasileiras
+  republicadas no exterior ficam fora. NMNH (Smithsonian) e MCZ (Harvard) entram apesar do tamanho
+  (decisão do Walter, 07/12/2026). Delas, como das brasileiras, a análise usa só os registros do Brasil.
 - **Entrada de fontes novas**: IPTs brasileiros encontrados na busca (1.1) e coleções cadastradas
   pelos curadores no formulário só entram no CSV de fontes depois da aprovação do Walter; IPTs do
   exterior que cumprem os critérios da 1.3 entram automaticamente, marcados como novos, e o
@@ -188,8 +191,11 @@ Os dados são gerados localmente com o BiodiversidadeDB e a planilha de IPTs del
      data e versão do snapshot.
 1.3. **IPTs do exterior** (a cada rodada mensal, dentro de `scripts/atualizar_dados.sh`;
      `python/descobrir_ipts_internacionais.py`): no registro do GBIF, datasets de ocorrência
-     publicados por IPT de organização sediada fora do Brasil, com **ao menos um espécime preservado
-     de Animalia coletado em território brasileiro**. Território = `country` = BR interpretado pelo
+     publicados por IPT de organização sediada fora do Brasil, com **mais de 2 espécimes preservados
+     de Animalia coletados em território brasileiro** (decisão do Walter, 07/12/2026).
+     **Só coleções**: datasets de sequências (INSDC, EMBL-EBI), compilações (FishBase, WoRMS, OBIS),
+     datasets de literatura ("First records...") e coleções brasileiras republicadas no exterior
+     ("speciesLink: ...") ficam fora. Território = `country` = BR interpretado pelo
      GBIF (país declarado ou, na falta dele, as coordenadas, que o GBIF atribui ao país também no mar
      territorial e na ZEE). A zona de cada registro (terra e águas interiores / mar territorial / ZEE e
      plataforma / fora da jurisdição; anfíbios só terra e águas interiores) é decidida na etapa 4,
@@ -201,7 +207,8 @@ Os dados são gerados localmente com o BiodiversidadeDB e a planilha de IPTs del
      `dados/sistema/ipts_internacionais.csv`, que guarda a primeira e a última vez que cada dataset
      foi visto e a situação. `excluida` escrita à mão veta um dataset para sempre. Datasets com mais de
      2 milhões de registros (o DwC-A é baixado inteiro) ficam como `grande_revisar` até o Walter
-     marcar `incluida_manual`. A etapa não toca no banco.
+     marcar `incluida_manual`; NMNH Extant Specimen Records e Museum of Comparative Zoology já
+     estão marcados assim (decisão do Walter, 07/12/2026). A etapa não toca no banco.
 
 ### 2. Filtrar o universo (implementada; escopo acima)
 2.1. Só Animalia (reino do registro; na falta, pela classificação do nome no CTFB).
