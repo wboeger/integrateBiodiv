@@ -324,3 +324,14 @@ def test_ipt_form_admin_approval_and_sync_api(portal_env):
     assert len(parsed_cad) == 1
     assert parsed_cad[0]["nome_colecao"] == "IBSP Aranhas"
     assert parsed_cad[0]["origem"] == "curador"
+
+
+def test_base_url_ignores_localhost_on_railway(monkeypatch: pytest.MonkeyPatch):
+    from web.config import get_base_url
+
+    monkeypatch.setenv("BASE_URL", "http://localhost:8000")
+    monkeypatch.setenv("RAILWAY_PUBLIC_DOMAIN", "integratebiodiv-production.up.railway.app")
+    assert get_base_url() == "https://integratebiodiv-production.up.railway.app"
+
+    monkeypatch.setenv("BASE_URL", "https://portal.ctfb.org.br/")
+    assert get_base_url() == "https://portal.ctfb.org.br"

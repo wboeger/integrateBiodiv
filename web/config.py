@@ -51,7 +51,15 @@ def get_admin_api_token() -> str:
 
 
 def get_base_url() -> str:
-    url = os.environ.get("BASE_URL") or os.environ.get("RAILWAY_PUBLIC_DOMAIN", "")
+    env_url = os.environ.get("BASE_URL", "").strip()
+    railway_domain = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "").strip()
+    is_railway = bool(os.environ.get("RAILWAY_ENVIRONMENT") or railway_domain)
+
+    # Em produção no Railway, ignora eventual BASE_URL=http://localhost:... herdado de .env local
+    if is_railway and env_url and ("localhost" in env_url or "127.0.0.1" in env_url):
+        env_url = ""
+
+    url = env_url or railway_domain
     if url and not url.startswith(("http://", "https://")):
         url = f"https://{url}"
     return url.rstrip("/")
