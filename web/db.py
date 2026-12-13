@@ -8,9 +8,11 @@ permanecem em Parquet e são consultadas via DuckDB em web/recs.py.
 from __future__ import annotations
 
 import csv
+import fcntl
 import io
 import json
 import sqlite3
+import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -144,11 +146,26 @@ def today_iso() -> str:
 def init_db(db_path: Path | None = None) -> Path:
     path = db_path or get_db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(path) as conn:
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA foreign_keys=ON;")
-        conn.executescript(SCHEMA_SQL)
-        conn.commit()
+    lock_path = path.with_suffix(path.suffix + ".init.lock")
+    with open(lock_path, "a+") as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            for attempt in range(5):
+                try:
+                    with sqlite3.connect(path, timeout=30.0) as conn:
+                        conn.execute("PRAGMA busy_timeout=30000;")
+                        conn.execute("PRAGMA journal_mode=WAL;")
+                        conn.execute("PRAGMA foreign_keys=ON;")
+                        conn.executescript(SCHEMA_SQL)
+                        conn.commit()
+                    break
+                except sqlite3.OperationalError as exc:
+                    if "locked" in str(exc).lower() and attempt < 4:
+                        time.sleep(0.2 * (attempt + 1))
+                        continue
+                    raise
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
     return path
 
 
@@ -157,8 +174,9 @@ def get_conn(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
     path = db_path or get_db_path()
     if not path.exists():
         init_db(path)
-    conn = sqlite3.connect(path, timeout=15.0)
+    conn = sqlite3.connect(path, timeout=30.0)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout=30000;")
     conn.execute("PRAGMA foreign_keys=ON;")
     try:
         yield conn

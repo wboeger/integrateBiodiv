@@ -335,3 +335,13 @@ def test_base_url_ignores_localhost_on_railway(monkeypatch: pytest.MonkeyPatch):
 
     monkeypatch.setenv("BASE_URL", "https://portal.ctfb.org.br/")
     assert get_base_url() == "https://portal.ctfb.org.br"
+
+
+def test_concurrent_init_db_no_lock_error(tmp_path: Path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    db_file = tmp_path / "concurrent.sqlite3"
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        futs = [ex.submit(db.init_db, db_file) for _ in range(8)]
+        for f in futs:
+            assert f.result() == db_file
