@@ -1,0 +1,277 @@
+{
+  "data_snapshot": "2026-12-14",
+  "versao_ctfb": "1.58",
+  "n_fontes_brutas": 855,
+  "n_occ_brutas": 29783140,
+  "n_occ_animalia": 26862639,
+  "n_occ_preservado": 22531731,
+  "n_registros": 3541414,
+  "n_colecoes": 683,
+  "n_especies_resolvidas": 43700,
+  "n_com_coordenada": 1836294,
+  "pct_com_coordenada": 51.85,
+  "n_nivel_especie": 2421441,
+  "pct_valido_todos": 54.24,
+  "pct_sinonimo_todos": 2.04,
+  "pct_ambiguo_todos": 0.26,
+  "pct_ausente_todos": 11.83,
+  "pct_so_genero_todos": 31.63,
+  "n_nomes_distintos": 138097,
+  "pct_valid_nome_todos": 49.37,
+  "pct_valid_nome_sl": 59.58,
+  "pct_tax_inadequado_sl": 20.67,
+  "pct_tax_erro_estrito_sl": 7.59,
+  "n_tax_erro_estrito_sl": 183754,
+  "n_tax_malformado": 135216,
+  "n_tax_variante_grafia": 44083,
+  "n_tax_genero_variante": 4455,
+  "pct_tax_desatualizado_sl": 2.98,
+  "pct_tax_sem_resolucao_sl": 17.69,
+  "pct_tax_inadequado_nomes_sl": 40.42,
+  "pct_nomes_resolvidos_sl": 63.02,
+  "n_geo_valido": 1821385,
+  "n_fora_jurisdicao": 76888,
+  "pct_fora_jurisdicao": 4.22,
+  "pct_fora_12mn": 6.32,
+  "pct_fora_zee": 4.26,
+  "n_inversao_corrigivel": 20670,
+  "n_geo_erro_estrito": 92021,
+  "pct_geo_erro_estrito": 5.01,
+  "pct_geo_inadequado": 13.26,
+  "n_apto_antes": 784388,
+  "pct_apto_antes": 22.15,
+  "n_apto_depois": 820704,
+  "pct_apto_depois": 23.17,
+  "pct_prob_tax_geral": 20.67,
+  "pct_prob_geo_geral": 4.22,
+  "pct_prob_comb_geral": 18.63,
+  "sd_colecao_tax": 1.57,
+  "sd_colecao_geo": 4.38,
+  "sd_colecao_comb": 1.71,
+  "n_col_mod_tax": 426,
+  "n_col_mod_geo": 313,
+  "n_col_mod_comb": 453,
+  "glm_spearman_comb": 0.995,
+  "n_ctfb_especies": 131639,
+  "n_ctfb_com_especime": 43627,
+  "pct_ctfb_coberta": 33.14,
+  "pct_unica_colecao": 45.99,
+  "n_ctfb_so_sinonimo": 1008,
+  "n_especies_multicolecao": 23582,
+  "n_especies_discordancia": 1357,
+  "pct_discordancia": 5.75,
+  "n_omissao_forte_nomes": 1504,
+  "n_omissao_forte_regs": 67364,
+  "n_omissao_fraco_nomes": 8021,
+  "n_variante_grafia_nomes": 3214,
+  "n_variante_grafia_regs": 44083,
+  "n_epiteto_outro_gen_nomes": 4669,
+  "n_genero_fora_nomes": 3571,
+  "n_malformado_nomes": 11986,
+  "n_malformado_regs": 135216,
+  "n_listados_pares": 263273,
+  "n_confirmada_pares": 45796,
+  "pct_pares_confirmados": 17.39,
+  "n_nova_forte_pares": 4095,
+  "n_nova_forte_sp": 2240,
+  "n_nova_fraca_pares": 21003,
+  "n_nova_forte_mar_pares": 487,
+  "n_bacias_forte_pares": 9852,
+  "n_bacias_forte_sp": 2923,
+  "n_hab_marinho_forte": 94,
+  "n_tipos_total": 65735,
+  "n_tipos_sp": 15485,
+  "n_meow_forte_pares": 1648,
+  "n_meow_forte_sp": 1127,
+  "n_dwc_colecoes": 682,
+  "pct_autoria_preenchida": "NA",
+  "n_ipt_stale": 0,
+  "n_ipt_instancias": [],
+  "sens_repat": [
+    {
+      "n_registros": 3541414,
+      "n_colecoes": 683,
+      "pct_prob_tax": 20.666,
+      "pct_prob_geo": 4.2214,
+      "pct_prob_comb": 18.6251,
+      "conjunto": "todas as fontes"
+    },
+    {
+      "n_registros": 3045192,
+      "n_colecoes": 680,
+      "pct_prob_tax": 20.3669,
+      "pct_prob_geo": 4.906,
+      "pct_prob_comb": 18.9435,
+      "conjunto": "sem os repatriados"
+    },
+    {
+      "n_registros": 496222,
+      "n_colecoes": 3,
+      "pct_prob_tax": 22.6438,
+      "pct_prob_geo": 0.5375,
+      "pct_prob_comb": 16.7234,
+      "conjunto": "só os repatriados"
+    }
+  ],
+  "zonas_jurisdicao": [
+    {
+      "regra": "Anfíbios (terra e águas interiores)",
+      "n": 75633,
+      "n_terra_aguas_interiores": 75009,
+      "n_mar_territorial": 38,
+      "n_zee_plataforma": 11,
+      "n_zona_fora": 575,
+      "n_erro_estrito": 601,
+      "n_fora_12mn": 584,
+      "n_fora_zee": 573,
+      "pct_erro_estrito": 0.7946,
+      "pct_fora_12mn": 0.7721,
+      "pct_fora_zee": 0.7576
+    },
+    {
+      "regra": "Demais animais (terra, águas interiores e Amazônia Azul)",
+      "n": 1745752,
+      "n_terra_aguas_interiores": 1611029,
+      "n_mar_territorial": 19307,
+      "n_zee_plataforma": 38540,
+      "n_zona_fora": 76876,
+      "n_erro_estrito": 76287,
+      "n_fora_12mn": 114453,
+      "n_fora_zee": 77081,
+      "pct_erro_estrito": 4.3699,
+      "pct_fora_12mn": 6.5561,
+      "pct_fora_zee": 4.4153
+    },
+    {
+      "regra": "Todos",
+      "n": 1821385,
+      "n_terra_aguas_interiores": 1686038,
+      "n_mar_territorial": 19345,
+      "n_zee_plataforma": 38551,
+      "n_zona_fora": 77451,
+      "n_erro_estrito": 76888,
+      "n_fora_12mn": 115037,
+      "n_fora_zee": 77654,
+      "pct_erro_estrito": 4.2214,
+      "pct_fora_12mn": 6.3159,
+      "pct_fora_zee": 4.2635
+    }
+  ],
+  "nomes_tabela": [
+    {
+      "categoria": "valido",
+      "n": 68180,
+      "pct": 49.3711
+    },
+    {
+      "categoria": "ausente_ctfb",
+      "n": 40622,
+      "pct": 29.4156
+    },
+    {
+      "categoria": "so_genero_ou_acima",
+      "n": 23665,
+      "pct": 17.1365
+    },
+    {
+      "categoria": "sinonimo",
+      "n": 3940,
+      "pct": 2.8531
+    },
+    {
+      "categoria": "misto",
+      "n": 1578,
+      "pct": 1.1427
+    },
+    {
+      "categoria": "homonimo_ambiguo",
+      "n": 112,
+      "pct": 0.0811
+    }
+  ],
+  "regs_tabela": [
+    {
+      "categoria": "valido",
+      "n": 1921027,
+      "pct": 54.2446
+    },
+    {
+      "categoria": "so_genero_ou_acima",
+      "n": 1119973,
+      "pct": 31.625
+    },
+    {
+      "categoria": "ausente_ctfb",
+      "n": 419008,
+      "pct": 11.8317
+    },
+    {
+      "categoria": "sinonimo",
+      "n": 72073,
+      "pct": 2.0351
+    },
+    {
+      "categoria": "homonimo_ambiguo",
+      "n": 9333,
+      "pct": 0.2635
+    }
+  ],
+  "ausentes_tabela": [
+    {
+      "categoria": "malformado_ou_aberto",
+      "n_nomes": 11986,
+      "n_registros": 135216
+    },
+    {
+      "categoria": "candidato_omissao_fraco",
+      "n_nomes": 8021,
+      "n_registros": 46028
+    },
+    {
+      "categoria": "epiteto_em_outro_genero",
+      "n_nomes": 4669,
+      "n_registros": 78756
+    },
+    {
+      "categoria": "genero_fora_ctfb",
+      "n_nomes": 3571,
+      "n_registros": 43106
+    },
+    {
+      "categoria": "variante_grafia",
+      "n_nomes": 3214,
+      "n_registros": 44083
+    },
+    {
+      "categoria": "candidato_omissao_forte",
+      "n_nomes": 1504,
+      "n_registros": 67364
+    },
+    {
+      "categoria": "genero_variante",
+      "n_nomes": 694,
+      "n_registros": 4455
+    }
+  ],
+  "lacunas_uf_min": [
+    {
+      "uf": "DF",
+      "n_listadas": 3373,
+      "n_confirmadas": 210,
+      "n_sem_registro": 3163,
+      "n_novas_fortes": 27,
+      "pct_confirmada": 6.2259
+    }
+  ],
+  "lacunas_uf_max": [
+    {
+      "uf": "TO",
+      "n_listadas": 2895,
+      "n_confirmadas": 775,
+      "n_sem_registro": 2120,
+      "n_novas_fortes": 159,
+      "pct_confirmada": 26.7703
+    }
+  ],
+  "cob_alin_cor": {}
+}
