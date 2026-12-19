@@ -64,6 +64,11 @@ def _make_sample_bundle(tmp_path: Path, rodada_id: str = "2026-12") -> Path:
                  'SP', NULL, NULL, 6, 2, 2, 3, NULL, 'mzusp; ufpr',
                  'UF nova para Siphonaptera', 'alta', '2', '2026-12-01', NULL, 'nova', NULL,
                  NULL, NULL, 1, 3, FALSE),
+                ('CTFB-01|Amblyomma fossum', 'CTFB-01', 'ctfb', 'ctfb', NULL, NULL,
+                 NULL, NULL, 'Amblyomma fossum', 'Arachnida', 'Acari', 'Ixodidae', 'Amblyomma',
+                 'MG', NULL, NULL, 9, 2, 2, 3, NULL, 'fiocruz_cavaisc; acarosibsp',
+                 'Nome ausente do CTFB em Ixodidae', 'alta', '2 3', '2026-12-01', NULL, 'nova', NULL,
+                 NULL, NULL, 4, 9, FALSE),
                 ('COL-01|col_a|occ3', 'COL-01', 'col_a', 'colecao', 'occ3', 'CAT-3',
                  'Boana faber', 'Boana faber', NULL, 'Amphibia', 'Anura', 'Hylidae', 'Boana',
                  'MG', -19.9, -43.9, NULL, NULL, NULL, NULL, NULL, NULL,
@@ -80,6 +85,62 @@ def _make_sample_bundle(tmp_path: Path, rodada_id: str = "2026-12") -> Path:
         """
     )
     con.close()
+
+    # Cria vouchers.parquet sintético para testar dados do material (#31) e nº catálogo no XLSX
+    vq_path = stage / "vouchers.parquet"
+    vcon = duckdb.connect(":memory:")
+    vcon.execute(
+        f"""
+        COPY (
+            SELECT * FROM (VALUES
+                ('CTFB-01|Amblyomma fossum', 'fiocruz_cavaisc', 'FIOCRUZ', 'CAVAISC', 'CAVAISC-89',
+                 'occ-cav-89', 'Amblyomma fossum', 'Paratype', 'MG', 'Belo Horizonte', 'Parque Mangabeiras',
+                 'MG', -19.95, -43.90, '2021', '2021-05-12', 'M. Valim', 'M. Valim', '2022-01-10'),
+                ('CTFB-01|Amblyomma fossum', 'acarosibsp', 'IBSP', 'IBSP', 'IBSP-4501',
+                 'occ-ibsp-4501', 'Amblyomma fossum', NULL, 'SP', 'São Paulo', 'Mata Atlântica',
+                 'SP', -23.56, -46.72, '2019', '2019-08-03', 'F. Jacinavicius', NULL, NULL)
+            ) AS v(
+                chave, colecao, institutionCode, collectionCode, catalogNumber,
+                occurrenceID, scientificName, typeStatus, stateProvince, municipality, locality,
+                uf, lat, lon, year, eventDate, recordedBy, identifiedBy, dateIdentified
+            )
+        ) TO '{vq_path}' (FORMAT PARQUET)
+        """
+    )
+    vcon.close()
+
+    # Cria colecoes_meta.json para testar ficha clicável de coleções (#30)
+    (stage / "colecoes_meta.json").write_text(
+        json.dumps(
+            {
+                "fiocruz_cavaisc": {
+                    "tag_ipt": "fiocruz_cavaisc",
+                    "titulo": "Coleção de Artrópodes Vetores Ápteros de Importância em Saúde das Comunidades (CAVAISC)",
+                    "instituicao": "Fundação Oswaldo Cruz (IOC/Fiocruz)",
+                    "institutionCode": "FIOCRUZ",
+                    "collectionCode": "CAVAISC",
+                    "local": "Rio de Janeiro, RJ, Brasil",
+                    "curador": "Gilberto Salles Gazêta",
+                    "email": "cavaisc@fiocruz.br",
+                    "url_ipt": "https://ipt.sibbr.gov.br/fiocruz/resource?r=fiocruz_cavaisc",
+                    "url_gbif": "https://www.gbif.org/dataset/00000000-0000-0000-0000-000000000001",
+                    "data_publicacao": "2025-10-01",
+                    "n_registros": 4200,
+                },
+                "acarosibsp": {
+                    "tag_ipt": "acarosibsp",
+                    "titulo": "Coleção Acarológica do Instituto Butantan (IBSP)",
+                    "instituicao": "Instituto Butantan",
+                    "local": "São Paulo, SP, Brasil",
+                    "curador": "Fernando de Castro Jacinavicius",
+                    "email": "ibsp@butantan.gov.br",
+                    "url_ipt": "https://ipt.sibbr.gov.br/sibbr/resource?r=acarosibsp",
+                },
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
 
     (stage / "hierarquia_extra.csv").write_text(
         "taxon,superior,fonte\nCoccinellidae,Coccinelloidea,Robertson 2015\nCoccinelloidea,Coleoptera,superfamilia\n",
@@ -428,3 +489,120 @@ def test_ctfb_coordinator_clickable_taxon_buttons_and_filtering(portal_env):
     r_other = client.get("/portal?taxon=Coleoptera")
     assert r_other.status_code == 200
     assert "Cycloneda sanguinea" not in r_other.text
+
+
+def test_collection_meta_vouchers_xlsx_catalogs_and_subgroup_forwarding(portal_env):
+    with db.get_conn() as conn:
+        raw_token = auth.create_magic_token(conn, "michel_coordenador_ctfb", valid_days=30)
+
+    client = TestClient(app)
+    r = client.get(f"/acesso/{raw_token}", follow_redirects=True)
+    assert r.status_code == 200
+    assert "Amblyomma fossum" in r.text
+    assert "fiocruz_cavaisc" in r.text
+    assert "Encaminhar subgrupo" in r.text
+
+    # Issue #30: modal de metadados da coleção clicada
+    m_col = client.get("/portal/colecao/fiocruz_cavaisc")
+    assert m_col.status_code == 200
+    assert "Fundação Oswaldo Cruz" in m_col.text
+    assert "Gilberto Salles Gazêta" in m_col.text
+    assert "cavaisc@fiocruz.br" in m_col.text
+    assert "https://ipt.sibbr.gov.br/fiocruz/resource?r=fiocruz_cavaisc" in m_col.text
+
+    # Issue #31: dados mínimos do material (vouchers) ao clicar no nome/botão
+    v_resp = client.get("/portal/vouchers?chave=CTFB-01|Amblyomma%20fossum")
+    assert v_resp.status_code == 200
+    assert "CAVAISC-89" in v_resp.text
+    assert "IBSP-4501" in v_resp.text
+    assert "Paratype" in v_resp.text
+    assert "Belo Horizonte" in v_resp.text
+    # Bloqueia acesso a voucher de item fora do escopo do coordenador
+    assert client.get("/portal/vouchers?chave=CTFB-02|Cycloneda|PR").status_code == 403
+
+    # Números de catálogo das coleções presentes na planilha XLSX gerada sob demanda
+    dl_x = client.get("/portal/download/xlsx?taxon=Acari")
+    assert dl_x.status_code == 200
+    wb = openpyxl.load_workbook(io.BytesIO(dl_x.content), read_only=True)
+    ctfb01_sheet = wb[[s for s in wb.sheetnames if s.startswith("CTFB-01")][0]]
+    rows = list(ctfb01_sheet.iter_rows(values_only=True))
+    headers = list(rows[0])
+    assert "numeros_catalogo" in headers
+    idx_nc = headers.index("numeros_catalogo")
+    assert "CAVAISC-89" in rows[1][idx_nc]
+    assert "IBSP-4501" in rows[1][idx_nc]
+    wb.close()
+
+    # Issue #32: autocompletar coordenador CTFB por e-mail
+    ac = client.get("/portal/buscar-coordenador?q=joao@ufpr.br")
+    assert ac.status_code == 200
+    coords = ac.json()["coordenadores"]
+    assert len(coords) == 1
+    assert coords[0]["nome"] == "João Coordenador"
+
+    # Issue #32: encaminhar subgrupo Ixodidae gera link mágico restrito
+    fwd = client.post(
+        "/portal/encaminhar",
+        data={
+            "subgrupo": "Ixodidae",
+            "email": "labruna@usp.br",
+            "nome": "Marcelo Labruna",
+            "nota": "Dá uma olhada nos Ixodidae e toma providência",
+            "valid_days": "60",
+        },
+    )
+    assert fwd.status_code == 200
+    assert "Ixodidae" in fwd.text
+    assert "/acesso/" in fwd.text
+
+    import re
+    m_url = re.search(r"/acesso/([A-Za-z0-9_-]+)", fwd.text)
+    assert m_url is not None
+    delegated_token = m_url.group(1)
+
+    # Especialista convidado abre o link em cliente isolado e vê SOMENTE Ixodidae
+    guest = TestClient(app)
+    g_home = guest.get(f"/acesso/{delegated_token}", follow_redirects=True)
+    assert g_home.status_code == 200
+    assert "Marcelo Labruna" in g_home.text
+    assert "Ixodidae" in g_home.text
+    assert "Dá uma olhada nos Ixodidae e toma providência" in g_home.text
+    assert "Amblyomma fossum" in g_home.text
+    assert "Pediculus humanus" not in g_home.text
+    assert "Pulex irritans" not in g_home.text
+
+    # Tentativa de escapar para outro táxon via querystring é ignorada
+    g_esc = guest.get("/portal?taxon=Siphonaptera")
+    assert g_esc.status_code == 200
+    assert "Amblyomma fossum" in g_esc.text
+    assert "Pulex irritans" not in g_esc.text
+
+    # Convidado pode responder item de Ixodidae, mas NÃO item de Phthiraptera (403)
+    g_ok = guest.post(
+        "/portal/responder",
+        data={"chave": "CTFB-01|Amblyomma fossum", "resposta": "adotada", "justificativa": "Confirmado"},
+    )
+    assert g_ok.status_code == 200
+    assert "Salvo" in g_ok.text
+    assert (
+        guest.post(
+            "/portal/responder",
+            data={"chave": "CTFB-02|Pediculus|RJ", "resposta": "adotada", "justificativa": ""},
+        ).status_code
+        == 403
+    )
+    # Convidado não pode alterar periodicidade do coordenador principal (403)
+    assert guest.post("/portal/periodicidade", data={"periodicidade": "nunca"}).status_code == 403
+
+    # Verifica que a resposta ficou atribuída ao especialista delegado
+    with db.get_conn() as conn:
+        rmap = db.get_respostas_map(conn)
+        assert rmap["CTFB-01|Amblyomma fossum"]["fonte"] == "portal_web:delegado:labruna@usp.br"
+        deleg_list = auth.list_delegated_tokens(conn, "michel_coordenador_ctfb")
+        assert len(deleg_list) == 1
+        tok_id = deleg_list[0]["id"]
+
+    # Coordenador revoga o link encaminhado -> novo acesso falha com 403
+    rev = client.post(f"/portal/encaminhar/{tok_id}/revogar")
+    assert rev.status_code == 200
+    assert TestClient(app).get(f"/acesso/{delegated_token}").status_code == 403

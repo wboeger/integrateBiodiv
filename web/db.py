@@ -132,7 +132,38 @@ CREATE TABLE IF NOT EXISTS hierarquia_extra (
     fonte TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (taxon, superior)
 );
+
+CREATE TABLE IF NOT EXISTS colecoes_meta (
+    tag_ipt TEXT PRIMARY KEY,
+    meta_json TEXT NOT NULL,
+    atualizado_em TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS diretorio_coordenadores (
+    email TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    taxa TEXT NOT NULL DEFAULT '',
+    instituicao TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (email, nome)
+);
 """
+
+TOKEN_EXTRA_COLS = (
+    ("escopo_taxon", "TEXT"),
+    ("delegado_por_id", "TEXT"),
+    ("delegado_nome", "TEXT"),
+    ("delegado_email", "TEXT"),
+    ("delegado_nota", "TEXT"),
+)
+
+
+def _migrate_tokens_table(conn: sqlite3.Connection) -> None:
+    existing = {
+        r[1] for r in conn.execute("PRAGMA table_info(tokens_acesso)").fetchall()
+    }
+    for col, col_type in TOKEN_EXTRA_COLS:
+        if col not in existing:
+            conn.execute(f"ALTER TABLE tokens_acesso ADD COLUMN {col} {col_type}")
 
 
 def now_iso() -> str:
@@ -157,6 +188,7 @@ def init_db(db_path: Path | None = None) -> Path:
                         conn.execute("PRAGMA journal_mode=WAL;")
                         conn.execute("PRAGMA foreign_keys=ON;")
                         conn.executescript(SCHEMA_SQL)
+                        _migrate_tokens_table(conn)
                         conn.commit()
                     break
                 except sqlite3.OperationalError as exc:
@@ -675,3 +707,144 @@ def get_round_artifact_path(rodada_id: str, dest_id: str, kind: str) -> Path | N
     suffix = ".xlsx" if kind == "xlsx" else ".html"
     matches = sorted(base.glob(f"*{suffix}"))
     return matches[0] if matches else None
+
+
+# ---------------------------------------------------------------------------
+# Metadados de coleções (EML / IPT / GBIF) e diretório de coordenadores CTFB
+# ---------------------------------------------------------------------------
+
+def upsert_colecoes_meta(
+    conn: sqlite3.Connection,
+    meta_by_tag: dict[str, dict[str, Any]],
+) -> int:
+    ts = now_iso()
+    count = 0
+    for raw_tag, meta in meta_by_tag.items():
+        tag = (raw_tag or "").strip()
+        if not tag or not isinstance(meta, dict):
+            continue
+        clean = dict(meta)
+        clean["tag_ipt"] = tag
+        conn.execute(
+            """
+            INSERT INTO colecoes_meta (tag_ipt, meta_json, atualizado_em)
+            VALUES (?, ?, ?)
+            ON CONFLICT(tag_ipt) DO UPDATE SET
+                meta_json = excluded.meta_json,
+                atualizado_em = excluded.atualizado_em
+            """,
+            (tag, json.dumps(clean, ensure_ascii=False), ts),
+        )
+        count += 1
+    return count
+
+
+def get_colecao_meta(conn: sqlite3.Connection, tag_ipt: str) -> dict[str, Any] | None:
+    tag = (tag_ipt or "").strip()
+    if not tag:
+        return None
+    row = conn.execute(
+        "SELECT meta_json FROM colecoes_meta WHERE tag_ipt = ? OR lower(tag_ipt) = lower(?) LIMIT 1",
+        (tag, tag),
+    ).fetchone()
+    if row:
+        try:
+            return json.loads(row["meta_json"])
+        except json.JSONDecodeError:
+            pass
+    # Fallback: tenta encontrar curador com essa tag_ipt em destinatarios
+    for drow in conn.execute("SELECT * FROM destinatarios WHERE papel = 'curador'").fetchall():
+        d = _hydrate_dest(drow)
+        if d and tag in (d.get("tags_ipt") or []):
+            return {
+                "tag_ipt": tag,
+                "titulo": d.get("colecao") or tag,
+                "curador": d.get("nome") or "",
+                "email": d.get("email") or "",
+            }
+    return None
+
+
+def replace_diretorio_coordenadores(
+    conn: sqlite3.Connection,
+    rows: list[tuple[str, str, str, str]],
+) -> int:
+    conn.execute("DELETE FROM diretorio_coordenadores")
+    count = 0
+    for email, nome, taxa, inst in rows:
+        em = (email or "").strip().lower()
+        nm = (nome or "").strip()
+        if not em or not nm:
+            continue
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO diretorio_coordenadores (email, nome, taxa, instituicao)
+            VALUES (?, ?, ?, ?)
+            """,
+            (em, nm, (taxa or "").strip(), (inst or "").strip()),
+        )
+        count += 1
+    return count
+
+
+def search_coordenadores_ctfb(
+    conn: sqlite3.Connection,
+    query: str,
+    limit: int = 10,
+) -> list[dict[str, Any]]:
+    """Busca coordenadores CTFB por e-mail ou nome (em destinatarios + diretorio_coordenadores)."""
+    q = (query or "").strip().lower()
+    if len(q) < 2:
+        return []
+    like = f"%{q}%"
+    by_email: dict[str, dict[str, Any]] = {}
+
+    for r in conn.execute(
+        """
+        SELECT nome, email, taxa_json, colecao
+        FROM destinatarios
+        WHERE papel = 'coordenador_ctfb'
+          AND (lower(coalesce(email, '')) LIKE ? OR lower(nome) LIKE ? OR lower(coalesce(taxa_json, '')) LIKE ?)
+        ORDER BY nome
+        LIMIT ?
+        """,
+        (like, like, like, limit),
+    ).fetchall():
+        em = (r["email"] or "").strip()
+        key = em.lower() or r["nome"].lower()
+        taxa_list = json.loads(r["taxa_json"] or "[]")
+        by_email[key] = {
+            "nome": r["nome"],
+            "email": em,
+            "taxa": ", ".join(taxa_list),
+            "instituicao": "",
+            "origem": "CTFB",
+        }
+
+    for r in conn.execute(
+        """
+        SELECT email, nome, taxa, instituicao
+        FROM diretorio_coordenadores
+        WHERE lower(email) LIKE ? OR lower(nome) LIKE ? OR lower(taxa) LIKE ?
+        ORDER BY nome
+        LIMIT ?
+        """,
+        (like, like, like, limit),
+    ).fetchall():
+        em = (r["email"] or "").strip()
+        key = em.lower()
+        if key not in by_email:
+            by_email[key] = {
+                "nome": r["nome"],
+                "email": em,
+                "taxa": r["taxa"] or "",
+                "instituicao": r["instituicao"] or "",
+                "origem": "CTFB",
+            }
+        else:
+            if not by_email[key]["taxa"] and r["taxa"]:
+                by_email[key]["taxa"] = r["taxa"]
+            if not by_email[key]["instituicao"] and r["instituicao"]:
+                by_email[key]["instituicao"] = r["instituicao"]
+
+    return list(by_email.values())[:limit]

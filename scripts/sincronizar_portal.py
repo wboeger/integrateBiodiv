@@ -74,11 +74,16 @@ def _ensure_parquet(rodada_id: str, work_dir: Path) -> Path:
 
 
 def build_round_archive(
-    rodada_id: str, out_archive: Path, incluir_artefatos: bool = False
+    rodada_id: str,
+    out_archive: Path,
+    incluir_artefatos: bool = False,
+    enriquecer: bool = True,
+    buscar_eml: bool = True,
 ) -> Path:
     """Empacota a rodada de forma enxuta (~30 MB mesmo para 1.000+ destinatários).
 
-    Por padrão inclui apenas recs.parquet, CSVs de sistema e os resumo.json (~1 KB cada),
+    Por padrão inclui recs.parquet enriquecido (familia, genero, numeros_catalogo),
+    vouchers.parquet, colecoes_meta.json, CSVs de sistema e os resumo.json (~1 KB cada),
     já que o portal gera .xlsx e relatório HTML/PDF sob demanda. Passe
     incluir_artefatos=True apenas se quiser anexar .xlsx e .html pré-gerados.
     """
@@ -89,9 +94,37 @@ def build_round_archive(
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp) / "stage"
         stage.mkdir()
-        _ensure_parquet(rodada_id, stage)
+        out_pq = _ensure_parquet(rodada_id, stage)
 
-        for fname in ("destinatarios.csv", "hierarquia_extra.csv", "respostas.csv"):
+        if enriquecer:
+            try:
+                from web.enriquecer_rodada import (
+                    build_colecoes_meta,
+                    enrich_recs_and_build_vouchers,
+                )
+
+                print("Enriquecendo recs.parquet (família, números de catálogo) e extraindo vouchers...")
+                vinfo = enrich_recs_and_build_vouchers(
+                    REPO_DIR, out_pq, stage / "vouchers.parquet"
+                )
+                print(
+                    f"  vouchers.parquet: {vinfo['n_vouchers']:,} espécimes "
+                    f"({vinfo['n_chaves_com_catalogo']:,} itens CTFB com nº de catálogo)."
+                )
+                print("Montando metadados das coleções (colecoes_meta.json)...")
+                meta = build_colecoes_meta(
+                    REPO_DIR, out_pq, stage / "colecoes_meta.json", buscar_eml=buscar_eml
+                )
+                print(f"  colecoes_meta.json: {len(meta)} coleções documentadas.")
+            except Exception as exc:
+                print(f"Aviso: enriquecimento opcional falhou ({exc}); seguindo com pacote base.", file=sys.stderr)
+
+        for fname in (
+            "destinatarios.csv",
+            "hierarquia_extra.csv",
+            "respostas.csv",
+            "coordenadores_ctfb.csv",
+        ):
             src = sis_dir / fname
             if src.exists():
                 shutil.copy2(src, stage / fname)

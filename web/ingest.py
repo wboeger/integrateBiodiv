@@ -17,7 +17,9 @@ from typing import Any
 from web.config import get_data_dir, get_rounds_dir
 from web.db import (
     RESPOSTAS_VALIDAS,
+    replace_diretorio_coordenadores,
     replace_hierarquia_extra,
+    upsert_colecoes_meta,
     upsert_destinatario,
     upsert_resposta,
     upsert_rodada,
@@ -248,6 +250,58 @@ def ingest_round_directory(
             preserve_periodicidade=True,
         )
 
+    # Carrega metadados de coleções (colecoes_meta.json + fallback de destinatarios.csv)
+    meta_map: dict[str, dict[str, Any]] = {}
+    if dest_csv.exists():
+        for row in csv.DictReader(io.StringIO(dest_csv.read_text(encoding="utf-8"))):
+            tag = (row.get("tag_ipt") or "").strip()
+            if not tag:
+                continue
+            cur_meta = meta_map.setdefault(tag, {"tag_ipt": tag})
+            if not cur_meta.get("titulo") and (row.get("colecao") or "").strip():
+                cur_meta["titulo"] = row["colecao"].strip()
+            if (row.get("papel") or "").strip() == "curador":
+                if not cur_meta.get("curador") and (row.get("nome") or "").strip():
+                    cur_meta["curador"] = row["nome"].strip()
+                if not cur_meta.get("email") and (row.get("email") or "").strip():
+                    cur_meta["email"] = row["email"].strip()
+            gkey = (row.get("gbif_key") or "").strip()
+            if gkey and not cur_meta.get("url_gbif"):
+                cur_meta["url_gbif"] = f"https://www.gbif.org/dataset/{gkey}"
+
+    meta_file = round_dir / "colecoes_meta.json"
+    if meta_file.exists():
+        try:
+            raw_meta = json.loads(meta_file.read_text(encoding="utf-8"))
+            if isinstance(raw_meta, dict):
+                for tag, m in raw_meta.items():
+                    if isinstance(m, dict):
+                        merged = dict(meta_map.get(tag, {}))
+                        for k, v in m.items():
+                            if v not in (None, ""):
+                                merged[k] = v
+                        meta_map[tag] = merged
+        except json.JSONDecodeError:
+            pass
+    n_colecoes_meta = upsert_colecoes_meta(conn, meta_map) if meta_map else 0
+
+    # Carrega diretório opcional de coordenadores CTFB (coordenadores_ctfb.csv)
+    dir_csv = round_dir / "coordenadores_ctfb.csv"
+    n_dir_coord = 0
+    if dir_csv.exists():
+        dir_rows: list[tuple[str, str, str, str]] = []
+        for row in csv.DictReader(io.StringIO(dir_csv.read_text(encoding="utf-8"))):
+            dir_rows.append(
+                (
+                    row.get("email") or "",
+                    row.get("nome") or "",
+                    row.get("taxa") or row.get("grupo") or "",
+                    row.get("instituicao") or "",
+                )
+            )
+        if dir_rows:
+            n_dir_coord = replace_diretorio_coordenadores(conn, dir_rows)
+
     # Importa respostas.csv de base apenas para chaves ainda sem resposta no portal
     resp_csv = round_dir / "respostas.csv"
     n_resp_imp = 0
@@ -289,6 +343,8 @@ def ingest_round_directory(
         "n_destinatarios": len(grouped),
         "n_resumos": len(resumos_por_id),
         "n_hierarquia": n_hier,
+        "n_colecoes_meta": n_colecoes_meta,
+        "n_dir_coordenadores": n_dir_coord,
         "n_respostas_importadas": n_resp_imp,
     }
 

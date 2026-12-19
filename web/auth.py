@@ -37,6 +37,12 @@ def create_magic_token(
     destinatario_id: str,
     valid_days: int = 90,
     rotulo: str = "rodada",
+    *,
+    escopo_taxon: str | None = None,
+    delegado_por_id: str | None = None,
+    delegado_nome: str | None = None,
+    delegado_email: str | None = None,
+    delegado_nota: str | None = None,
 ) -> str:
     raw = secrets.token_urlsafe(32)
     exp = (datetime.now(timezone.utc) + timedelta(days=valid_days)).strftime(
@@ -44,20 +50,35 @@ def create_magic_token(
     )
     conn.execute(
         """
-        INSERT INTO tokens_acesso (destinatario_id, token_hash, criado_em, expira_em, revogado, rotulo)
-        VALUES (?, ?, ?, ?, 0, ?)
+        INSERT INTO tokens_acesso (
+            destinatario_id, token_hash, criado_em, expira_em, revogado, rotulo,
+            escopo_taxon, delegado_por_id, delegado_nome, delegado_email, delegado_nota
+        )
+        VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)
         """,
-        (destinatario_id, hash_token(raw), now_iso(), exp, rotulo),
+        (
+            destinatario_id,
+            hash_token(raw),
+            now_iso(),
+            exp,
+            rotulo,
+            (escopo_taxon or "").strip() or None,
+            (delegado_por_id or "").strip() or None,
+            (delegado_nome or "").strip() or None,
+            (delegado_email or "").strip() or None,
+            (delegado_nota or "").strip() or None,
+        ),
     )
     return raw
 
 
-def verify_magic_token(conn: sqlite3.Connection, raw_token: str) -> str | None:
+def verify_magic_token_info(conn: sqlite3.Connection, raw_token: str) -> dict[str, Any] | None:
     if not raw_token or len(raw_token) < 16:
         return None
     row = conn.execute(
         """
-        SELECT id, destinatario_id, expira_em, revogado
+        SELECT id, destinatario_id, expira_em, revogado,
+               escopo_taxon, delegado_por_id, delegado_nome, delegado_email, delegado_nota
         FROM tokens_acesso
         WHERE token_hash = ?
         """,
@@ -71,7 +92,56 @@ def verify_magic_token(conn: sqlite3.Connection, raw_token: str) -> str | None:
         "UPDATE tokens_acesso SET ultimo_uso_em = ? WHERE id = ?",
         (now_iso(), row["id"]),
     )
-    return str(row["destinatario_id"])
+    return {
+        "token_id": int(row["id"]),
+        "dest_id": str(row["destinatario_id"]),
+        "escopo_taxon": row["escopo_taxon"] or "",
+        "delegado_por_id": row["delegado_por_id"] or "",
+        "delegado_nome": row["delegado_nome"] or "",
+        "delegado_email": row["delegado_email"] or "",
+        "delegado_nota": row["delegado_nota"] or "",
+    }
+
+
+def verify_magic_token(conn: sqlite3.Connection, raw_token: str) -> str | None:
+    info = verify_magic_token_info(conn, raw_token)
+    return info["dest_id"] if info else None
+
+
+def list_delegated_tokens(
+    conn: sqlite3.Connection,
+    delegado_por_id: str,
+) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        """
+        SELECT id, escopo_taxon, delegado_nome, delegado_email, delegado_nota,
+               criado_em, expira_em, ultimo_uso_em, revogado
+        FROM tokens_acesso
+        WHERE delegado_por_id = ?
+        ORDER BY criado_em DESC
+        LIMIT 50
+        """,
+        (delegado_por_id,),
+    ).fetchall()
+    now = now_iso()
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        d = dict(r)
+        d["ativo"] = (not d["revogado"]) and (d["expira_em"] >= now)
+        out.append(d)
+    return out
+
+
+def revoke_delegated_token(
+    conn: sqlite3.Connection,
+    token_id: int,
+    delegado_por_id: str,
+) -> bool:
+    cur = conn.execute(
+        "UPDATE tokens_acesso SET revogado = 1 WHERE id = ? AND delegado_por_id = ? AND revogado = 0",
+        (token_id, delegado_por_id),
+    )
+    return cur.rowcount > 0
 
 
 def revoke_tokens_for_dest(conn: sqlite3.Connection, destinatario_id: str) -> int:
@@ -100,11 +170,21 @@ def list_active_token_counts(conn: sqlite3.Connection) -> dict[str, dict[str, An
     }
 
 
-def sign_portal_session(destinatario_id: str) -> str:
-    return _serializer().dumps({"role": "portal", "dest_id": destinatario_id})
+def sign_portal_session(
+    destinatario_id: str,
+    delegation: dict[str, Any] | None = None,
+) -> str:
+    payload: dict[str, Any] = {"role": "portal", "dest_id": destinatario_id}
+    if delegation and delegation.get("escopo_taxon"):
+        payload["escopo_taxon"] = str(delegation["escopo_taxon"])
+        payload["delegado_por_id"] = str(delegation.get("delegado_por_id") or "")
+        payload["delegado_nome"] = str(delegation.get("delegado_nome") or "")
+        payload["delegado_email"] = str(delegation.get("delegado_email") or "")
+        payload["delegado_nota"] = str(delegation.get("delegado_nota") or "")
+    return _serializer().dumps(payload)
 
 
-def verify_portal_session(cookie_value: str | None) -> str | None:
+def verify_portal_session_info(cookie_value: str | None) -> dict[str, Any] | None:
     if not cookie_value:
         return None
     try:
@@ -112,8 +192,20 @@ def verify_portal_session(cookie_value: str | None) -> str | None:
     except (BadSignature, SignatureExpired):
         return None
     if isinstance(data, dict) and data.get("role") == "portal" and data.get("dest_id"):
-        return str(data["dest_id"])
+        return {
+            "dest_id": str(data["dest_id"]),
+            "escopo_taxon": str(data.get("escopo_taxon") or ""),
+            "delegado_por_id": str(data.get("delegado_por_id") or ""),
+            "delegado_nome": str(data.get("delegado_nome") or ""),
+            "delegado_email": str(data.get("delegado_email") or ""),
+            "delegado_nota": str(data.get("delegado_nota") or ""),
+        }
     return None
+
+
+def verify_portal_session(cookie_value: str | None) -> str | None:
+    info = verify_portal_session_info(cookie_value)
+    return info["dest_id"] if info else None
 
 
 def sign_admin_session() -> str:

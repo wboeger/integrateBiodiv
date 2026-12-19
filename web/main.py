@@ -30,6 +30,8 @@ from web.auth import (
     SESSION_MAX_AGE,
     create_magic_token,
     list_active_token_counts,
+    list_delegated_tokens,
+    revoke_delegated_token,
     revoke_tokens_for_dest,
     sign_admin_session,
     sign_portal_session,
@@ -37,7 +39,9 @@ from web.auth import (
     verify_admin_session,
     verify_api_bearer,
     verify_magic_token,
+    verify_magic_token_info,
     verify_portal_session,
+    verify_portal_session_info,
 )
 from web.config import (
     BASE_DIR,
@@ -60,6 +64,7 @@ from web.db import (
     export_respostas_csv,
     find_destinatarios_by_email,
     get_active_rodada,
+    get_colecao_meta,
     get_conn,
     get_destinatario,
     get_hierarquia_extra,
@@ -69,6 +74,7 @@ from web.db import (
     list_destinatarios,
     list_respostas,
     list_rodadas,
+    search_coordenadores_ctfb,
     set_active_rodada,
     update_cadastro_ipt_status,
     update_destinatario_email,
@@ -82,10 +88,12 @@ from web.recs import (
     ESTADO_ROTULOS,
     ROTULOS_CODIGO,
     query_dest_recs,
+    query_dest_subtaxa,
     query_dest_summary,
     query_dest_taxa_options,
     query_map_points,
     query_single_rec_for_dest,
+    query_vouchers_for_chave,
     resolve_dest_taxon,
 )
 
@@ -184,15 +192,82 @@ def _build_draft_text(dest: dict[str, Any], magic_url: str, rodada_id: str) -> s
     )
 
 
-def _require_portal_dest(request: Request) -> tuple[str, dict[str, Any]]:
-    dest_id = verify_portal_session(request.cookies.get(PORTAL_COOKIE))
-    if not dest_id:
+def _send_delegation_email(
+    to_email: str,
+    dest_nome: str,
+    remetente_nome: str,
+    subgrupo: str,
+    nota: str,
+    magic_url: str,
+) -> bool:
+    """Envia link de encaminhamento via Resend se RESEND_API_KEY estiver configurada."""
+    api_key = get_resend_api_key()
+    if not api_key or not to_email:
+        return False
+    bloco_nota = f'\nMensagem de {remetente_nome}: "{nota}"\n' if nota else ""
+    corpo = (
+        f"Prezado(a) {dest_nome or 'colega'},\n\n"
+        f"{remetente_nome} encaminhou para você o subgrupo {subgrupo} no portal de "
+        "recomendações Coleções ↔ Catálogo Taxonômico da Fauna do Brasil (CTFB)."
+        f"{bloco_nota}\n"
+        f"Acesse diretamente (sem senha):\n{magic_url}\n\n"
+        "O link exibe apenas as recomendações de "
+        f"{subgrupo} e permite registrar seu parecer diretamente no portal.\n"
+    )
+    try:
+        resp = httpx.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": f"Bearer {api_key}"},
+            json={
+                "from": get_mail_from(),
+                "to": [to_email],
+                "subject": f"Recomendações CTFB ({subgrupo}) — encaminhado por {remetente_nome}",
+                "text": corpo,
+            },
+            timeout=10.0,
+        )
+        return resp.status_code < 300
+    except httpx.HTTPError:
+        return False
+
+
+def _require_portal_session(
+    request: Request,
+) -> tuple[str, dict[str, Any], dict[str, Any] | None]:
+    sess = verify_portal_session_info(request.cookies.get(PORTAL_COOKIE))
+    if not sess:
         raise HTTPException(status_code=401, detail="Sessão ausente ou expirada.")
+    dest_id = sess["dest_id"]
     with get_conn() as conn:
         dest = get_destinatario(conn, dest_id)
     if not dest:
         raise HTTPException(status_code=401, detail="Destinatário não encontrado.")
+    delegacao: dict[str, Any] | None = None
+    if sess.get("escopo_taxon"):
+        delegacao = {
+            "escopo_taxon": sess["escopo_taxon"],
+            "remetente_nome": dest.get("nome") or "",
+            "delegado_por_id": sess.get("delegado_por_id") or dest_id,
+            "delegado_nome": sess.get("delegado_nome") or "",
+            "delegado_email": sess.get("delegado_email") or "",
+            "delegado_nota": sess.get("delegado_nota") or "",
+        }
+    return dest_id, dest, delegacao
+
+
+def _require_portal_dest(request: Request) -> tuple[str, dict[str, Any]]:
+    dest_id, dest, _deleg = _require_portal_session(request)
     return dest_id, dest
+
+
+def _resolve_active_scope(
+    dest: dict[str, Any],
+    delegacao: dict[str, Any] | None,
+    requested_taxon: str = "",
+) -> tuple[str, bool]:
+    if delegacao and delegacao.get("escopo_taxon"):
+        return str(delegacao["escopo_taxon"]), True
+    return resolve_dest_taxon(dest, requested_taxon), False
 
 
 def _require_admin(request: Request) -> None:
@@ -259,8 +334,8 @@ def solicitar_link(request: Request, email: str = Form(...)):
 @app.get("/acesso/{token}")
 def acesso_magico(request: Request, token: str):
     with get_conn() as conn:
-        dest_id = verify_magic_token(conn, token)
-    if not dest_id:
+        info = verify_magic_token_info(conn, token)
+    if not info:
         return templates.TemplateResponse(
             request,
             "index.html",
@@ -275,7 +350,10 @@ def acesso_magico(request: Request, token: str):
     resp = RedirectResponse(url="/portal", status_code=303)
     resp.set_cookie(
         key=PORTAL_COOKIE,
-        value=sign_portal_session(dest_id),
+        value=sign_portal_session(
+            info["dest_id"],
+            delegation=info if info.get("escopo_taxon") else None,
+        ),
         max_age=SESSION_MAX_AGE,
         httponly=True,
         samesite="lax",
@@ -369,9 +447,10 @@ def portal_home(
     filtro_resposta: str = Query(""),
     page: int = Query(1, ge=1),
 ):
-    dest_id = verify_portal_session(request.cookies.get(PORTAL_COOKIE))
-    if not dest_id:
+    sess = verify_portal_session_info(request.cookies.get(PORTAL_COOKIE))
+    if not sess:
         return RedirectResponse(url="/", status_code=303)
+    dest_id = sess["dest_id"]
 
     with get_conn() as conn:
         dest = get_destinatario(conn, dest_id)
@@ -380,10 +459,34 @@ def portal_home(
         rodada = get_active_rodada(conn)
         hier = get_hierarquia_extra(conn)
         respostas_map = get_respostas_map(conn)
+        delegacao: dict[str, Any] | None = None
+        if sess.get("escopo_taxon"):
+            delegacao = {
+                "escopo_taxon": sess["escopo_taxon"],
+                "remetente_nome": dest.get("nome") or "",
+                "delegado_por_id": sess.get("delegado_por_id") or dest_id,
+                "delegado_nome": sess.get("delegado_nome") or "",
+                "delegado_email": sess.get("delegado_email") or "",
+                "delegado_nota": sess.get("delegado_nota") or "",
+            }
+        encaminhamentos = (
+            list_delegated_tokens(conn, dest_id)
+            if (dest.get("papel") == "coordenador_ctfb" and not delegacao)
+            else []
+        )
 
     parquet_path = _active_parquet(rodada)
-    taxon_ativo = resolve_dest_taxon(dest, taxon)
-    taxa_info = query_dest_taxa_options(parquet_path, dest, hier)
+    taxon_ativo, is_subtaxon = _resolve_active_scope(dest, delegacao, taxon)
+    taxa_info = (
+        None
+        if delegacao
+        else query_dest_taxa_options(parquet_path, dest, hier)
+    )
+    subtaxa_opcoes = (
+        query_dest_subtaxa(parquet_path, dest, hier)
+        if (dest.get("papel") == "coordenador_ctfb" and not delegacao)
+        else []
+    )
     chaves_dest_resp = {
         ch for ch, r in respostas_map.items() if r.get("destinatario_id") == dest_id
     }
@@ -392,6 +495,7 @@ def portal_home(
         dest,
         hier,
         taxon=taxon_ativo,
+        is_subtaxon=is_subtaxon,
         respostas_chaves=chaves_dest_resp,
     )
     max_prio = int((dest.get("resumo") or {}).get("max_prioritarias") or 300)
@@ -406,6 +510,7 @@ def portal_home(
         uf=uf,
         busca=busca,
         taxon=taxon_ativo,
+        is_subtaxon=is_subtaxon,
         page=page,
         per_page=50,
         max_prioritarias=max_prio,
@@ -427,10 +532,13 @@ def portal_home(
         "portal.html",
         {
             "dest": dest,
+            "delegacao": delegacao,
             "rodada": rodada,
             "summary": summary,
             "resultado": resultado,
             "taxa_info": taxa_info,
+            "subtaxa_opcoes": subtaxa_opcoes,
+            "encaminhamentos": encaminhamentos,
             "taxon": taxon_ativo,
             "aba": aba,
             "codigo": codigo,
@@ -460,14 +568,14 @@ def portal_tabela(
     filtro_resposta: str = Query(""),
     page: int = Query(1, ge=1),
 ):
-    dest_id, dest = _require_portal_dest(request)
+    dest_id, dest, delegacao = _require_portal_session(request)
     with get_conn() as conn:
         rodada = get_active_rodada(conn)
         hier = get_hierarquia_extra(conn)
         respostas_map = get_respostas_map(conn)
 
     parquet_path = _active_parquet(rodada)
-    taxon_ativo = resolve_dest_taxon(dest, taxon)
+    taxon_ativo, is_subtaxon = _resolve_active_scope(dest, delegacao, taxon)
     max_prio = int((dest.get("resumo") or {}).get("max_prioritarias") or 300)
     resultado = query_dest_recs(
         parquet_path,
@@ -480,6 +588,7 @@ def portal_tabela(
         uf=uf,
         busca=busca,
         taxon=taxon_ativo,
+        is_subtaxon=is_subtaxon,
         page=page,
         per_page=50,
         max_prioritarias=max_prio,
@@ -511,11 +620,11 @@ def portal_mapa_dados(
     codigo: str = Query(""),
     taxon: str = Query(""),
 ):
-    _dest_id, dest = _require_portal_dest(request)
+    _dest_id, dest, delegacao = _require_portal_session(request)
     with get_conn() as conn:
         rodada = get_active_rodada(conn)
         hier = get_hierarquia_extra(conn)
-    taxon_ativo = resolve_dest_taxon(dest, taxon)
+    taxon_ativo, is_subtaxon = _resolve_active_scope(dest, delegacao, taxon)
     pontos = query_map_points(
         _active_parquet(rodada),
         dest,
@@ -523,8 +632,166 @@ def portal_mapa_dados(
         codigo=codigo,
         limit=500,
         taxon=taxon_ativo,
+        is_subtaxon=is_subtaxon,
     )
     return JSONResponse({"pontos": pontos})
+
+
+@app.get("/portal/colecao/{tag_ipt}", response_class=HTMLResponse)
+def portal_colecao_meta(request: Request, tag_ipt: str):
+    _require_portal_session(request)
+    with get_conn() as conn:
+        meta = get_colecao_meta(conn, tag_ipt)
+    if not meta:
+        meta = {"tag_ipt": tag_ipt.strip(), "titulo": tag_ipt.strip()}
+    return templates.TemplateResponse(
+        request,
+        "_colecao_meta_modal.html",
+        {"meta": meta},
+    )
+
+
+@app.get("/portal/vouchers", response_class=HTMLResponse)
+def portal_vouchers(
+    request: Request,
+    chave: str = Query(...),
+    colecao: str = Query(""),
+):
+    _dest_id, dest, delegacao = _require_portal_session(request)
+    with get_conn() as conn:
+        rodada = get_active_rodada(conn)
+        hier = get_hierarquia_extra(conn)
+        parquet_path = _active_parquet(rodada)
+        taxon_ativo, is_subtaxon = _resolve_active_scope(dest, delegacao, "")
+        rec = query_single_rec_for_dest(
+            parquet_path,
+            dest,
+            hier,
+            chave,
+            taxon=taxon_ativo,
+            is_subtaxon=is_subtaxon,
+        )
+        if not rec:
+            raise HTTPException(
+                status_code=403,
+                detail="Item não encontrado no seu conjunto de recomendações.",
+            )
+        vouchers = query_vouchers_for_chave(parquet_path, chave, colecao=colecao)
+        for v in vouchers:
+            cm = get_colecao_meta(conn, v.get("colecao") or "")
+            v["url_ipt"] = (cm or {}).get("url_ipt") or ""
+    return templates.TemplateResponse(
+        request,
+        "_vouchers_item.html",
+        {"rec": rec, "vouchers": vouchers},
+    )
+
+
+@app.get("/portal/buscar-coordenador")
+def portal_buscar_coordenador(request: Request, q: str = Query("")):
+    _dest_id, dest, delegacao = _require_portal_session(request)
+    if delegacao or dest.get("papel") != "coordenador_ctfb":
+        raise HTTPException(status_code=403, detail="Recurso restrito a coordenadores CTFB.")
+    with get_conn() as conn:
+        matches = search_coordenadores_ctfb(conn, q, limit=8)
+    return JSONResponse({"coordenadores": matches})
+
+
+@app.post("/portal/encaminhar", response_class=HTMLResponse)
+def portal_encaminhar(
+    request: Request,
+    subgrupo: str = Form(...),
+    email: str = Form(...),
+    nome: str = Form(...),
+    nota: str = Form(""),
+    valid_days: int = Form(60),
+):
+    dest_id, dest, delegacao = _require_portal_session(request)
+    if delegacao or dest.get("papel") != "coordenador_ctfb":
+        raise HTTPException(status_code=403, detail="Apenas coordenadores CTFB podem encaminhar subgrupos.")
+
+    sub_clean = subgrupo.strip()
+    email_clean = email.strip()
+    nome_clean = nome.strip()
+    nota_clean = nota.strip()
+    days = max(7, min(int(valid_days or 60), 180))
+
+    with get_conn() as conn:
+        rodada = get_active_rodada(conn)
+        hier = get_hierarquia_extra(conn)
+        parquet_path = _active_parquet(rodada)
+
+        erro = ""
+        novo_link = ""
+        email_enviado = False
+
+        if not sub_clean or not email_clean or "@" not in email_clean:
+            erro = "Informe um subgrupo taxonômico e um e-mail válido."
+        else:
+            # Verifica se o subgrupo realmente pertence ao escopo deste coordenador
+            check = query_dest_summary(
+                parquet_path,
+                dest,
+                hier,
+                taxon=sub_clean,
+                is_subtaxon=True,
+            )
+            allowed_exact = {t.lower() for t in (dest.get("taxa") or [])}
+            if check["total_aberto"] == 0 and sub_clean.lower() not in allowed_exact:
+                erro = (
+                    f"Nenhum item em aberto encontrado para '{sub_clean}' dentro dos seus grupos "
+                    f"({', '.join(dest.get('taxa') or [])})."
+                )
+            else:
+                raw_token = create_magic_token(
+                    conn,
+                    dest_id,
+                    valid_days=days,
+                    rotulo=f"encaminhado:{sub_clean}",
+                    escopo_taxon=sub_clean,
+                    delegado_por_id=dest_id,
+                    delegado_nome=nome_clean,
+                    delegado_email=email_clean,
+                    delegado_nota=nota_clean,
+                )
+                novo_link = f"{_public_base_url(request)}/acesso/{raw_token}"
+                email_enviado = _send_delegation_email(
+                    email_clean,
+                    nome_clean,
+                    dest.get("nome") or "Coordenação CTFB",
+                    sub_clean,
+                    nota_clean,
+                    novo_link,
+                )
+        encaminhamentos = list_delegated_tokens(conn, dest_id)
+
+    return templates.TemplateResponse(
+        request,
+        "_encaminhamentos_lista.html",
+        {
+            "erro": erro,
+            "novo_link": novo_link,
+            "novo_subgrupo": sub_clean,
+            "novo_dest_nome": nome_clean,
+            "email_enviado": email_enviado,
+            "encaminhamentos": encaminhamentos,
+        },
+    )
+
+
+@app.post("/portal/encaminhar/{token_id}/revogar", response_class=HTMLResponse)
+def portal_revogar_encaminhamento(request: Request, token_id: int):
+    dest_id, dest, delegacao = _require_portal_session(request)
+    if delegacao or dest.get("papel") != "coordenador_ctfb":
+        raise HTTPException(status_code=403)
+    with get_conn() as conn:
+        revoke_delegated_token(conn, token_id, dest_id)
+        encaminhamentos = list_delegated_tokens(conn, dest_id)
+    return templates.TemplateResponse(
+        request,
+        "_encaminhamentos_lista.html",
+        {"encaminhamentos": encaminhamentos},
+    )
 
 
 @app.post("/portal/responder", response_class=HTMLResponse)
@@ -534,11 +801,19 @@ def portal_responder(
     resposta: str = Form(""),
     justificativa: str = Form(""),
 ):
-    dest_id, dest = _require_portal_dest(request)
+    dest_id, dest, delegacao = _require_portal_session(request)
+    taxon_ativo, is_subtaxon = _resolve_active_scope(dest, delegacao, "")
     with get_conn() as conn:
         rodada = get_active_rodada(conn)
         hier = get_hierarquia_extra(conn)
-        rec = query_single_rec_for_dest(_active_parquet(rodada), dest, hier, chave)
+        rec = query_single_rec_for_dest(
+            _active_parquet(rodada),
+            dest,
+            hier,
+            chave,
+            taxon=taxon_ativo,
+            is_subtaxon=is_subtaxon,
+        )
         if not rec:
             raise HTTPException(
                 status_code=403,
@@ -550,6 +825,11 @@ def portal_responder(
         else:
             if resposta not in RESPOSTAS_VALIDAS:
                 raise HTTPException(status_code=400, detail="Opção de resposta inválida.")
+            fonte_resp = (
+                f"portal_web:delegado:{delegacao['delegado_email'] or delegacao['delegado_nome']}"
+                if delegacao
+                else f"portal_web:{dest_id}"
+            )
             upsert_resposta(
                 conn,
                 chave=chave,
@@ -561,7 +841,7 @@ def portal_responder(
                 destino=rec.get("destino"),
                 nome_publicado=rec.get("nome_publicado") or rec.get("taxon"),
                 nome_ctfb=rec.get("nome_ctfb"),
-                fonte=f"portal_web:{dest_id}",
+                fonte=fonte_resp,
             )
             salvo = {
                 "resposta": resposta,
@@ -577,7 +857,9 @@ def portal_responder(
 
 @app.post("/portal/periodicidade", response_class=HTMLResponse)
 def portal_periodicidade(request: Request, periodicidade: str = Form(...)):
-    dest_id, _dest = _require_portal_dest(request)
+    dest_id, _dest, delegacao = _require_portal_session(request)
+    if delegacao:
+        raise HTTPException(status_code=403, detail="Link encaminhado não altera periodicidade.")
     if periodicidade not in PERIODICIDADES_VALIDAS:
         raise HTTPException(status_code=400, detail="Periodicidade inválida.")
     with get_conn() as conn:
@@ -592,7 +874,7 @@ def portal_periodicidade(request: Request, periodicidade: str = Form(...)):
 def portal_download(request: Request, kind: str, taxon: str = Query("")):
     if kind not in ("xlsx", "html"):
         raise HTTPException(status_code=404)
-    dest_id, dest = _require_portal_dest(request)
+    dest_id, dest, delegacao = _require_portal_session(request)
     with get_conn() as conn:
         rodada = get_active_rodada(conn)
         hier = get_hierarquia_extra(conn)
@@ -603,7 +885,7 @@ def portal_download(request: Request, kind: str, taxon: str = Query("")):
     if not parquet_path.exists():
         raise HTTPException(status_code=404, detail="Dados da rodada não encontrados.")
 
-    taxon_ativo = resolve_dest_taxon(dest, taxon)
+    taxon_ativo, is_subtaxon = _resolve_active_scope(dest, delegacao, taxon)
     max_prio = int((dest.get("resumo") or {}).get("max_prioritarias") or 300)
     if kind == "xlsx":
         data = build_xlsx_bytes(
@@ -614,6 +896,7 @@ def portal_download(request: Request, kind: str, taxon: str = Query("")):
             rodada,
             max_prioritarias=max_prio,
             taxon=taxon_ativo,
+            is_subtaxon=is_subtaxon,
         )
         slug_tax = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in taxon_ativo).strip("_")
         sufixo = f"_{slug_tax}" if slug_tax else ""
@@ -632,6 +915,7 @@ def portal_download(request: Request, kind: str, taxon: str = Query("")):
         rodada,
         max_prioritarias=max_prio,
         taxon=taxon_ativo,
+        is_subtaxon=is_subtaxon,
     )
     return templates.TemplateResponse(request, "relatorio_imprimivel.html", ctx)
 

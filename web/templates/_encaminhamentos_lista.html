@@ -1,0 +1,63 @@
+<div class="space-y-3 text-xs">
+  {% if erro %}
+  <div class="rounded-lg border border-red-200 bg-red-50 p-2.5 text-red-800">{{ erro }}</div>
+  {% endif %}
+
+  {% if novo_link %}
+  <div class="rounded-lg border border-emerald-300 bg-emerald-50 p-3 space-y-2">
+    <div class="flex items-center justify-between gap-2">
+      <span class="font-semibold text-emerald-900">
+        Link gerado para <strong>{{ novo_subgrupo }}</strong>
+        {% if novo_dest_nome %}({{ novo_dest_nome }}){% endif %}
+      </span>
+      {% if email_enviado %}
+      <span class="rounded-full bg-emerald-200 px-2 py-0.5 text-[11px] font-medium text-emerald-900">E-mail enviado</span>
+      {% endif %}
+    </div>
+    <div class="flex items-center gap-2">
+      <input type="text" readonly value="{{ novo_link }}"
+        class="flex-1 rounded border border-emerald-300 bg-white px-2 py-1 font-mono text-[11px] text-slate-800">
+      <button type="button" onclick='copiarTexto(this, {{ novo_link | tojson }})'
+        class="rounded bg-emerald-700 px-3 py-1 font-medium text-white hover:bg-emerald-800">
+        Copiar link
+      </button>
+    </div>
+    <p class="text-[11px] text-emerald-800">
+      Quem abrir este link verá apenas as recomendações de <strong>{{ novo_subgrupo }}</strong>, sem precisar de senha.
+    </p>
+  </div>
+  {% endif %}
+
+  {% if encaminhamentos %}
+  <div class="space-y-1.5">
+    <h4 class="font-semibold text-slate-700">Encaminhamentos recentes ({{ encaminhamentos | length }})</h4>
+    <div class="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white max-h-48 overflow-y-auto">
+      {% for enc in encaminhamentos %}
+      <div class="p-2.5 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="rounded bg-indigo-100 px-1.5 py-0.5 font-medium text-indigo-800">{{ enc.escopo_taxon }}</span>
+            <span class="font-medium text-slate-900">{{ enc.delegado_nome or enc.delegado_email or 'Especialista' }}</span>
+            {% if enc.delegado_email %}<span class="text-slate-500">({{ enc.delegado_email }})</span>{% endif %}
+            {% if not enc.ativo %}<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">Revogado/Expirado</span>{% endif %}
+          </div>
+          {% if enc.delegado_nota %}<p class="text-[11px] text-slate-600 truncate mt-0.5">“{{ enc.delegado_nota }}”</p>{% endif %}
+          <p class="text-[10px] text-slate-400">
+            Criado em {{ enc.criado_em[:10] }}{% if enc.ultimo_uso_em %} · Acessado em {{ enc.ultimo_uso_em[:10] }}{% else %} · Ainda não acessado{% endif %}
+          </p>
+        </div>
+        {% if enc.ativo %}
+        <button type="button"
+          hx-post="/portal/encaminhar/{{ enc.id }}/revogar"
+          hx-target="#encaminhamentos-resultado"
+          hx-swap="innerHTML"
+          class="shrink-0 rounded border border-red-200 px-2 py-1 text-[11px] text-red-700 hover:bg-red-50">
+          Revogar
+        </button>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>

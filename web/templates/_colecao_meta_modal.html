@@ -1,0 +1,70 @@
+<div class="space-y-3 text-xs text-slate-700">
+  <div>
+    <span class="inline-block rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700">{{ meta.tag_ipt }}</span>
+    <h4 class="mt-1 text-base font-bold text-slate-900">{{ meta.titulo or meta.tag_ipt }}</h4>
+    {% if meta.instituicao %}
+    <p class="text-slate-600">{{ meta.instituicao }}</p>
+    {% endif %}
+  </div>
+
+  <dl class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3">
+    {% if meta.institutionCode or meta.collectionCode %}
+    <div>
+      <dt class="text-[11px] text-slate-500">Códigos (DwC)</dt>
+      <dd class="font-mono font-medium text-slate-900">{{ [meta.institutionCode, meta.collectionCode] | select | join(" / ") }}</dd>
+    </div>
+    {% endif %}
+    {% if meta.local %}
+    <div>
+      <dt class="text-[11px] text-slate-500">Localidade</dt>
+      <dd class="font-medium text-slate-900">{{ meta.local }}</dd>
+    </div>
+    {% endif %}
+    {% if meta.curador %}
+    <div>
+      <dt class="text-[11px] text-slate-500">Curador(a) / Contato</dt>
+      <dd class="font-medium text-slate-900">{{ meta.curador }}</dd>
+    </div>
+    {% endif %}
+    {% if meta.email %}
+    <div>
+      <dt class="text-[11px] text-slate-500">E-mail de contato</dt>
+      <dd>
+        <a href="mailto:{{ meta.email }}" class="font-medium text-emerald-700 hover:underline">{{ meta.email }}</a>
+      </dd>
+    </div>
+    {% endif %}
+    {% if meta.data_publicacao %}
+    <div>
+      <dt class="text-[11px] text-slate-500">Última publicação IPT</dt>
+      <dd class="font-medium text-slate-900">{{ meta.data_publicacao }}</dd>
+    </div>
+    {% endif %}
+    {% if meta.n_registros %}
+    <div>
+      <dt class="text-[11px] text-slate-500">Registros ingeridos</dt>
+      <dd class="font-medium text-slate-900">{{ meta.n_registros | fmt_int }}</dd>
+    </div>
+    {% endif %}
+  </dl>
+
+  <div class="flex flex-wrap items-center gap-3 pt-1">
+    {% if meta.url_ipt %}
+    <a href="{{ meta.url_ipt }}" target="_blank" rel="noopener"
+      class="inline-flex items-center gap-1 rounded-lg bg-indigo-700 px-3 py-1.5 font-medium text-white hover:bg-indigo-800">
+      Abrir coleção no IPT ↗
+    </a>
+    {% endif %}
+    {% if meta.url_gbif %}
+    <a href="{{ meta.url_gbif }}" target="_blank" rel="noopener"
+      class="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 font-medium text-emerald-800 hover:bg-emerald-100">
+      Ver dataset no GBIF ↗
+    </a>
+    {% endif %}
+    {% if not meta.url_ipt and not meta.url_gbif and not meta.curador and not meta.local %}
+    <p class="text-slate-500">
+      Metadados detalhados (EML) ainda não foram carregados para esta sigla nesta rodada.
+    </p>
+    {% endif %}
+  </div>
+</div>

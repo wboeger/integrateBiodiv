@@ -51,6 +51,7 @@ COLS_PLANILHA: list[str] = [
     "n_localidades",
     "n_especies",
     "colecoes",
+    "numeros_catalogo",
     "exemplos",
     "detalhe",
     "atualidade",
@@ -111,9 +112,15 @@ def _header_name(col: str) -> str:
     return "estado" if col == "estado_dest" else col
 
 
-def _titulo_dest(dest: dict[str, Any], rodada: dict[str, Any] | None, taxon: str = "") -> str:
+def _titulo_dest(
+    dest: dict[str, Any],
+    rodada: dict[str, Any] | None,
+    taxon: str = "",
+    *,
+    is_subtaxon: bool = False,
+) -> str:
     eh_ctfb = dest.get("papel") == "coordenador_ctfb"
-    taxon_sel = resolve_dest_taxon(dest, taxon)
+    taxon_sel = taxon.strip() if is_subtaxon else resolve_dest_taxon(dest, taxon)
     if eh_ctfb:
         rotulo_dest = f"CTFB: {taxon_sel}" if taxon_sel else f"CTFB: {', '.join(dest.get('taxa') or [])}"
     else:
@@ -131,12 +138,14 @@ def build_xlsx_bytes(
     rodada: dict[str, Any] | None,
     max_prioritarias: int = 300,
     taxon: str = "",
+    *,
+    is_subtaxon: bool = False,
 ) -> bytes:
     """Gera a planilha .xlsx completa sob demanda em modo streaming (write_only)."""
     wb = Workbook(write_only=True)
     used_titles: set[str] = set()
-    taxon_sel = resolve_dest_taxon(dest, taxon)
-    titulo = _titulo_dest(dest, rodada, taxon=taxon_sel)
+    taxon_sel = taxon.strip() if is_subtaxon else resolve_dest_taxon(dest, taxon)
+    titulo = _titulo_dest(dest, rodada, taxon=taxon_sel, is_subtaxon=is_subtaxon)
 
     ws_res = wb.create_sheet(_safe_sheet_title("Resumo", used_titles))
     ws_res.append([titulo])
@@ -167,7 +176,9 @@ def build_xlsx_bytes(
     try:
         cols = _parquet_columns(con, parquet_path)
         norm_sel = _normalized_select(cols)
-        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra, taxon_filtro=taxon_sel)
+        where_sql, where_params = _dest_scope_sql(
+            dest, hierarquia_extra, taxon_filtro=taxon_sel, is_subtaxon=is_subtaxon
+        )
         est_expr, est_params = _estado_dest_expr(dest)
 
         # Materializa apenas o subconjunto deste destinatário uma única vez (evita re-escanear o Parquet a cada aba)
@@ -185,6 +196,42 @@ def build_xlsx_bytes(
             f"CREATE TEMP TABLE scoped_dest AS SELECT *, {est_expr} AS estado_dest FROM scoped",
             est_params,
         )
+
+        # Completa numeros_catalogo para registros de coleção (destino: catalogNumber) e via vouchers.parquet para CTFB
+        con.execute(
+            """
+            UPDATE scoped_dest
+            SET numeros_catalogo = destino || ': ' || trim(catalogNumber)
+            WHERE tipo_destino = 'colecao'
+              AND trim(coalesce(numeros_catalogo, '')) = ''
+              AND trim(coalesce(catalogNumber, '')) != ''
+            """
+        )
+        v_path = parquet_path.parent / "vouchers.parquet"
+        if v_path.exists():
+            con.execute(
+                """
+                WITH v_col AS (
+                    SELECT chave,
+                           colecao,
+                           string_agg(DISTINCT coalesce(nullif(trim(catalogNumber), ''), trim(occurrenceID)), ', ') AS cats
+                    FROM read_parquet(?)
+                    WHERE trim(coalesce(catalogNumber, '')) != '' OR trim(coalesce(occurrenceID, '')) != ''
+                    GROUP BY chave, colecao
+                ),
+                v_agg AS (
+                    SELECT chave, string_agg(colecao || ': ' || cats, '; ' ORDER BY colecao) AS nc
+                    FROM v_col
+                    GROUP BY chave
+                )
+                UPDATE scoped_dest
+                SET numeros_catalogo = v_agg.nc
+                FROM v_agg
+                WHERE scoped_dest.chave = v_agg.chave
+                  AND trim(coalesce(scoped_dest.numeros_catalogo, '')) = ''
+                """,
+                [str(v_path)],
+            )
 
         # 1) Resumo por código e estado
         res_rows = con.execute(
@@ -318,12 +365,16 @@ def build_report_context(
     rodada: dict[str, Any] | None,
     max_prioritarias: int = 300,
     taxon: str = "",
+    *,
+    is_subtaxon: bool = False,
 ) -> dict[str, Any]:
     """Monta os dados do relatório HTML imprimível (espelha relatorio_destinatario.qmd)."""
-    taxon_sel = resolve_dest_taxon(dest, taxon)
-    summary = query_dest_summary(parquet_path, dest, hierarquia_extra, taxon=taxon_sel)
+    taxon_sel = taxon.strip() if is_subtaxon else resolve_dest_taxon(dest, taxon)
+    summary = query_dest_summary(
+        parquet_path, dest, hierarquia_extra, taxon=taxon_sel, is_subtaxon=is_subtaxon
+    )
     eh_ctfb = dest.get("papel") == "coordenador_ctfb"
-    titulo = _titulo_dest(dest, rodada, taxon=taxon_sel)
+    titulo = _titulo_dest(dest, rodada, taxon=taxon_sel, is_subtaxon=is_subtaxon)
 
     destaques: list[dict[str, Any]] = []
     n_especies_lacuna = 0
@@ -334,7 +385,9 @@ def build_report_context(
         try:
             cols = _parquet_columns(con, parquet_path)
             norm_sel = _normalized_select(cols)
-            where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra, taxon_filtro=taxon_sel)
+            where_sql, where_params = _dest_scope_sql(
+                dest, hierarquia_extra, taxon_filtro=taxon_sel, is_subtaxon=is_subtaxon
+            )
             est_expr, est_params = _estado_dest_expr(dest)
             con.execute(
                 f"""

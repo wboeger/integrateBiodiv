@@ -130,6 +130,109 @@ function copiarTexto(btn, texto) {
   });
 }
 
+async function abrirMetaColecao(tagIpt) {
+  const modal = document.getElementById("modal-colecao");
+  const corpo = document.getElementById("modal-colecao-corpo");
+  if (!modal || !corpo) return;
+  corpo.innerHTML = '<p class="text-xs text-slate-500">Carregando metadados...</p>';
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  try {
+    const resp = await fetch(`/portal/colecao/${encodeURIComponent(tagIpt)}`);
+    if (!resp.ok) {
+      corpo.innerHTML = '<p class="text-xs text-red-700">Não foi possível carregar os metadados desta coleção.</p>';
+      return;
+    }
+    corpo.innerHTML = await resp.text();
+  } catch (_err) {
+    corpo.innerHTML = '<p class="text-xs text-red-700">Erro de rede ao consultar metadados.</p>';
+  }
+}
+
+function fecharMetaColecao() {
+  const modal = document.getElementById("modal-colecao");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+}
+
+function abrirModalEncaminhar() {
+  const modal = document.getElementById("modal-encaminhar");
+  if (modal) {
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  }
+}
+
+function fecharModalEncaminhar() {
+  const modal = document.getElementById("modal-encaminhar");
+  if (modal) {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+}
+
+let _coordTimer = null;
+function buscarCoordenadorPorEmail(val) {
+  const box = document.getElementById("enc-coord-sugestoes");
+  if (!box) return;
+  const q = (val || "").trim();
+  if (_coordTimer) clearTimeout(_coordTimer);
+  if (q.length < 3) {
+    box.classList.add("hidden");
+    box.innerHTML = "";
+    return;
+  }
+  _coordTimer = setTimeout(async () => {
+    try {
+      const resp = await fetch(`/portal/buscar-coordenador?q=${encodeURIComponent(q)}`);
+      if (!resp.ok) return;
+      const data = await resp.json();
+      const items = data.coordenadores || [];
+      if (items.length === 0) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = "";
+      for (const c of items) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full text-left px-2.5 py-1.5 hover:bg-indigo-100 flex items-center justify-between gap-2";
+        const info = document.createElement("span");
+        info.innerHTML = `<strong>${c.nome}</strong> <span class="text-slate-600">(${c.email})</span>`;
+        const tag = document.createElement("span");
+        tag.className = "rounded bg-white px-1.5 py-0.5 text-[10px] text-indigo-800 border border-indigo-200";
+        tag.textContent = c.taxa ? `CTFB: ${c.taxa}` : "CTFB";
+        btn.appendChild(info);
+        btn.appendChild(tag);
+        btn.addEventListener("click", () => {
+          document.getElementById("enc-email").value = c.email || "";
+          document.getElementById("enc-nome").value = c.nome || "";
+          box.classList.add("hidden");
+        });
+        box.appendChild(btn);
+      }
+      // Se houver correspondência exata de e-mail, preenche o nome automaticamente
+      const exact = items.find((c) => (c.email || "").toLowerCase() === q.toLowerCase());
+      if (exact) {
+        const nomeEl = document.getElementById("enc-nome");
+        if (nomeEl && !nomeEl.value.trim()) {
+          nomeEl.value = exact.nome || "";
+        }
+      }
+      box.classList.remove("hidden");
+    } catch (_err) {
+      // ignora erro de rede temporário
+    }
+  }, 220);
+}
+
 document.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape") fecharMapaModal();
+  if (ev.key === "Escape") {
+    fecharMapaModal();
+    fecharMetaColecao();
+    fecharModalEncaminhar();
+  }
 });

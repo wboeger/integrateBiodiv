@@ -40,16 +40,45 @@
 
         <div class="text-sm text-slate-900">
           {% if eh_ctfb %}
-            <span class="font-semibold italic">{{ item.taxon or item.nome_ctfb or item.nome_publicado or '—' }}</span>
-            {% if item.familia %}<span class="text-xs text-slate-500">({{ item.familia }})</span>{% endif %}
-            <div class="text-xs text-slate-600 mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5">
-              {% if item.colecoes %}<span><strong>Coleções:</strong> {{ item.colecoes }}</span>{% endif %}
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              {% if item.codigo != 'CTFB-05' %}
+              <button type="button"
+                hx-get="/portal/vouchers?chave={{ item.chave | urlencode }}"
+                hx-target="#vouchers-box-{{ loop.index }}"
+                hx-swap="innerHTML"
+                title="Clique para ver os espécimes-testemunho nas coleções de origem"
+                class="font-semibold italic text-left text-indigo-900 hover:text-indigo-700 hover:underline cursor-pointer">
+                {{ item.taxon or item.nome_ctfb or item.nome_publicado or '—' }}
+              </button>
+              {% else %}
+              <span class="font-semibold italic">{{ item.taxon or item.nome_ctfb or item.nome_publicado or '—' }}</span>
+              {% endif %}
+              {% if item.familia and item.codigo != 'CTFB-05' %}<span class="text-xs text-slate-500">({{ item.familia }})</span>{% endif %}
+            </div>
+            <div class="text-xs text-slate-600 mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+              {% if item.colecoes_lista %}
+              <span class="inline-flex flex-wrap items-center gap-1">
+                <strong>Coleções:</strong>
+                {% for col_tag in item.colecoes_lista %}
+                <button type="button" onclick='abrirMetaColecao({{ col_tag | tojson }})'
+                  title="Clique para ver metadados da coleção {{ col_tag }} (nome, instituição, local, curador, contato)"
+                  class="rounded bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 font-mono text-[11px] text-indigo-900 hover:bg-indigo-100 hover:border-indigo-300 cursor-pointer">
+                  {{ col_tag }}
+                </button>
+                {% endfor %}
+              </span>
+              {% endif %}
               {% if item.n_instituicoes %}<span><strong>Instituições:</strong> {{ item.n_instituicoes }}</span>{% endif %}
               {% if item.n_localidades %}<span><strong>Localidades:</strong> {{ item.n_localidades }}</span>{% endif %}
               {% if item.n_registros %}<span><strong>Registros:</strong> {{ item.n_registros | fmt_int }}</span>{% endif %}
               {% if item.n_especies %}<span><strong>Espécies sem registro:</strong> {{ item.n_especies | fmt_int }}</span>{% endif %}
               {% if item.gbif_outros_conjuntos is not none %}<span><strong>Outros conjuntos GBIF:</strong> {{ item.gbif_outros_conjuntos }}</span>{% endif %}
             </div>
+            {% if item.numeros_catalogo %}
+            <div class="text-[11px] text-slate-600 mt-1">
+              <strong>Nº de catálogo:</strong> <span class="font-mono text-slate-700">{{ item.numeros_catalogo }}</span>
+            </div>
+            {% endif %}
           {% else %}
             <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               {% if item.catalogNumber or item.occurrenceID %}
@@ -78,6 +107,15 @@
           {% if item.gbif_issues %}
           <span class="font-mono text-[11px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded">{{ item.gbif_issues }}</span>
           {% endif %}
+          {% if eh_ctfb and item.codigo != 'CTFB-05' %}
+          <button type="button"
+            hx-get="/portal/vouchers?chave={{ item.chave | urlencode }}"
+            hx-target="#vouchers-box-{{ loop.index }}"
+            hx-swap="innerHTML"
+            class="text-indigo-700 hover:underline font-medium">
+            Ver dados do material nas coleções
+          </button>
+          {% endif %}
           {% if item.link_gbif %}
           <a href="{{ item.link_gbif }}" target="_blank" rel="noopener" class="text-emerald-700 hover:underline font-medium">
             Ver no GBIF ↗
@@ -94,6 +132,9 @@
           </button>
           {% endif %}
         </div>
+        {% if eh_ctfb and item.codigo != 'CTFB-05' %}
+        <div id="vouchers-box-{{ loop.index }}" class="vouchers-box"></div>
+        {% endif %}
       </div>
 
       <!-- Formulário de resposta inline -->

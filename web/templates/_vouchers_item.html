@@ -1,0 +1,85 @@
+<div class="mt-2 rounded-lg border border-slate-200 bg-slate-50/90 p-3 text-xs space-y-2">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <span class="font-semibold text-slate-800">
+      Dados do material nas coleções de origem
+      {% if vouchers %}({{ vouchers | length }} espécime{% if vouchers | length != 1 %}s{% endif %} exibido{% if vouchers | length != 1 %}s{% endif %}){% endif %}
+    </span>
+    <button type="button" onclick="this.closest('.vouchers-box').innerHTML=''"
+      class="text-slate-500 hover:text-slate-800 text-[11px] underline">
+      Fechar
+    </button>
+  </div>
+
+  {% if not vouchers %}
+  <p class="text-slate-500">
+    Nenhum espécime-testemunho detalhado disponível para este item nesta rodada.
+    {% if rec.colecoes_lista %}
+    Clique nas siglas das coleções acima para ver os metadados e links de acesso ao IPT/GBIF.
+    {% endif %}
+  </p>
+  {% else %}
+  <div class="space-y-2 max-h-80 overflow-y-auto pr-1">
+    {% for v in vouchers %}
+    <div class="rounded border border-slate-200 bg-white p-2.5 space-y-1">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick='abrirMetaColecao({{ v.colecao | tojson }})'
+          class="rounded bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 font-mono text-[11px] font-medium text-indigo-800 hover:bg-indigo-100">
+          {{ v.colecao }}
+        </button>
+        {% if v.institutionCode or v.collectionCode %}
+        <span class="text-slate-500 font-mono text-[11px]">
+          {{ [v.institutionCode, v.collectionCode] | select | join(" / ") }}
+        </span>
+        {% endif %}
+        {% if v.catalogNumber %}
+        <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono font-semibold text-slate-800">
+          Cat.: {{ v.catalogNumber }}
+        </span>
+        {% elif v.occurrenceID %}
+        <span class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-700">
+          ID: {{ v.occurrenceID }}
+        </span>
+        {% endif %}
+        {% if v.typeStatus %}
+        <span class="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
+          Tipo: {{ v.typeStatus }}
+        </span>
+        {% endif %}
+      </div>
+
+      <div class="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-slate-700">
+        {% if v.scientificName %}<span><strong>Nome publicado:</strong> <em>{{ v.scientificName }}</em></span>{% endif %}
+        {% set loc_parts = [v.locality, v.municipality, v.stateProvince or v.uf] | select | list %}
+        {% if loc_parts %}<span><strong>Localidade:</strong> {{ loc_parts | join(", ") }}</span>{% endif %}
+        {% if v.eventDate or v.year %}<span><strong>Data:</strong> {{ v.eventDate or v.year }}</span>{% endif %}
+        {% if v.recordedBy %}<span><strong>Coletor:</strong> {{ v.recordedBy }}</span>{% endif %}
+        {% if v.identifiedBy %}<span><strong>Determinador:</strong> {{ v.identifiedBy }}{% if v.dateIdentified %} ({{ v.dateIdentified }}){% endif %}</span>{% endif %}
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 text-[11px] pt-0.5">
+        {% if v.tem_mapa %}
+        <button type="button" onclick="abrirMapaItem(this)"
+          data-lat="{{ v.lat }}" data-lon="{{ v.lon }}"
+          data-titulo="{{ v.colecao }} · {{ v.catalogNumber or v.occurrenceID or '' }}"
+          data-detalhe="{{ [v.scientificName, v.municipality, v.stateProvince or v.uf] | select | join(' — ') }}"
+          data-gbif="{{ v.link_gbif or '' }}"
+          class="text-sky-700 hover:underline font-medium">
+          Mapa ({{ "%.3f"|format(v.lat) }}, {{ "%.3f"|format(v.lon) }})
+        </button>
+        {% endif %}
+        {% if v.link_gbif %}
+        <a href="{{ v.link_gbif }}" target="_blank" rel="noopener" class="text-emerald-700 hover:underline font-medium">
+          Registro no GBIF ↗
+        </a>
+        {% endif %}
+        {% if v.url_ipt %}
+        <a href="{{ v.url_ipt }}" target="_blank" rel="noopener" class="text-indigo-700 hover:underline font-medium">
+          Recurso IPT ↗
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>

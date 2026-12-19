@@ -72,6 +72,7 @@ OPTIONAL_COLS_TYPES: dict[str, str] = {
     "n_localidades": "BIGINT",
     "n_especies": "BIGINT",
     "colecoes": "VARCHAR",
+    "numeros_catalogo": "VARCHAR",
     "exemplos": "VARCHAR",
     "detalhe": "VARCHAR",
     "confianca": "VARCHAR",
@@ -169,11 +170,14 @@ def _dest_scope_sql(
     dest: dict[str, Any],
     hierarquia_extra: list[tuple[str, str]],
     taxon_filtro: str = "",
+    *,
+    is_subtaxon: bool = False,
 ) -> tuple[str, list[Any]]:
     """Constrói cláusula WHERE para o escopo do destinatário (curador ou CTFB)."""
     papel = dest.get("papel", "curador")
     params: list[Any] = []
-    taxon_sel = resolve_dest_taxon(dest, taxon_filtro)
+    raw_sel = (taxon_filtro or "").strip()
+    taxon_sel = raw_sel if is_subtaxon else resolve_dest_taxon(dest, raw_sel)
 
     if papel == "curador":
         tags = [t for t in dest.get("tags_ipt", []) if t]
@@ -188,13 +192,25 @@ def _dest_scope_sql(
             clause += f" AND {t_sql}"
             params.extend(t_params)
     else:
-        alvos = [taxon_sel] if taxon_sel else dest.get("taxa", [])
-        taxa = expand_target_taxa(alvos, hierarquia_extra)
-        if not taxa:
+        base_taxa = expand_target_taxa(dest.get("taxa", []), hierarquia_extra)
+        if not base_taxa:
             return "1 = 0", []
-        t_sql, t_params = _taxon_match_sql(taxa)
-        clause = f"tipo_destino = 'ctfb' AND {t_sql}"
-        params.extend(t_params)
+        if is_subtaxon and taxon_sel:
+            # Intersecta estritamente o escopo do coordenador com o subgrupo delegado (ex.: Ixodidae)
+            base_sql, base_params = _taxon_match_sql(base_taxa)
+            sub_taxa = expand_target_taxa([taxon_sel], hierarquia_extra)
+            sub_sql, sub_params = _taxon_match_sql(sub_taxa)
+            clause = f"tipo_destino = 'ctfb' AND {base_sql} AND {sub_sql}"
+            params.extend(base_params)
+            params.extend(sub_params)
+        else:
+            alvos = [taxon_sel] if taxon_sel else dest.get("taxa", [])
+            taxa = expand_target_taxa(alvos, hierarquia_extra)
+            if not taxa:
+                return "1 = 0", []
+            t_sql, t_params = _taxon_match_sql(taxa)
+            clause = f"tipo_destino = 'ctfb' AND {t_sql}"
+            params.extend(t_params)
 
     # Exclui itens já encerrados em rodadas anteriores (espelha R/recomendacoes.R)
     clause += " AND coalesce(estado, 'nova') NOT IN ('nao_adotada', 'ja_corrigida_base_interna')"
@@ -242,6 +258,9 @@ def _clean_row(row: dict[str, Any]) -> dict[str, Any]:
         f"https://www.gbif.org/occurrence/{gbif_id}" if gbif_id else None
     )
     out["rotulo_codigo"] = ROTULOS_CODIGO.get(out.get("codigo") or "", out.get("codigo") or "")
+    out["colecoes_lista"] = [
+        c.strip() for c in str(out.get("colecoes") or "").split(";") if c.strip()
+    ]
     out["tem_mapa"] = (
         out.get("lat") is not None
         and out.get("lon") is not None
@@ -401,6 +420,7 @@ def query_dest_summary(
     hierarquia_extra: list[tuple[str, str]],
     *,
     taxon: str = "",
+    is_subtaxon: bool = False,
     respostas_chaves: set[str] | None = None,
 ) -> dict[str, Any]:
     """Calcula contagens por código/confiança/estado e alertas de carga."""
@@ -418,7 +438,9 @@ def query_dest_summary(
     try:
         cols = _parquet_columns(con, parquet_path)
         norm_sel = _normalized_select(cols)
-        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra, taxon_filtro=taxon)
+        where_sql, where_params = _dest_scope_sql(
+            dest, hierarquia_extra, taxon_filtro=taxon, is_subtaxon=is_subtaxon
+        )
         est_expr, est_params = _estado_dest_expr(dest)
 
         cte = f"""
@@ -528,6 +550,7 @@ def query_dest_recs(
     uf: str = "",
     busca: str = "",
     taxon: str = "",
+    is_subtaxon: bool = False,
     page: int = 1,
     per_page: int = 50,
     max_prioritarias: int = 300,
@@ -545,7 +568,9 @@ def query_dest_recs(
     try:
         cols = _parquet_columns(con, parquet_path)
         norm_sel = _normalized_select(cols)
-        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra, taxon_filtro=taxon)
+        where_sql, where_params = _dest_scope_sql(
+            dest, hierarquia_extra, taxon_filtro=taxon, is_subtaxon=is_subtaxon
+        )
         est_expr, est_params = _estado_dest_expr(dest)
 
         extra_conds: list[str] = []
@@ -701,6 +726,9 @@ def query_single_rec_for_dest(
     dest: dict[str, Any],
     hierarquia_extra: list[tuple[str, str]],
     chave: str,
+    *,
+    taxon: str = "",
+    is_subtaxon: bool = False,
 ) -> dict[str, Any] | None:
     """Confirma que uma chave pertence ao escopo do destinatário e retorna seus metadados."""
     if not parquet_path.exists():
@@ -709,7 +737,9 @@ def query_single_rec_for_dest(
     try:
         cols = _parquet_columns(con, parquet_path)
         norm_sel = _normalized_select(cols)
-        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra)
+        where_sql, where_params = _dest_scope_sql(
+            dest, hierarquia_extra, taxon_filtro=taxon, is_subtaxon=is_subtaxon
+        )
         cur = con.execute(
             f"""
             WITH raw_norm AS (SELECT {norm_sel} FROM read_parquet(?))
@@ -728,6 +758,108 @@ def query_single_rec_for_dest(
         con.close()
 
 
+def query_vouchers_for_chave(
+    parquet_path: Path,
+    chave: str,
+    colecao: str = "",
+    limit: int = 25,
+) -> list[dict[str, Any]]:
+    """Retorna espécimes-testemunho (vouchers) de uma recomendação a partir de vouchers.parquet."""
+    v_path = parquet_path.parent / "vouchers.parquet"
+    if not v_path.exists():
+        return []
+    con = duckdb.connect(":memory:")
+    try:
+        extra = ""
+        params: list[Any] = [str(v_path), chave]
+        if colecao.strip():
+            extra = "AND lower(trim(coalesce(colecao, ''))) = lower(?)"
+            params.append(colecao.strip())
+        cur = con.execute(
+            f"""
+            SELECT * FROM read_parquet(?)
+            WHERE chave = ? {extra}
+            LIMIT ?
+            """,
+            [*params, limit],
+        )
+        col_names = [d[0] for d in cur.description]
+        out: list[dict[str, Any]] = []
+        for raw in cur.fetchall():
+            row = _clean_row(dict(zip(col_names, raw)))
+            out.append(row)
+        return out
+    finally:
+        con.close()
+
+
+def query_dest_subtaxa(
+    parquet_path: Path,
+    dest: dict[str, Any],
+    hierarquia_extra: list[tuple[str, str]],
+    *,
+    taxon: str = "",
+    limit: int = 80,
+) -> list[dict[str, Any]]:
+    """Lista subgrupos (famílias, ordens e táxons coordenados) dentro do escopo para encaminhamento."""
+    if not parquet_path.exists():
+        return []
+    con = duckdb.connect(":memory:")
+    try:
+        cols = _parquet_columns(con, parquet_path)
+        norm_sel = _normalized_select(cols)
+        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra, taxon_filtro=taxon)
+        est_expr, est_params = _estado_dest_expr(dest)
+
+        cte = f"""
+        WITH raw_norm AS (
+            SELECT {norm_sel} FROM read_parquet(?)
+        ),
+        scoped AS (
+            SELECT *, {est_expr} AS estado_dest
+            FROM raw_norm
+            WHERE {where_sql}
+        ),
+        abertas AS (
+            SELECT * FROM scoped
+            WHERE estado_dest != 'resolvida'
+              AND codigo NOT IN ('COL-09', 'COL-10')
+        )
+        """
+        base_params = [str(parquet_path), *est_params, *where_params]
+        rows = con.execute(
+            f"""
+            {cte}
+            SELECT nivel, nome, COUNT(*) AS n
+            FROM (
+                SELECT 'Família' AS nivel, trim(familia) AS nome
+                FROM abertas
+                WHERE trim(coalesce(familia, '')) != ''
+                  AND NOT starts_with(trim(familia), '(')
+                UNION ALL
+                SELECT 'Ordem' AS nivel, trim(ordem) AS nome
+                FROM abertas
+                WHERE trim(coalesce(ordem, '')) != ''
+            ) sub
+            GROUP BY 1, 2
+            ORDER BY CASE nivel WHEN 'Família' THEN 1 ELSE 2 END, n DESC, nome ASC
+            LIMIT ?
+            """,
+            [*base_params, limit],
+        ).fetchall()
+        seen: set[str] = set()
+        out: list[dict[str, Any]] = []
+        for nivel, nome, n in rows:
+            key = nome.lower()
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append({"nivel": nivel, "nome": nome, "total": int(n)})
+        return out
+    finally:
+        con.close()
+
+
 def query_map_points(
     parquet_path: Path,
     dest: dict[str, Any],
@@ -735,6 +867,7 @@ def query_map_points(
     codigo: str = "",
     limit: int = 500,
     taxon: str = "",
+    is_subtaxon: bool = False,
 ) -> list[dict[str, Any]]:
     """Retorna até `limit` pontos com coordenadas para o mapa Leaflet."""
     if not parquet_path.exists():
@@ -743,7 +876,9 @@ def query_map_points(
     try:
         cols = _parquet_columns(con, parquet_path)
         norm_sel = _normalized_select(cols)
-        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra, taxon_filtro=taxon)
+        where_sql, where_params = _dest_scope_sql(
+            dest, hierarquia_extra, taxon_filtro=taxon, is_subtaxon=is_subtaxon
+        )
         extra = ""
         params: list[Any] = [str(parquet_path), *where_params]
         if codigo:
