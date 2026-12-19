@@ -53,7 +53,22 @@ def _make_sample_bundle(tmp_path: Path, rodada_id: str = "2026-12") -> Path:
                  NULL, NULL, 'Cycloneda sanguinea', 'Insecta', 'Coleoptera', 'Coccinellidae', 'Cycloneda',
                  'PR', NULL, NULL, 12, 3, 2, 4, NULL, 'dzup; mctp',
                  'UF nova para a espécie com >=2 instituições e >=3 localidades', 'alta', '3', '2026-12-01', NULL, 'nova', NULL,
-                 NULL, NULL, 5, 10, FALSE)
+                 NULL, NULL, 5, 10, FALSE),
+                ('CTFB-02|Pediculus|RJ', 'CTFB-02', 'ctfb', 'ctfb', NULL, NULL,
+                 NULL, NULL, 'Pediculus humanus', 'Insecta', 'Phthiraptera', 'Pediculidae', 'Pediculus',
+                 'RJ', NULL, NULL, 8, 2, 2, 3, NULL, 'mzusp; fiocruz',
+                 'UF nova para Phthiraptera', 'alta', '2', '2026-12-01', NULL, 'nova', NULL,
+                 NULL, NULL, 2, 5, FALSE),
+                ('CTFB-02|Pulex|SP', 'CTFB-02', 'ctfb', 'ctfb', NULL, NULL,
+                 NULL, NULL, 'Pulex irritans', 'Insecta', 'Siphonaptera', 'Pulicidae', 'Pulex',
+                 'SP', NULL, NULL, 6, 2, 2, 3, NULL, 'mzusp; ufpr',
+                 'UF nova para Siphonaptera', 'alta', '2', '2026-12-01', NULL, 'nova', NULL,
+                 NULL, NULL, 1, 3, FALSE),
+                ('COL-01|col_a|occ3', 'COL-01', 'col_a', 'colecao', 'occ3', 'CAT-3',
+                 'Boana faber', 'Boana faber', NULL, 'Amphibia', 'Anura', 'Hylidae', 'Boana',
+                 'MG', -19.9, -43.9, NULL, NULL, NULL, NULL, NULL, NULL,
+                 'Item de Amphibia na col_a', 'media', 'boana faber', '2026-12-01', NULL, 'nova', NULL,
+                 NULL, NULL, NULL, NULL, FALSE)
             ) AS t(
                 chave, codigo, destino, tipo_destino, occurrenceID, catalogNumber,
                 nome_publicado, nome_ctfb, taxon, classe, ordem, familia, genero,
@@ -76,6 +91,7 @@ def _make_sample_bundle(tmp_path: Path, rodada_id: str = "2026-12") -> Path:
                 "nome,email,papel,colecao,tag_ipt,gbif_key,taxa,periodicidade,ultimo_relatorio,fonte_contato,observacao",
                 "Maria Curadora,maria@ufrgs.br,curador,Coleção Peixes Teste,col_a,key-a,,a_definir,,EML,",
                 "João Coordenador,joao@ufpr.br,coordenador_ctfb,CTFB Coccinelloidea,,,Coccinelloidea,trimestral,,CTFB,",
+                'Michel Coordenador,michel@usu.br,coordenador_ctfb,CTFB Parasitos,,,"Acari, Phthiraptera, Siphonaptera",mensal,,CTFB,',
             ]
         )
         + "\n",
@@ -165,8 +181,21 @@ def test_curator_magic_link_routing_responses_map_and_downloads(portal_env):
     mapa = client.get("/portal/mapa-dados")
     assert mapa.status_code == 200
     pts = mapa.json()["pontos"]
-    assert len(pts) == 2
+    assert len(pts) == 3
     assert {p["codigo"] for p in pts} == {"COL-01", "COL-05"}
+
+    # Filtro por táxon no painel, mapa e download do curador (Actinopterygii vs Amphibia)
+    assert "Actinopterygii" in panel.text
+    assert "Amphibia" in panel.text
+    panel_amph = client.get("/portal?taxon=Amphibia")
+    assert panel_amph.status_code == 200
+    assert "Boana faber" in panel_amph.text
+    assert "Brycon insignis" not in panel_amph.text
+
+    mapa_amph = client.get("/portal/mapa-dados?taxon=Amphibia")
+    assert mapa_amph.status_code == 200
+    assert len(mapa_amph.json()["pontos"]) == 1
+    assert mapa_amph.json()["pontos"][0]["nome_publicado"] == "Boana faber"
 
     # Responder inline em item próprio funciona
     resp_ok = client.post(
@@ -303,7 +332,7 @@ def test_ipt_form_admin_approval_and_sync_api(portal_env):
     csv_links = client.post("/admin/destinatarios/gerar-todos-csv", data={"valid_days": "60"})
     assert csv_links.status_code == 200
     rows_links = list(csv.DictReader(io.StringIO(csv_links.text)))
-    assert len(rows_links) == 2
+    assert len(rows_links) == 3
     assert all("/acesso/" in r["link_magico"] for r in rows_links)
 
     # API de sincronização protegida por Bearer
@@ -345,3 +374,57 @@ def test_concurrent_init_db_no_lock_error(tmp_path: Path):
         futs = [ex.submit(db.init_db, db_file) for _ in range(8)]
         for f in futs:
             assert f.result() == db_file
+
+
+def test_ctfb_coordinator_clickable_taxon_buttons_and_filtering(portal_env):
+    with db.get_conn() as conn:
+        raw_token = auth.create_magic_token(conn, "michel_coordenador_ctfb", valid_days=30)
+
+    client = TestClient(app)
+    r = client.get(f"/acesso/{raw_token}", follow_redirects=True)
+    assert r.status_code == 200
+    assert "Michel Coordenador" in r.text
+    # Botões clicáveis para cada táxon coordenado + Todos
+    assert "taxon=Acari" in r.text
+    assert "taxon=Phthiraptera" in r.text
+    assert "taxon=Siphonaptera" in r.text
+    # Sem filtro, ambos os táxons com registros aparecem
+    assert "Pediculus humanus" in r.text
+    assert "Pulex irritans" in r.text
+
+    # Ao clicar em Phthiraptera, mostra apenas Phthiraptera
+    r_pht = client.get("/portal?taxon=Phthiraptera")
+    assert r_pht.status_code == 200
+    assert "Pediculus humanus" in r_pht.text
+    assert "Pulex irritans" not in r_pht.text
+    assert "/portal/download/xlsx?taxon=Phthiraptera" in r_pht.text
+    assert "/portal/download/html?taxon=Phthiraptera" in r_pht.text
+
+    # HTMX /portal/tabela respeita o táxon clicado
+    tab_sip = client.get("/portal/tabela?aba=prioritarias&taxon=Siphonaptera")
+    assert tab_sip.status_code == 200
+    assert "Pulex irritans" in tab_sip.text
+    assert "Pediculus humanus" not in tab_sip.text
+
+    # Download XLSX e HTML filtrados pelo táxon clicado
+    dl_x = client.get("/portal/download/xlsx?taxon=Phthiraptera")
+    assert dl_x.status_code == 200
+    assert "Phthiraptera" in dl_x.headers["content-disposition"]
+    wb = openpyxl.load_workbook(io.BytesIO(dl_x.content), read_only=True)
+    ws_res = wb["Resumo"]
+    assert "Phthiraptera" in str(next(ws_res.iter_rows(values_only=True))[0])
+    ctfb02_sheet = wb[[s for s in wb.sheetnames if s.startswith("CTFB-02")][0]]
+    rows_ctfb02 = list(ctfb02_sheet.iter_rows(values_only=True))
+    assert len(rows_ctfb02) == 2  # cabeçalho + 1 registro (Pediculus humanus)
+    assert "Pediculus humanus" in rows_ctfb02[1]
+    wb.close()
+
+    dl_h = client.get("/portal/download/html?taxon=Siphonaptera")
+    assert dl_h.status_code == 200
+    assert "Pulex irritans" in dl_h.text
+    assert "Pediculus humanus" not in dl_h.text
+
+    # Táxon fora da coordenação do pesquisador é ignorado (não vaza dados de outros grupos)
+    r_other = client.get("/portal?taxon=Coleoptera")
+    assert r_other.status_code == 200
+    assert "Cycloneda sanguinea" not in r_other.text

@@ -83,8 +83,10 @@ from web.recs import (
     ROTULOS_CODIGO,
     query_dest_recs,
     query_dest_summary,
+    query_dest_taxa_options,
     query_map_points,
     query_single_rec_for_dest,
+    resolve_dest_taxon,
 )
 
 
@@ -363,6 +365,7 @@ def portal_home(
     estado: str = Query(""),
     uf: str = Query(""),
     busca: str = Query(""),
+    taxon: str = Query(""),
     filtro_resposta: str = Query(""),
     page: int = Query(1, ge=1),
 ):
@@ -379,7 +382,18 @@ def portal_home(
         respostas_map = get_respostas_map(conn)
 
     parquet_path = _active_parquet(rodada)
-    summary = query_dest_summary(parquet_path, dest, hier)
+    taxon_ativo = resolve_dest_taxon(dest, taxon)
+    taxa_info = query_dest_taxa_options(parquet_path, dest, hier)
+    chaves_dest_resp = {
+        ch for ch, r in respostas_map.items() if r.get("destinatario_id") == dest_id
+    }
+    summary = query_dest_summary(
+        parquet_path,
+        dest,
+        hier,
+        taxon=taxon_ativo,
+        respostas_chaves=chaves_dest_resp,
+    )
     max_prio = int((dest.get("resumo") or {}).get("max_prioritarias") or 300)
     resultado = query_dest_recs(
         parquet_path,
@@ -391,6 +405,7 @@ def portal_home(
         estado=estado,
         uf=uf,
         busca=busca,
+        taxon=taxon_ativo,
         page=page,
         per_page=50,
         max_prioritarias=max_prio,
@@ -401,8 +416,10 @@ def portal_home(
     rodada_id = rodada["id"] if rodada else ""
     tem_xlsx = bool(rodada_id and parquet_path.exists())
     tem_html = bool(rodada_id and parquet_path.exists())
-    n_respondidas = sum(
-        1 for r in respostas_map.values() if r.get("destinatario_id") == dest_id
+    n_respondidas = (
+        summary.get("n_respondidas", 0)
+        if taxon_ativo
+        else len(chaves_dest_resp)
     )
 
     return templates.TemplateResponse(
@@ -413,6 +430,8 @@ def portal_home(
             "rodada": rodada,
             "summary": summary,
             "resultado": resultado,
+            "taxa_info": taxa_info,
+            "taxon": taxon_ativo,
             "aba": aba,
             "codigo": codigo,
             "confianca": confianca,
@@ -437,6 +456,7 @@ def portal_tabela(
     estado: str = Query(""),
     uf: str = Query(""),
     busca: str = Query(""),
+    taxon: str = Query(""),
     filtro_resposta: str = Query(""),
     page: int = Query(1, ge=1),
 ):
@@ -447,6 +467,7 @@ def portal_tabela(
         respostas_map = get_respostas_map(conn)
 
     parquet_path = _active_parquet(rodada)
+    taxon_ativo = resolve_dest_taxon(dest, taxon)
     max_prio = int((dest.get("resumo") or {}).get("max_prioritarias") or 300)
     resultado = query_dest_recs(
         parquet_path,
@@ -458,6 +479,7 @@ def portal_tabela(
         estado=estado,
         uf=uf,
         busca=busca,
+        taxon=taxon_ativo,
         page=page,
         per_page=50,
         max_prioritarias=max_prio,
@@ -476,6 +498,7 @@ def portal_tabela(
             "estado": estado,
             "uf": uf,
             "busca": busca,
+            "taxon": taxon_ativo,
             "filtro_resposta": filtro_resposta,
             "max_prio": max_prio,
         },
@@ -483,12 +506,24 @@ def portal_tabela(
 
 
 @app.get("/portal/mapa-dados")
-def portal_mapa_dados(request: Request, codigo: str = Query("")):
+def portal_mapa_dados(
+    request: Request,
+    codigo: str = Query(""),
+    taxon: str = Query(""),
+):
     _dest_id, dest = _require_portal_dest(request)
     with get_conn() as conn:
         rodada = get_active_rodada(conn)
         hier = get_hierarquia_extra(conn)
-    pontos = query_map_points(_active_parquet(rodada), dest, hier, codigo=codigo, limit=500)
+    taxon_ativo = resolve_dest_taxon(dest, taxon)
+    pontos = query_map_points(
+        _active_parquet(rodada),
+        dest,
+        hier,
+        codigo=codigo,
+        limit=500,
+        taxon=taxon_ativo,
+    )
     return JSONResponse({"pontos": pontos})
 
 
@@ -554,7 +589,7 @@ def portal_periodicidade(request: Request, periodicidade: str = Form(...)):
 
 
 @app.get("/portal/download/{kind}")
-def portal_download(request: Request, kind: str):
+def portal_download(request: Request, kind: str, taxon: str = Query("")):
     if kind not in ("xlsx", "html"):
         raise HTTPException(status_code=404)
     dest_id, dest = _require_portal_dest(request)
@@ -568,6 +603,7 @@ def portal_download(request: Request, kind: str):
     if not parquet_path.exists():
         raise HTTPException(status_code=404, detail="Dados da rodada não encontrados.")
 
+    taxon_ativo = resolve_dest_taxon(dest, taxon)
     max_prio = int((dest.get("resumo") or {}).get("max_prioritarias") or 300)
     if kind == "xlsx":
         data = build_xlsx_bytes(
@@ -577,8 +613,11 @@ def portal_download(request: Request, kind: str):
             respostas_map,
             rodada,
             max_prioritarias=max_prio,
+            taxon=taxon_ativo,
         )
-        fname = f"recomendacoes_{dest_id}_{rodada['id']}.xlsx"
+        slug_tax = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in taxon_ativo).strip("_")
+        sufixo = f"_{slug_tax}" if slug_tax else ""
+        fname = f"recomendacoes_{dest_id}{sufixo}_{rodada['id']}.xlsx"
         return Response(
             content=data,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -592,6 +631,7 @@ def portal_download(request: Request, kind: str):
         respostas_map,
         rodada,
         max_prioritarias=max_prio,
+        taxon=taxon_ativo,
     )
     return templates.TemplateResponse(request, "relatorio_imprimivel.html", ctx)
 

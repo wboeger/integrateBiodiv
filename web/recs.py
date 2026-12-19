@@ -136,13 +136,44 @@ def _normalized_select(available_cols: set[str]) -> str:
     return ", ".join(exprs)
 
 
+def _taxon_match_sql(taxa: list[str]) -> tuple[str, list[Any]]:
+    if not taxa:
+        return "1 = 0", []
+    ph = ", ".join("?" for _ in taxa)
+    clause = (
+        "("
+        f"trim(coalesce(classe, '')) IN ({ph}) OR "
+        f"trim(coalesce(ordem, '')) IN ({ph}) OR "
+        f"trim(coalesce(familia, '')) IN ({ph}) OR "
+        f"trim(coalesce(genero, '')) IN ({ph})"
+        ")"
+    )
+    return clause, [*taxa, *taxa, *taxa, *taxa]
+
+
+def resolve_dest_taxon(dest: dict[str, Any], taxon: str = "") -> str:
+    """Valida e normaliza o táxon selecionado para o destinatário."""
+    sel = (taxon or "").strip()
+    if not sel:
+        return ""
+    dest_taxa = [t.strip() for t in (dest.get("taxa") or []) if t and t.strip()]
+    if dest.get("papel") == "coordenador_ctfb" or dest_taxa:
+        for t in dest_taxa:
+            if t.lower() == sel.lower():
+                return t
+        return ""
+    return sel
+
+
 def _dest_scope_sql(
     dest: dict[str, Any],
     hierarquia_extra: list[tuple[str, str]],
+    taxon_filtro: str = "",
 ) -> tuple[str, list[Any]]:
     """Constrói cláusula WHERE para o escopo do destinatário (curador ou CTFB)."""
     papel = dest.get("papel", "curador")
     params: list[Any] = []
+    taxon_sel = resolve_dest_taxon(dest, taxon_filtro)
 
     if papel == "curador":
         tags = [t for t in dest.get("tags_ipt", []) if t]
@@ -151,23 +182,19 @@ def _dest_scope_sql(
         ph = ", ".join("?" for _ in tags)
         clause = f"tipo_destino = 'colecao' AND destino IN ({ph})"
         params.extend(tags)
+        if taxon_sel:
+            exp_taxa = expand_target_taxa([taxon_sel], hierarquia_extra)
+            t_sql, t_params = _taxon_match_sql(exp_taxa)
+            clause += f" AND {t_sql}"
+            params.extend(t_params)
     else:
-        taxa = expand_target_taxa(dest.get("taxa", []), hierarquia_extra)
+        alvos = [taxon_sel] if taxon_sel else dest.get("taxa", [])
+        taxa = expand_target_taxa(alvos, hierarquia_extra)
         if not taxa:
             return "1 = 0", []
-        ph = ", ".join("?" for _ in taxa)
-        clause = (
-            "tipo_destino = 'ctfb' AND ("
-            f"trim(coalesce(classe, '')) IN ({ph}) OR "
-            f"trim(coalesce(ordem, '')) IN ({ph}) OR "
-            f"trim(coalesce(familia, '')) IN ({ph}) OR "
-            f"trim(coalesce(genero, '')) IN ({ph})"
-            ")"
-        )
-        params.extend(taxa)
-        params.extend(taxa)
-        params.extend(taxa)
-        params.extend(taxa)
+        t_sql, t_params = _taxon_match_sql(taxa)
+        clause = f"tipo_destino = 'ctfb' AND {t_sql}"
+        params.extend(t_params)
 
     # Exclui itens já encerrados em rodadas anteriores (espelha R/recomendacoes.R)
     clause += " AND coalesce(estado, 'nova') NOT IN ('nao_adotada', 'ja_corrigida_base_interna')"
@@ -224,10 +251,157 @@ def _clean_row(row: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def query_dest_taxa_options(
+    parquet_path: Path,
+    dest: dict[str, Any],
+    hierarquia_extra: list[tuple[str, str]],
+    max_curador_taxa: int = 15,
+) -> dict[str, Any]:
+    """Lista os táxons clicáveis sob responsabilidade do pesquisador/curador com contagem de itens em aberto."""
+    papel = dest.get("papel", "curador")
+    dest_taxa = [t.strip() for t in (dest.get("taxa") or []) if t and t.strip()]
+    eh_ctfb = papel == "coordenador_ctfb"
+
+    if eh_ctfb or dest_taxa:
+        rotulo = "Táxons sob sua coordenação" if eh_ctfb else "Táxons sob sua responsabilidade"
+        if not parquet_path.exists() or not dest_taxa:
+            return {
+                "rotulo": rotulo,
+                "total_aberto": 0,
+                "opcoes": [{"nome": t, "total": 0} for t in dest_taxa],
+            }
+        con = duckdb.connect(":memory:")
+        try:
+            cols = _parquet_columns(con, parquet_path)
+            norm_sel = _normalized_select(cols)
+            where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra)
+            est_expr, est_params = _estado_dest_expr(dest)
+
+            sum_exprs = ["COUNT(*) AS _total_geral"]
+            sum_params: list[Any] = []
+            for idx, t in enumerate(dest_taxa):
+                exp = expand_target_taxa([t], hierarquia_extra)
+                t_sql, t_params = _taxon_match_sql(exp)
+                sum_exprs.append(f"SUM(CASE WHEN {t_sql} THEN 1 ELSE 0 END) AS _t_{idx}")
+                sum_params.extend(t_params)
+
+            row = con.execute(
+                f"""
+                WITH raw_norm AS (
+                    SELECT {norm_sel} FROM read_parquet(?)
+                ),
+                scoped AS (
+                    SELECT *, {est_expr} AS estado_dest
+                    FROM raw_norm
+                    WHERE {where_sql}
+                )
+                SELECT {", ".join(sum_exprs)}
+                FROM scoped
+                WHERE estado_dest != 'resolvida'
+                  AND codigo NOT IN ('COL-09', 'COL-10')
+                """,
+                [str(parquet_path), *est_params, *where_params, *sum_params],
+            ).fetchone()
+
+            total_aberto = int((row[0] if row else 0) or 0)
+            opcoes = [
+                {"nome": t, "total": int((row[idx + 1] if row else 0) or 0)}
+                for idx, t in enumerate(dest_taxa)
+            ]
+            return {"rotulo": rotulo, "total_aberto": total_aberto, "opcoes": opcoes}
+        finally:
+            con.close()
+
+    # Curador de coleção sem lista explícita de táxons: deriva das classes (ou ordens se houver 1 só classe)
+    if not parquet_path.exists():
+        return {"rotulo": "Táxons na coleção", "total_aberto": 0, "opcoes": []}
+
+    con = duckdb.connect(":memory:")
+    try:
+        cols = _parquet_columns(con, parquet_path)
+        norm_sel = _normalized_select(cols)
+        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra)
+        est_expr, est_params = _estado_dest_expr(dest)
+
+        cte = f"""
+        WITH raw_norm AS (
+            SELECT {norm_sel} FROM read_parquet(?)
+        ),
+        scoped AS (
+            SELECT *, {est_expr} AS estado_dest
+            FROM raw_norm
+            WHERE {where_sql}
+        ),
+        abertas AS (
+            SELECT * FROM scoped
+            WHERE estado_dest != 'resolvida'
+              AND codigo NOT IN ('COL-09', 'COL-10')
+        )
+        """
+        base_params = [str(parquet_path), *est_params, *where_params]
+
+        total_aberto = int(
+            con.execute(f"{cte} SELECT COUNT(*) FROM abertas", base_params).fetchone()[0]
+        )
+        cls_rows = con.execute(
+            f"""
+            {cte}
+            SELECT trim(classe) AS nome, COUNT(*) AS n
+            FROM abertas
+            WHERE trim(coalesce(classe, '')) != ''
+            GROUP BY 1
+            ORDER BY 2 DESC, 1 ASC
+            LIMIT ?
+            """,
+            [*base_params, max_curador_taxa],
+        ).fetchall()
+
+        if len(cls_rows) >= 2:
+            return {
+                "rotulo": "Táxons na coleção (classe)",
+                "total_aberto": total_aberto,
+                "opcoes": [{"nome": r[0], "total": int(r[1])} for r in cls_rows],
+            }
+
+        ord_rows = con.execute(
+            f"""
+            {cte}
+            SELECT trim(ordem) AS nome, COUNT(*) AS n
+            FROM abertas
+            WHERE trim(coalesce(ordem, '')) != ''
+            GROUP BY 1
+            ORDER BY 2 DESC, 1 ASC
+            LIMIT ?
+            """,
+            [*base_params, max_curador_taxa],
+        ).fetchall()
+
+        if len(ord_rows) >= 2:
+            return {
+                "rotulo": "Táxons na coleção (ordem)",
+                "total_aberto": total_aberto,
+                "opcoes": [{"nome": r[0], "total": int(r[1])} for r in ord_rows],
+            }
+
+        if cls_rows:
+            return {
+                "rotulo": "Táxon na coleção",
+                "total_aberto": total_aberto,
+                "opcoes": [{"nome": cls_rows[0][0], "total": int(cls_rows[0][1])}],
+            }
+
+        return {"rotulo": "Táxons na coleção", "total_aberto": total_aberto, "opcoes": []}
+    finally:
+        con.close()
+
+
 def query_dest_summary(
     parquet_path: Path,
     dest: dict[str, Any],
     hierarquia_extra: list[tuple[str, str]],
+    *,
+    taxon: str = "",
+    respostas_chaves: set[str] | None = None,
 ) -> dict[str, Any]:
     """Calcula contagens por código/confiança/estado e alertas de carga."""
     if not parquet_path.exists():
@@ -237,13 +411,14 @@ def query_dest_summary(
             "total_aberto": 0,
             "total_so_planilha": 0,
             "problemas_carga": [],
+            "n_respondidas": 0,
         }
 
     con = duckdb.connect(":memory:")
     try:
         cols = _parquet_columns(con, parquet_path)
         norm_sel = _normalized_select(cols)
-        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra)
+        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra, taxon_filtro=taxon)
         est_expr, est_params = _estado_dest_expr(dest)
 
         cte = f"""
@@ -318,12 +493,24 @@ def query_dest_summary(
         ).fetchall()
         problemas_carga = [r[0] for r in carga_rows if r[0]]
 
+        n_respondidas = 0
+        if respostas_chaves:
+            ch_list = list(respostas_chaves)
+            ph = ", ".join("?" for _ in ch_list)
+            n_respondidas = int(
+                con.execute(
+                    f"{cte} SELECT COUNT(*) FROM scoped WHERE chave IN ({ph})",
+                    [*base_params, *ch_list],
+                ).fetchone()[0]
+            )
+
         return {
             "por_codigo": por_codigo,
             "estados": estados,
             "total_aberto": total_aberto,
             "total_so_planilha": total_so_planilha,
             "problemas_carga": problemas_carga,
+            "n_respondidas": n_respondidas,
         }
     finally:
         con.close()
@@ -340,6 +527,7 @@ def query_dest_recs(
     estado: str = "",
     uf: str = "",
     busca: str = "",
+    taxon: str = "",
     page: int = 1,
     per_page: int = 50,
     max_prioritarias: int = 300,
@@ -357,7 +545,7 @@ def query_dest_recs(
     try:
         cols = _parquet_columns(con, parquet_path)
         norm_sel = _normalized_select(cols)
-        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra)
+        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra, taxon_filtro=taxon)
         est_expr, est_params = _estado_dest_expr(dest)
 
         extra_conds: list[str] = []
@@ -546,6 +734,7 @@ def query_map_points(
     hierarquia_extra: list[tuple[str, str]],
     codigo: str = "",
     limit: int = 500,
+    taxon: str = "",
 ) -> list[dict[str, Any]]:
     """Retorna até `limit` pontos com coordenadas para o mapa Leaflet."""
     if not parquet_path.exists():
@@ -554,7 +743,7 @@ def query_map_points(
     try:
         cols = _parquet_columns(con, parquet_path)
         norm_sel = _normalized_select(cols)
-        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra)
+        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra, taxon_filtro=taxon)
         extra = ""
         params: list[Any] = [str(parquet_path), *where_params]
         if codigo:

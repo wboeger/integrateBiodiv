@@ -60,12 +60,14 @@ function fecharMapaModal() {
   }
 }
 
-async function carregarMapaGeral(codigo = "") {
+async function carregarMapaGeral(codigo = "", taxon = "") {
   const el = document.getElementById("mapa-geral-canvas");
   if (!el) return;
-  const url = codigo
-    ? `/portal/mapa-dados?codigo=${encodeURIComponent(codigo)}`
-    : "/portal/mapa-dados";
+  const params = new URLSearchParams();
+  if (codigo) params.set("codigo", codigo);
+  if (taxon) params.set("taxon", taxon);
+  const qs = params.toString();
+  const url = qs ? `/portal/mapa-dados?${qs}` : "/portal/mapa-dados";
   const resp = await fetch(url);
   if (!resp.ok) return;
   const data = await resp.json();

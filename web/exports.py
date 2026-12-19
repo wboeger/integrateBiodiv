@@ -24,6 +24,7 @@ from web.recs import (
     _normalized_select,
     _parquet_columns,
     query_dest_summary,
+    resolve_dest_taxon,
 )
 
 COLS_PLANILHA: list[str] = [
@@ -110,13 +111,14 @@ def _header_name(col: str) -> str:
     return "estado" if col == "estado_dest" else col
 
 
-def _titulo_dest(dest: dict[str, Any], rodada: dict[str, Any] | None) -> str:
+def _titulo_dest(dest: dict[str, Any], rodada: dict[str, Any] | None, taxon: str = "") -> str:
     eh_ctfb = dest.get("papel") == "coordenador_ctfb"
-    rotulo_dest = (
-        f"CTFB: {', '.join(dest.get('taxa') or [])}"
-        if eh_ctfb
-        else (dest.get("colecao") or ", ".join(dest.get("tags_ipt") or []))
-    )
+    taxon_sel = resolve_dest_taxon(dest, taxon)
+    if eh_ctfb:
+        rotulo_dest = f"CTFB: {taxon_sel}" if taxon_sel else f"CTFB: {', '.join(dest.get('taxa') or [])}"
+    else:
+        base_col = dest.get("colecao") or ", ".join(dest.get("tags_ipt") or [])
+        rotulo_dest = f"{base_col} · táxon: {taxon_sel}" if taxon_sel else base_col
     rodada_id = rodada["id"] if rodada else "atual"
     return f"Recomendações coleções ↔ CTFB, {rodada_id}, para {dest['nome']} ({rotulo_dest})"
 
@@ -128,11 +130,13 @@ def build_xlsx_bytes(
     respostas_map: dict[str, dict[str, Any]],
     rodada: dict[str, Any] | None,
     max_prioritarias: int = 300,
+    taxon: str = "",
 ) -> bytes:
     """Gera a planilha .xlsx completa sob demanda em modo streaming (write_only)."""
     wb = Workbook(write_only=True)
     used_titles: set[str] = set()
-    titulo = _titulo_dest(dest, rodada)
+    taxon_sel = resolve_dest_taxon(dest, taxon)
+    titulo = _titulo_dest(dest, rodada, taxon=taxon_sel)
 
     ws_res = wb.create_sheet(_safe_sheet_title("Resumo", used_titles))
     ws_res.append([titulo])
@@ -163,7 +167,7 @@ def build_xlsx_bytes(
     try:
         cols = _parquet_columns(con, parquet_path)
         norm_sel = _normalized_select(cols)
-        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra)
+        where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra, taxon_filtro=taxon_sel)
         est_expr, est_params = _estado_dest_expr(dest)
 
         # Materializa apenas o subconjunto deste destinatário uma única vez (evita re-escanear o Parquet a cada aba)
@@ -313,11 +317,13 @@ def build_report_context(
     respostas_map: dict[str, dict[str, Any]],
     rodada: dict[str, Any] | None,
     max_prioritarias: int = 300,
+    taxon: str = "",
 ) -> dict[str, Any]:
     """Monta os dados do relatório HTML imprimível (espelha relatorio_destinatario.qmd)."""
-    summary = query_dest_summary(parquet_path, dest, hierarquia_extra)
+    taxon_sel = resolve_dest_taxon(dest, taxon)
+    summary = query_dest_summary(parquet_path, dest, hierarquia_extra, taxon=taxon_sel)
     eh_ctfb = dest.get("papel") == "coordenador_ctfb"
-    titulo = _titulo_dest(dest, rodada)
+    titulo = _titulo_dest(dest, rodada, taxon=taxon_sel)
 
     destaques: list[dict[str, Any]] = []
     n_especies_lacuna = 0
@@ -328,7 +334,7 @@ def build_report_context(
         try:
             cols = _parquet_columns(con, parquet_path)
             norm_sel = _normalized_select(cols)
-            where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra)
+            where_sql, where_params = _dest_scope_sql(dest, hierarquia_extra, taxon_filtro=taxon_sel)
             est_expr, est_params = _estado_dest_expr(dest)
             con.execute(
                 f"""

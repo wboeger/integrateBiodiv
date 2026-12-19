@@ -136,7 +136,7 @@
   <div>
     {% if resultado.page > 1 %}
     <button type="button"
-      hx-get="/portal/tabela?aba={{ aba }}&codigo={{ codigo }}&confianca={{ confianca }}&estado={{ estado }}&uf={{ uf }}&busca={{ busca | urlencode }}&filtro_resposta={{ filtro_resposta }}&page={{ resultado.page - 1 }}"
+      hx-get="/portal/tabela?aba={{ aba }}&codigo={{ codigo }}&confianca={{ confianca }}&estado={{ estado }}&uf={{ uf }}&busca={{ busca | urlencode }}&taxon={{ taxon | urlencode }}&filtro_resposta={{ filtro_resposta }}&page={{ resultado.page - 1 }}"
       hx-target="#tabela-container"
       class="rounded border border-slate-300 bg-white px-3 py-1.5 font-medium hover:bg-slate-50">
       ← Anterior
@@ -147,7 +147,7 @@
   <div>
     {% if resultado.page < resultado.pages %}
     <button type="button"
-      hx-get="/portal/tabela?aba={{ aba }}&codigo={{ codigo }}&confianca={{ confianca }}&estado={{ estado }}&uf={{ uf }}&busca={{ busca | urlencode }}&filtro_resposta={{ filtro_resposta }}&page={{ resultado.page + 1 }}"
+      hx-get="/portal/tabela?aba={{ aba }}&codigo={{ codigo }}&confianca={{ confianca }}&estado={{ estado }}&uf={{ uf }}&busca={{ busca | urlencode }}&taxon={{ taxon | urlencode }}&filtro_resposta={{ filtro_resposta }}&page={{ resultado.page + 1 }}"
       hx-target="#tabela-container"
       class="rounded border border-slate-300 bg-white px-3 py-1.5 font-medium hover:bg-slate-50">
       Próxima →
