@@ -33,7 +33,8 @@ criterios_valor <- tibble::tribble(
   "recordedBy filled",                              "presence", "pres_recordedBy",       "n_registros")
 
 conformidade_dwc <- function(arq_colecoes, arq_termos, arq_ipt, resumo_col, dir = file.path(OUT, "tabelas")) {
-  d <- readr::read_csv(arq_colecoes, show_col_types = FALSE)
+  d_all <- readr::read_csv(arq_colecoes, show_col_types = FALSE)
+  d <- if ("baixado" %in% names(d_all)) dplyr::filter(d_all, baixado %in% TRUE, !is.na(n_registros)) else dplyr::filter(d_all, !is.na(n_registros))
   d$nome_sem_prefixo <- d$pres_scientificName - d$nome_com_prefixo
   n_col <- nrow(d)
 
@@ -42,11 +43,11 @@ conformidade_dwc <- function(arq_colecoes, arq_termos, arq_ipt, resumo_col, dir 
     dplyr::mutate(pct = 100 * n_colecoes / n_col)
 
   valores <- purrr::pmap_dfr(criterios_valor, function(criterio, tipo, num, den) {
-    n <- d[[num]]; m <- d[[den]]; ok <- m > 0
+    n <- d[[num]]; m <- d[[den]]; ok <- !is.na(n) & !is.na(m) & m > 0
     tibble::tibble(criterio = criterio, tipo = tipo,
-                   pct_registros = 100 * sum(n) / max(sum(m), 1),
-                   mediana_colecoes = stats::median(100 * n[ok] / m[ok]),
-                   n_colecoes_95 = sum(n[ok] / m[ok] >= 0.95), n_colecoes_avaliadas = sum(ok))
+                   pct_registros = 100 * sum(n[ok], na.rm = TRUE) / max(sum(m[ok], na.rm = TRUE), 1),
+                   mediana_colecoes = stats::median(100 * n[ok] / m[ok], na.rm = TRUE),
+                   n_colecoes_95 = sum(n[ok] / m[ok] >= 0.95, na.rm = TRUE), n_colecoes_avaliadas = sum(ok))
   })
   readr::write_csv(valores, file.path(dir, "conformidade_dwc_valores.csv"))
   readr::write_csv(pacote, file.path(dir, "conformidade_dwc_pacote.csv"))
@@ -85,8 +86,9 @@ conformidade_dwc <- function(arq_colecoes, arq_termos, arq_ipt, resumo_col, dir 
                 n_recursos = dplyr::n_distinct(a$colecao))
     readr::write_csv(ipt$resumo, file.path(dir, "ipt_saude_resumo.csv"))
   }
-  list(n_colecoes = n_col, n_registros = sum(d$n_registros), pacote = pacote, valores = valores, licencas = licencas,
-       termos_fora = termos, n_colecoes_termos_fora = sum(d$n_termos_fora_dwc > 0), relacao = relacao, virgula = virgula,
+  list(n_colecoes = n_col, n_colecoes_tentadas = nrow(d_all), n_registros = sum(d$n_registros, na.rm = TRUE),
+       pacote = pacote, valores = valores, licencas = licencas,
+       termos_fora = termos, n_colecoes_termos_fora = sum(d$n_termos_fora_dwc > 0, na.rm = TRUE), relacao = relacao, virgula = virgula,
        ipt = ipt, pontuacao = d[, c("colecao", "n_registros", "completude", "validade")])
 }
 

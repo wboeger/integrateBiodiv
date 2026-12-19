@@ -28,8 +28,10 @@ erro_vs_inadequado <- function(registros, nomes_ausentes, universo, dir = file.p
     CREATE TEMP TABLE r AS
     SELECT r.*, n.categoria AS cat_nome
     FROM read_parquet('%s') r JOIN read_parquet('%s') u USING (\"occurrenceID\")
-    LEFT JOIN read_csv('%s') n ON n.genero = trim(u.genus) AND n.epiteto = lower(trim(u.\"specificEpithet\"))
-      AND r.categoria_taxonomica = 'ausente_ctfb'", registros, universo, nomes_ausentes))
+    LEFT JOIN read_csv('%s') n
+      ON n.genero IS NOT DISTINCT FROM trim(u.genus)
+     AND n.epiteto IS NOT DISTINCT FROM lower(trim(u.\"specificEpithet\"))
+     AND r.categoria_taxonomica = 'ausente_ctfb'", registros, universo, nomes_ausentes))
   q <- function(sql) DBI::dbGetQuery(con, sql)
   geo <- q("
     WITH g AS (SELECT *, (coalesce(invalida, false) OR coalesce(zero, false) OR coalesce(lat_igual_lon, false)
@@ -41,9 +43,13 @@ erro_vs_inadequado <- function(registros, nomes_ausentes, universo, dir = file.p
            sum((estrito OR sinal)::INT) AS n_inadequado FROM g")
   tax <- q("
     WITH t AS (SELECT *, categoria_taxonomica AS c,
-                 (categoria_taxonomica = 'ausente_ctfb' AND cat_nome IN ('variante_grafia', 'malformado_ou_aberto')) AS estrito
+                 (categoria_taxonomica = 'ausente_ctfb'
+                  AND cat_nome IN ('variante_grafia', 'genero_variante', 'malformado_ou_aberto')) AS estrito
                FROM r WHERE categoria_taxonomica <> 'so_genero_ou_acima')
     SELECT count(*) AS n, sum(estrito::INT) AS n_erro_estrito,
+           sum((c = 'ausente_ctfb' AND cat_nome = 'malformado_ou_aberto')::INT) AS n_malformado_ou_aberto,
+           sum((c = 'ausente_ctfb' AND cat_nome = 'variante_grafia')::INT) AS n_variante_grafia,
+           sum((c = 'ausente_ctfb' AND cat_nome = 'genero_variante')::INT) AS n_genero_variante,
            sum((c = 'sinonimo')::INT) AS n_desatualizado, sum((c IN ('ausente_ctfb', 'homonimo_ambiguo'))::INT) AS n_sem_resolucao,
            sum((c <> 'valido')::INT) AS n_inadequado_antes, sum((c IN ('ausente_ctfb', 'homonimo_ambiguo'))::INT) AS n_inadequado_apos_atualizar
     FROM t")
