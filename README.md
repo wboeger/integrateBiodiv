@@ -10,6 +10,8 @@ O texto `arquitetura.md` descreve o que a análise faz; o código decide como.
 
 <sub>Project overview. Vector version: [`docs/img/synthesis_en.svg`](docs/img/synthesis_en.svg). Versão em português: [`docs/img/sintese_pt.png`](docs/img/sintese_pt.png) ([SVG](docs/img/sintese_pt.svg)).</sub>
 
+> **Resumo visual e fluxograma das análises (o que foi feito e por quê):** veja a seção [`analises/`](analises/README.md) e o fluxograma detalhado em [`analises/fluxograma.md`](analises/fluxograma.md), com todas as figuras, tabelas resumo e scripts da reanálise de 14/12/2026.
+
 ## A rede de dados
 
 | Nó | Papel | Gera novidade? |
@@ -39,6 +41,7 @@ Detalhes em `arquitetura.md`, seções "A rede de dados", "Escopo dos dados" e e
 
 | Pasta ou arquivo | Conteúdo |
 |---|---|
+| [`analises/`](analises/README.md) | **Seção dedicada às análises**: fluxograma explicando o que foi feito e por quê ([`fluxograma.md`](analises/fluxograma.md)), figuras em inglês (300 DPI), resultados consolidados (14/12/2026) e scripts complementares |
 | `arquitetura.md` | Ideia do artigo, perguntas, etapas, saídas e decisões (fonte da verdade) |
 | `.arquitetura/` | Versões anteriores da arquitetura |
 | `_targets.R`, `R/` | Pipeline `{targets}` e funções em R (universo, geografia, modelos, figuras) |

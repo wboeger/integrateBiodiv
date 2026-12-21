@@ -1,0 +1,352 @@
+{
+  "uf_coerencia": [
+    {
+      "n_comparaveis": 1534000,
+      "n_concordam": 1504349,
+      "n_contradizem": 29651,
+      "pct_contradicao": 1.9329
+    }
+  ],
+  "confirmacao_piso_teto": [
+    {
+      "n_pares_ctfb": 263273,
+      "n_confirmados_piso_coord": 45796,
+      "pct_piso_coord": 17.3949,
+      "n_adicionados_uf_declarada_sem_coord": 19898,
+      "n_confirmados_teto": 65694,
+      "pct_teto": 24.9528
+    }
+  ],
+  "mzusp_top_fora": [
+    {
+      "colecao": "mzusp_ornitologia_01",
+      "n_fora_jur": 41715,
+      "n_inversao_corrigivel": 651,
+      "n_com_uf_br_declarada": 0,
+      "n_com_state_estrangeiro": 0,
+      "n_sem_state": 41715,
+      "lat_media": 0.11,
+      "lon_media": 0.03
+    },
+    {
+      "colecao": "museu_paraense_emilio_goeldi_ictiology_collection",
+      "n_fora_jur": 10442,
+      "n_inversao_corrigivel": 1001,
+      "n_com_uf_br_declarada": 10440,
+      "n_com_state_estrangeiro": 1,
+      "n_sem_state": 1,
+      "lat_media": -28085228.96,
+      "lon_media": -344523074.06
+    },
+    {
+      "colecao": "fm_birds",
+      "n_fora_jur": 6184,
+      "n_inversao_corrigivel": 6181,
+      "n_com_uf_br_declarada": 6004,
+      "n_com_state_estrangeiro": 180,
+      "n_sem_state": 0,
+      "lat_media": 13.23,
+      "lon_media": -50.47
+    },
+    {
+      "colecao": "zuec-gas",
+      "n_fora_jur": 2773,
+      "n_inversao_corrigivel": 0,
+      "n_com_uf_br_declarada": 2773,
+      "n_com_state_estrangeiro": 0,
+      "n_sem_state": 0,
+      "lat_media": -23.49,
+      "lon_media": -45.1
+    },
+    {
+      "colecao": "ufpr_borboletasmt",
+      "n_fora_jur": 2756,
+      "n_inversao_corrigivel": 2756,
+      "n_com_uf_br_declarada": 2756,
+      "n_com_state_estrangeiro": 0,
+      "n_sem_state": 0,
+      "lat_media": -56.85,
+      "lon_media": -14.07
+    }
+  ],
+  "mzusp_states": [
+    {
+      "stateProvince": "(vazio)",
+      "n": 41715,
+      "n_inversao": 651,
+      "lat_med": 0,
+      "lon_med": 0
+    }
+  ],
+  "rede_global": {
+    "por_origem": [
+      {
+        "origem_colecao": "brasil",
+        "n_colecoes": 338,
+        "n_registros": 2821799,
+        "n_com_coord": 1450208,
+        "pct_valido_sl": 80.3744,
+        "pct_prob_tax": 19.6256,
+        "pct_prob_geo": 4.7608
+      },
+      {
+        "origem_colecao": "exterior",
+        "n_colecoes": 342,
+        "n_registros": 223393,
+        "n_com_coord": 100672,
+        "pct_valido_sl": 71.6958,
+        "pct_prob_tax": 28.3042,
+        "pct_prob_geo": 6.9758
+      },
+      {
+        "origem_colecao": "repatriados",
+        "n_colecoes": 3,
+        "n_registros": 496222,
+        "n_com_coord": 285414,
+        "pct_valido_sl": 77.3562,
+        "pct_prob_tax": 22.6438,
+        "pct_prob_geo": 0.5375
+      }
+    ],
+    "especies_ctfb_total": 43680,
+    "especies_brasil": 31442,
+    "especies_exterior": 12513,
+    "especies_exclusivas_exterior": 1830,
+    "especies_exclusivas_exterior_ou_repat": 12238,
+    "pares_uf_total": 61388,
+    "pares_uf_brasil": 41353,
+    "pares_uf_exclusivos_exterior": 2502,
+    "pares_uf_exclusivos_exterior_ou_repat": 20035,
+    "tipos_por_origem": [
+      {
+        "origem_colecao": "brasil",
+        "n_colecoes_com_tipo": 164,
+        "n_tipos": 116753,
+        "n_valido": 86247,
+        "n_sinonimo": 5289,
+        "n_ausente": 15393,
+        "n_genero": 9757
+      },
+      {
+        "origem_colecao": "exterior",
+        "n_colecoes_com_tipo": 101,
+        "n_tipos": 11176,
+        "n_valido": 7584,
+        "n_sinonimo": 387,
+        "n_ausente": 1300,
+        "n_genero": 1868
+      },
+      {
+        "origem_colecao": "repatriados",
+        "n_colecoes_com_tipo": 3,
+        "n_tipos": 23445,
+        "n_valido": 12100,
+        "n_sinonimo": 1202,
+        "n_ausente": 3750,
+        "n_genero": 6383
+      }
+    ],
+    "tipos_em_nomes_ausentes": [
+      {
+        "categoria": "malformado_ou_aberto",
+        "n_especimes_tipo": 7697,
+        "n_nomes_com_tipo": 2507
+      },
+      {
+        "categoria": "candidato_omissao_fraco",
+        "n_especimes_tipo": 3836,
+        "n_nomes_com_tipo": 1093
+      },
+      {
+        "categoria": "genero_fora_ctfb",
+        "n_especimes_tipo": 3039,
+        "n_nomes_com_tipo": 582
+      },
+      {
+        "categoria": "epiteto_em_outro_genero",
+        "n_especimes_tipo": 2954,
+        "n_nomes_com_tipo": 748
+      },
+      {
+        "categoria": "candidato_omissao_forte",
+        "n_especimes_tipo": 1450,
+        "n_nomes_com_tipo": 232
+      },
+      {
+        "categoria": "variante_grafia",
+        "n_especimes_tipo": 1262,
+        "n_nomes_com_tipo": 413
+      },
+      {
+        "categoria": "genero_variante",
+        "n_especimes_tipo": 205,
+        "n_nomes_com_tipo": 97
+      }
+    ]
+  },
+  "cascata_usabilidade": [
+    {
+      "n_total": 3541414,
+      "passo0_bruto_decimal": 768709,
+      "passo1_mais_verbatim": 784388,
+      "passo2_mais_sinonimos": 820704,
+      "passo3_mais_inversoes": 836345,
+      "pct0": 21.7063,
+      "pct1": 22.149,
+      "pct2": 23.1745,
+      "pct3": 23.6161,
+      "ganho_total_registros": 67636,
+      "ganho_relativo_pct": 8.7986
+    }
+  ],
+  "quadrante_top10": [
+    {
+      "classe": "Actinopterygii",
+      "n_reg_sl": 301852,
+      "pct_nao_valido": 23.4711,
+      "pct_sinonimo": 10.53,
+      "n_sinonimos": 31785,
+      "n_omissao_forte": 375,
+      "n_uf_nova_forte": 1064,
+      "n_bacia_forte": 9138,
+      "n_meow_forte": 576,
+      "total_leads_ctfb": 11153
+    },
+    {
+      "classe": "Aves",
+      "n_reg_sl": 231484,
+      "pct_nao_valido": 15.0503,
+      "pct_sinonimo": 0.0004,
+      "n_sinonimos": 1,
+      "n_omissao_forte": 181,
+      "n_uf_nova_forte": 788,
+      "n_bacia_forte": 148,
+      "n_meow_forte": 36,
+      "total_leads_ctfb": 1153
+    },
+    {
+      "classe": "Insecta",
+      "n_reg_sl": 860267,
+      "pct_nao_valido": 17.3087,
+      "pct_sinonimo": 1.2126,
+      "n_sinonimos": 10432,
+      "n_omissao_forte": 281,
+      "n_uf_nova_forte": 375,
+      "n_bacia_forte": 29,
+      "n_meow_forte": 2,
+      "total_leads_ctfb": 687
+    },
+    {
+      "classe": "Gastropoda",
+      "n_reg_sl": 38353,
+      "pct_nao_valido": 27.8831,
+      "pct_sinonimo": 0.9048,
+      "n_sinonimos": 347,
+      "n_omissao_forte": 172,
+      "n_uf_nova_forte": 64,
+      "n_bacia_forte": 31,
+      "n_meow_forte": 248,
+      "total_leads_ctfb": 515
+    },
+    {
+      "classe": "Amphibia",
+      "n_reg_sl": 209530,
+      "pct_nao_valido": 31.8193,
+      "pct_sinonimo": 2.9647,
+      "n_sinonimos": 6212,
+      "n_omissao_forte": 132,
+      "n_uf_nova_forte": 74,
+      "n_bacia_forte": 233,
+      "n_meow_forte": 0,
+      "total_leads_ctfb": 439
+    },
+    {
+      "classe": "Reptilia",
+      "n_reg_sl": 125179,
+      "pct_nao_valido": 17.8504,
+      "pct_sinonimo": 0.155,
+      "n_sinonimos": 194,
+      "n_omissao_forte": 95,
+      "n_uf_nova_forte": 79,
+      "n_bacia_forte": 141,
+      "n_meow_forte": 0,
+      "total_leads_ctfb": 315
+    },
+    {
+      "classe": "Malacostraca",
+      "n_reg_sl": 33269,
+      "pct_nao_valido": 35.6909,
+      "pct_sinonimo": 4.2111,
+      "n_sinonimos": 1401,
+      "n_omissao_forte": 59,
+      "n_uf_nova_forte": 32,
+      "n_bacia_forte": 42,
+      "n_meow_forte": 147,
+      "total_leads_ctfb": 280
+    },
+    {
+      "classe": "Bivalvia",
+      "n_reg_sl": 15813,
+      "pct_nao_valido": 39.0249,
+      "pct_sinonimo": 7.3484,
+      "n_sinonimos": 1162,
+      "n_omissao_forte": 75,
+      "n_uf_nova_forte": 28,
+      "n_bacia_forte": 26,
+      "n_meow_forte": 104,
+      "total_leads_ctfb": 233
+    },
+    {
+      "classe": "Teleostei",
+      "n_reg_sl": 24952,
+      "pct_nao_valido": 20.6797,
+      "pct_sinonimo": 16.7522,
+      "n_sinonimos": 4180,
+      "n_omissao_forte": 55,
+      "n_uf_nova_forte": 0,
+      "n_bacia_forte": 0,
+      "n_meow_forte": 140,
+      "total_leads_ctfb": 195
+    },
+    {
+      "classe": "Polychaeta",
+      "n_reg_sl": 20059,
+      "pct_nao_valido": 27.9176,
+      "pct_sinonimo": 3.8935,
+      "n_sinonimos": 781,
+      "n_omissao_forte": 9,
+      "n_uf_nova_forte": 16,
+      "n_bacia_forte": 0,
+      "n_meow_forte": 142,
+      "total_leads_ctfb": 167
+    }
+  ],
+  "idade_ipt": [
+    {
+      "estagnada_mais_1ano": false,
+      "n_colecoes": 194,
+      "mediana_idade_dias": 28,
+      "mediana_prob_tax": 20.0982,
+      "media_prob_tax": 23.9925,
+      "mediana_prob_geo": 0.1904,
+      "n_total_com_data": 338,
+      "pct_estagnadas_mais_1ano": 42.6036,
+      "wilcox_p_tax": 0.1259,
+      "spearman_rho_idade_tax": 0.0167,
+      "spearman_p_idade_tax": 0.7592
+    },
+    {
+      "estagnada_mais_1ano": true,
+      "n_colecoes": 144,
+      "mediana_idade_dias": 732,
+      "mediana_prob_tax": 17.3545,
+      "media_prob_tax": 20.9889,
+      "mediana_prob_geo": 0,
+      "n_total_com_data": 338,
+      "pct_estagnadas_mais_1ano": 42.6036,
+      "wilcox_p_tax": 0.1259,
+      "spearman_rho_idade_tax": 0.0167,
+      "spearman_p_idade_tax": 0.7592
+    }
+  ]
+}
