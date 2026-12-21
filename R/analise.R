@@ -110,14 +110,18 @@ por_grupo_decada <- function(d, desfecho = "prob_comb", top = 10) {
 
 # arquitetura.md: 5.2 / decisão 7: GLMM binomial, coleção como efeito aleatório
 # P(problema) ~ grupo + década (+ região) + log(n da coleção) + (1 | coleção)
+# Para desfechos geográficos (prob_geo*), usa regiao_declarada (derivada de stateProvince em texto)
+# em vez de regiao (derivada da coordenada), eliminando circularidade preditor-desfecho (sugestão Eduardo Dalcin [C2]).
 modelo_colecoes <- function(d, desfecho, min_n_colecao = 30, top_grupos = 8, min_n_glm = 200) {
   d$y <- d[[desfecho]]
   d <- d[!is.na(d$y), ]
+  reg_col <- if (grepl("^prob_geo", desfecho) && "regiao_declarada" %in% names(d)) "regiao_declarada" else "regiao"
+  d$.reg <- d[[reg_col]]
   n_col <- dplyr::count(d, colecao, name = "n_col")
   d <- dplyr::inner_join(d, n_col, by = "colecao") |> dplyr::filter(n_col >= min_n_colecao)
   cl <- names(sort(table(d$classe), decreasing = TRUE))[seq_len(top_grupos)]
   d$grupo <- dplyr::if_else(d$classe %in% cl, d$classe, "Outros", missing = "Outros")
-  agg <- d |> dplyr::group_by(colecao, grupo, decada, regiao, n_col) |>
+  agg <- d |> dplyr::group_by(colecao, grupo, decada, regiao = .reg, n_col) |>
     dplyr::summarise(n_prob = sum(y), n_ok = sum(!y), .groups = "drop") |>
     dplyr::mutate(log_n = as.numeric(scale(log(n_col))), grupo = factor(grupo), decada = factor(decada),
                   regiao = factor(regiao))

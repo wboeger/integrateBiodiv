@@ -563,3 +563,482 @@ ocorrencias,blindsnakes,pensoft,Animalia,blindsnakes,https://ipt.pensoft.net/
 ocorrencias,first_record_protanilla_gengma_indian_subcontinent,pensoft,Animalia,first_record_protanilla_gengma_indian_subcontinent,https://ipt.pensoft.net/
 ocorrencias,isonychia_ignota_lv_ee,pensoft,Animalia,isonychia_ignota_latvia_estonia,https://ipt.pensoft.net/
 ocorrencias,mddbats,pensoft,Animalia,mddbats,https://ipt.pensoft.net/
+ocorrencias,"Triplehorn Insect Collection, The Ohio State University",asc,Animalia,osuc_ipt,https://ipt.asc.ohio-state.edu/
+ocorrencias,AMNH Bird Collection,vertnet,Animalia,amnh_birds,https://ipt.vertnet.org/
+ocorrencias,AntWeb,calacademy,Animalia,antweb,http://ipt.calacademy.org:8080/
+ocorrencias,CM Birds Collection,vertnet,Animalia,cm_birds,https://ipt.vertnet.org/
+ocorrencias,LACM Entomology Collection,vertnet,Animalia,lacm_ento,https://ipt.vertnet.org/
+ocorrencias,Field Museum of Natural History (Zoology) Bird Collection,fmipt,Animalia,fm_birds,https://fmipt.fieldmuseum.org/ipt/
+ocorrencias,LACM Vertebrate Collection,vertnet,Animalia,lacm_verts,https://ipt.vertnet.org/
+ocorrencias,"University of Michigan Museum of Zoology, Division of Insects",lsa,Animalia,ummz_insects,https://ipt.lsa.umich.edu/
+ocorrencias,AMNH Mammal Collections,vertnet,Animalia,amnh_mammals,https://ipt.vertnet.org/
+ocorrencias,"Field Museum of Natural History (Zoology) Insect, Arachnid and Myriapod Collection",fmipt,Animalia,fmnh_insects,https://fmipt.fieldmuseum.org/ipt/
+ocorrencias,Academy of Natural Sciences Ichthyology Collection,ans-collectweb,Animalia,ansp_ichthyology_collection,http://ans-collectweb.ansp.org:8080/ipt-2.7.7/
+ocorrencias,CAS Ichthyology (ICH),calacademy,Animalia,ich,http://ipt.calacademy.org:8080/
+ocorrencias,Field Museum of Natural History (Zoology) Fish Collection,fmipt,Animalia,fmnh_fishes,https://fmipt.fieldmuseum.org/ipt/
+ocorrencias,"Entomology Division, Yale Peabody Museum",peabody,Animalia,ypm-ent,http://ipt.peabody.yale.edu/
+ocorrencias,AMNH Herpetology Collections,vertnet,Animalia,amnh_herps,https://ipt.vertnet.org/
+ocorrencias,"Entomological Collections (NHRS), Swedish Museum of Natural History (NRM)",se,Animalia,nhrs-nrm,https://www.gbif.se/ipt/
+ocorrencias,RBINS DaRWIN,naturalsciences,Animalia,be_rbins_darwin,http://ipt.naturalsciences.be/ipt/
+ocorrencias,"Vertebrate Zoology Division - Ornithology, Yale Peabody Museum",peabody,Animalia,ypm-vz-orn,http://ipt.peabody.yale.edu/
+ocorrencias,hymenoptera,amnh,Animalia,hymenoptera,https://ipt.amnh.org/
+ocorrencias,LSUMZ Birds Collection,vertnet,Animalia,lsumz_birds,https://ipt.vertnet.org/
+ocorrencias,MVZ Mammal Collection (Arctos),vertnet,Animalia,mvz_mammal,https://ipt.vertnet.org/
+ocorrencias,Academy of Natural Sciences of Philadelphia Ornithology Collection,ans-collectweb,Animalia,ansp_orn_collection,http://ans-collectweb.ansp.org:8080/ipt-2.7.7/
+ocorrencias,Field Museum of Natural History (Zoology) Mammal Collection,fmipt,Animalia,fmnh_mammals,https://fmipt.fieldmuseum.org/ipt/
+ocorrencias,The Lepidoptera collection (EL) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-el,http://collections.mnhn.fr/ipt/
+ocorrencias,The fishes collection (IC) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-ic,http://collections.mnhn.fr/ipt/
+ocorrencias,Carnegie Museum of Natural History - Mammals,carnegiemnh,Animalia,cm_mammals,https://ipt.carnegiemnh.org/ipt/
+ocorrencias,MIZ PAS Zoological Collections,pl,Animalia,imbio-mizpan-zoological-collections,https://ipt.gbif.pl/
+ocorrencias,Malacology Collection at the Academy of Natural Sciences of Philadelphia,ans-collectweb,Animalia,ansp_malacology_collection,http://ans-collectweb.ansp.org:8080/ipt-2.7.7/
+ocorrencias,"University of Michigan Museum of Zoology, Division of Reptiles & Amphibians",lsa,Animalia,ummz_herps,https://ipt.lsa.umich.edu/
+ocorrencias,"Entomological Specimens of Museum of Nature and Human Activities, Hyogo Pref., Japan",jp,Animalia,hyo-ent,https://www.gbif.jp/ipt/
+ocorrencias,The Coleoptera collection (EC) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-ec,http://collections.mnhn.fr/ipt/
+ocorrencias,UF Invertebrate Zoology,floridamuseum,Animalia,invertebratezoology,https://ipt.floridamuseum.ufl.edu/ipt/
+ocorrencias,"Entomological collections, UiB",no,Animalia,entomology_zmbn,https://ipt.gbif.no/
+ocorrencias,CAS Herpetology (HERP),calacademy,Animalia,herp,http://ipt.calacademy.org:8080/
+ocorrencias,UF FLMNH Ichthyology,floridamuseum,Animalia,ichthyology,https://ipt.floridamuseum.ufl.edu/ipt/
+ocorrencias,Entomological Collection (GNM),se,Animalia,gnm-ent,https://www.gbif.se/ipt/
+ocorrencias,Fish Collection NRM,se,Animalia,nrm-fishes,https://www.gbif.se/ipt/
+ocorrencias,UJ Nature Education Centre - the Lepidoptera Collection,pl,Animalia,imbio-uj-lepidoptera-cep,https://ipt.gbif.pl/
+ocorrencias,LSUMZ Herp Tissues,vertnet,Animalia,lsumz-herp-tissues,https://ipt.vertnet.org/
+ocorrencias,Natural History Museum Rotterdam - Specimens,nlbif,,nmr_specimens,https://ipt.nlbif.nl/
+ocorrencias,RBINS Fish collection,naturalsciences,Animalia,be_rbins_vertebrates_pisces,https://ipt.naturalsciences.be/
+ocorrencias,Field Museum of Natural History (Zoology) Amphibian and Reptile Collection,fmipt,Animalia,fmnh_herps,https://fmipt.fieldmuseum.org/ipt/
+ocorrencias,NRM-Mammals,se,Animalia,nrm-mammals,https://www.gbif.se/ipt/
+ocorrencias,Lund University Biological Museum - Insect collections Inventory,se,Animalia,mzlu-insects,https://www.gbif.se/ipt/
+ocorrencias,Invertebrates Collection of the Swedish Museum of Natural History,se,Animalia,nrm-invertebrates,https://www.gbif.se/ipt/
+ocorrencias,The reptiles and amphibians collection (RA) of the Muséum national d'Histoire Naturelle (MNHN - Paris),collections,Animalia,mnhn-ra,http://collections.mnhn.fr/ipt/
+ocorrencias,Bird Collection of Museum and Institute of Zoology PAS,pl,Animalia,pan_miiz_aves,https://ipt.gbif.pl/
+ocorrencias,BMSM Bailey-Matthews National Shell Museum,ipt.gbif.us,,bmnsm-shell,https://ipt.gbif.us/
+ocorrencias,"Museo Argentino de Ciencias Naturales ""Bernardino Rivadavia"" (MACN). Invertebrates National Collection (MACNIn)",macn,Animalia,macnin,https://ipt.macn.gob.ar/
+ocorrencias,"Vertebrate Zoology Division - Herpetology, Yale Peabody Museum",peabody,Animalia,ypm-vz-her,http://ipt.peabody.yale.edu/
+ocorrencias,Ornithology Collection NRM,se,Animalia,nrm-birds,https://www.gbif.se/ipt/
+ocorrencias,"University of Michigan Museum of Zoology, Division of Fishes",lsa,Animalia,ummz_fish,https://ipt.lsa.umich.edu/
+ocorrencias,Field Museum of Natural History (Zoology) Invertebrate Collection,fmipt,Animalia,fmnh_invertebrates,https://fmipt.fieldmuseum.org/ipt/
+ocorrencias,Insect specimens of Himeji City Science Museum,kahaku,Animalia,snet-1106-101,https://ipt.kahaku.go.jp/
+ocorrencias,The Orthoptera collection (EO) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-eo,http://collections.mnhn.fr/ipt/
+ocorrencias,Cornell University Insect Collection (CUIC),ipt.gbif.us,Animalia,cuic,https://ipt.gbif.us/
+ocorrencias,Canadian Museum of Nature Bird Collection,nature,Animalia,cmn_bird,https://ipt.nature.ca/
+ocorrencias,Biodiversity Research and Teaching Collections - TCWC Vertebrates,vertnet,Animalia,tcwc_verts,https://ipt.vertnet.org/
+ocorrencias,"University of Michigan Museum of Zoology, Division of Birds",lsa,Animalia,ummz_birds,https://ipt.lsa.umich.edu/
+ocorrencias,The birds collection (ZO) of the Muséum national d'Histoire Naturelle (MNHN - Paris),collections,Animalia,mnhn-zo,http://collections.mnhn.fr/ipt/
+ocorrencias,University of Florida Lepidoptery,floridamuseum,Animalia,lepidoptery,https://ipt.floridamuseum.ufl.edu/ipt/
+ocorrencias,UMZC Zoological Specimens,vertnet,Animalia,umzc_vertebrates,https://ipt.vertnet.org/
+ocorrencias,Auckland Museum Entomology Collection,ipt2,Animalia,auckland_museum_entomology_collection,https://ipt2.aucklandmuseum.com:8443/ipt/
+ocorrencias,Royal Ontario Museum - Ornithology,canadensys,Animalia,rom-ornithology,https://data.canadensys.net/ipt/
+ocorrencias,"Museo Nacional de Ciencias Naturales, Madrid: MNCN_ICTIO",ipt.gbif.es,Animalia,mncn_ictio,https://ipt.gbif.es/
+ocorrencias,Bee Biology and Systematics Laboratory,ipt.gbif.us,Animalia,usda-ars-beebiologyandsystematicslab,https://ipt.gbif.us/
+ocorrencias,Insect specimens of Kashihara City Museum of Insect,kahaku,Animalia,snet-1108-101,https://ipt.kahaku.go.jp/
+ocorrencias,CM Herps Collection,carnegiemnh,Animalia,cm_herps,https://ipt.carnegiemnh.org/ipt/
+ocorrencias,"University of Michigan Museum of Zoology, Division of Mollusks",lsa,Animalia,ummz_mollusks,https://ipt.lsa.umich.edu/
+ocorrencias,RBINS Mollusc collection,naturalsciences,Animalia,be_rbins_invertebrates_mollusca,https://ipt.naturalsciences.be/
+ocorrencias,Aves MZS,ipt.gbif.fr,Animalia,aves_mzs,https://ipt.gbif.fr/
+ocorrencias,CAS Invertebrate Zoology (IZ),calacademy,Animalia,invz,http://ipt.calacademy.org:8080/
+ocorrencias,NHMO Bird collection,corema,Animalia,birds,https://corema.ipt.gbif.no/
+ocorrencias,"Museo Argentino de Ciencias Naturales ""Bernardino Rivadavia"" (MACN). Arachnology National Collection (MACNAr)",macn,Animalia,macnar,https://ipt.macn.gob.ar/
+ocorrencias,Santa Barbara Museum of Natural History - Invertebrate Zoology,ipt.gbif.us,Animalia,sbmnh-iz,https://ipt.gbif.us/
+ocorrencias,The mammals collection (ZM) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-zm,http://collections.mnhn.fr/ipt/
+ocorrencias,Canadian Museum of Nature Insect Collection,nature,Animalia,cmn_insect,https://ipt.nature.ca/
+ocorrencias,The molluscs collection (IM) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-im,http://collections.mnhn.fr/ipt/
+ocorrencias,"A monographic revision of the Neotropical genus Astaena Erichson, 1847 and allied genera (Coleoptera: Scarabaeidae: Sericinae)",biocase,Animalia,astaena_extended_2026_v8,https://biocase.zfmk.de/ipt/
+ocorrencias,UTEP Insects (Arctos),vertnet,Animalia,utep_ento,https://ipt.vertnet.org/
+ocorrencias,Academy of Natural Sciences of Philadelphia Herpetology Collection,ans-collectweb,Animalia,ansp_herpetology_collection,http://ans-collectweb.ansp.org:8080/ipt-2.7.7/
+ocorrencias,The nematodes collection (IN) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-in,http://collections.mnhn.fr/ipt/
+ocorrencias,RBINS Bird collection,naturalsciences,Animalia,be_rbins_vertebrates_aves,https://ipt.naturalsciences.be/
+ocorrencias,MPM Milwaukee Public Museum Invertebrate Zoology Collection,ipt.gbif.us,Animalia,mpm-invert,https://ipt.gbif.us/
+ocorrencias,DMNS Marine Invertebrate Collection (Arctos),vertnet,Animalia,dmns_inv,https://ipt.vertnet.org/
+ocorrencias,"Invertebrate Zoology Division, Yale Peabody Museum",peabody,Animalia,ypm-iz,http://ipt.peabody.yale.edu/
+ocorrencias,Royal Ontario Museum - Mammalogy,canadensys,Animalia,romm-specimens,https://data.canadensys.net/ipt/
+ocorrencias,Auburn University Museum of Natural History Entomology,ipt.gbif.us,Animalia,aum-entomology,https://ipt.gbif.us/
+ocorrencias,Vertebrates of the Gothenburg Natural History Museum (GNM),se,Animalia,gnm-verte,https://www.gbif.se/ipt/
+ocorrencias,American Museum of Natural History (AMNH) Hymenoptera Meliponini Collection,amnh,Animalia,amnh_izc_hymenoptera_idigbees,https://ipt.amnh.org/
+ocorrencias,The Diptera collection (ED) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-ed,http://collections.mnhn.fr/ipt/
+ocorrencias,Royal Ontario Museum - Ichthyology,canadensys,Animalia,romi-specimens,https://data.canadensys.net/ipt/
+ocorrencias,ISEA PAS Lepidoptera Collection,pl,Animalia,imbio-isezpan-lepidoptera,https://ipt.gbif.pl/
+ocorrencias,Mammals MZS,ipt.gbif.fr,Animalia,mzs_mamm_osteo,https://ipt.gbif.fr/
+ocorrencias,Essig Museum of Entomology,bnhmipt,Animalia,essig,https://bnhmipt.berkeley.edu/
+ocorrencias,DMNS Bird Collection (Arctos),vertnet,Animalia,dmns_bird,https://ipt.vertnet.org/
+ocorrencias,Lund University Biological Museum - Zoological collections (MZLU),se,Animalia,mzlu,https://www.gbif.se/ipt/
+ocorrencias,Brigham Young University (BYU) Herpetology Collection (Arctos),vertnet,Animalia,byu_herps,https://ipt.vertnet.org/
+ocorrencias,The cnidarians collection (IK) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-ik,http://collections.mnhn.fr/ipt/
+ocorrencias,Academy of Natural Sciences of Philadelphia Mammalogy Collection,ans-collectweb,Animalia,ansp_mammals_collection,http://ans-collectweb.ansp.org:8080/ipt-2.7.7/
+ocorrencias,"Museo Argentino de Ciencias Naturales ""Bernardino Rivadavia"" (MACN). Entomology National Collection (MACNEn)",macn,Animalia,macnen,https://ipt.macn.gob.ar/
+ocorrencias,MSB Mammal Collection (Arctos),vertnet,Animalia,msb_mamm,https://ipt.vertnet.org/
+ocorrencias,Museu de Ciències Naturals de Barcelona: MCNB-Art,ipt.gbif.es,Animalia,mcnb-art,https://ipt.gbif.es/
+ocorrencias,"Museo Argentino de Ciencias Naturales ""Bernardino Rivadavia"" (MACN). Herpetology National Collection (MACNHe)",macn,Animalia,macnhe,https://ipt.macn.gob.ar/
+ocorrencias,MVZ Herp Collection (Arctos),vertnet,Animalia,mvz_herp,https://ipt.vertnet.org/
+ocorrencias,University of Wisconsin Zoological Museum Bird Specimens (Arctos),vertnet,Animalia,uwzm_bird,https://ipt.vertnet.org/
+ocorrencias,Auburn University Museum of Natural History Fishes Voucher Collections,ipt.gbif.us,Animalia,aum-fishes,https://ipt.gbif.us/
+ocorrencias,TNHC Herpetology Collection,tacc,Animalia,tnhc_h,https://ipt.tacc.utexas.edu/
+ocorrencias,The echinoderm collection (IE) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-ie,http://collections.mnhn.fr/ipt/
+ocorrencias,CUMV Fish Collection,vertnet,Animalia,cumv_fish,https://ipt.vertnet.org/
+ocorrencias,Harold W. Manter Laboratory of Parasitology Collection (HWML) Parasite Collection (Arctos),vertnet,,hwml_para,https://ipt.vertnet.org/
+ocorrencias,Carl W. & Marian E. Rettenmeyer Army Ant Guest Collection,tomwmdipt,Animalia,aagc,https://tomwmdipt.its.uconn.edu/ipt/
+ocorrencias,Zoología Invertebrados - Malacología,base,Animalia,zoologia-invertebrados-malacologia,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,RBINS Lepidoptera collection,naturalsciences,Animalia,be_rbins_entomology_lepidoptera,https://ipt.naturalsciences.be/
+ocorrencias,Lund University Biological Museum - Insect collections Specimens,se,Animalia,mzlu_ento_specimens,https://www.gbif.se/ipt/
+ocorrencias,Reptiles MZS,ipt.gbif.fr,Animalia,mzs_reptiles,https://ipt.gbif.fr/
+ocorrencias,Bird specimens of the Yamashina Institute for Ornithology,kahaku,Animalia,snet-1042-101,https://ipt.kahaku.go.jp/
+ocorrencias,"Crustacea collection (Cru) at UiO NHM, Oslo",no,Animalia,crustacea_nhm,https://ipt.gbif.no/
+ocorrencias,RBINS Reptile collection,naturalsciences,Animalia,be_rbins_vertebrates_reptilia,https://ipt.naturalsciences.be/
+ocorrencias,CAS Entomology (ENT),calacademy,Animalia,ent,http://ipt.calacademy.org:8080/
+ocorrencias,Paleontological Research Institution Collections,vertnet,Animalia,pri_paleo,https://ipt.vertnet.org/
+ocorrencias,CMNH Birds Collection,vertnet,Animalia,cmnh-birds,https://ipt.vertnet.org/
+ocorrencias,University of Florida Herpetology,floridamuseum,Animalia,herpetology,https://ipt.floridamuseum.ufl.edu/ipt/
+ocorrencias,Datos de ocurrencia de triatominos presentes en Argentina del Laboratorio de Triatominos del CEPAVE (CONICET-UNLP),mincyt,Animalia,triatominosargentinos1,https://ipt.mincyt.gob.ar/
+ocorrencias,"Museo Argentino de Ciencias Naturales ""Bernardino Rivadavia"" (MACN). Mammalogy National Collection (MACNMa)",macn,Animalia,macnma,https://ipt.macn.gob.ar/
+ocorrencias,MSUM Ichthyology and Herpetology Collections,vertnet,Animalia,msum_fish_herps,https://ipt.vertnet.org/
+ocorrencias,"University of Texas, Biodiversity Center, Entomology Collection (UTIC)",tacc,Animalia,utic,https://ipt.tacc.utexas.edu/
+ocorrencias,Colección de Entomología - Orthoptera,base,Animalia,entomologia-orthoptera,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,MVZ Bird Collection (Arctos),vertnet,Animalia,mvz_bird,https://ipt.vertnet.org/
+ocorrencias,Odonata Collection,pl,Animalia,pan_miiz_odonata,https://ipt.gbif.pl/
+ocorrencias,LACM Malacology,ipt.gbif.us,Animalia,lacm-mollusks,https://ipt.gbif.us/
+ocorrencias,"NOAA, Deep-Sea Coral Research and Technology Program",ipt-obis,Animalia,noaa_dsc_rtp,https://ipt-obis.gbif.us/
+ocorrencias,The Hemiptera collection (EH) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-eh,http://collections.mnhn.fr/ipt/
+ocorrencias,WFVZ Bird Collections,vertnet,Animalia,wfvz_birds,https://ipt.vertnet.org/
+ocorrencias,"Museo Nacional de Ciencias Naturales, Madrid: MNCN_Herpeto",ipt.gbif.es,Animalia,mncn_herpeto,https://ipt.gbif.es/
+ocorrencias,Zoology (Museum of Evolution - Uppsala),se,Animalia,em-zoology,https://www.gbif.se/ipt/
+ocorrencias,Colección de Entomología - Hymenoptera - Chalcidoidea,base,Animalia,entomologia-hymenoptera-chalcidoidea,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,Insect collection of Itami City Museum of Insects,kahaku,Animalia,snet-1103-101,https://ipt.kahaku.go.jp/
+ocorrencias,RBINS Crustacea collection,naturalsciences,Animalia,be_rbins_invertebrates_crustacea,https://ipt.naturalsciences.be/
+ocorrencias,Malacological Collection of the Kaunas Tadas Ivanauskas Museum of Zoology,cloud,Animalia,mollusca_coll_kzm_2026,https://cloud.gbif.org/eca/
+ocorrencias,CUMV Bird Collection,vertnet,Animalia,cumv_bird,https://ipt.vertnet.org/
+ocorrencias,Collection ornithologique A. Maës,ipt.gbif.fr,Animalia,ornitho_maes_boum,http://ipt.gbif.fr/
+ocorrencias,Herpetology Collection NRM,se,Animalia,nrm-herpetology,https://www.gbif.se/ipt/
+ocorrencias,The Hymenoptera collection (EY) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-ey,http://collections.mnhn.fr/ipt/
+ocorrencias,Amphibians MZS,ipt.gbif.fr,,mzs_amphibians,https://ipt.gbif.fr/
+ocorrencias,"Echigo-Matsunoyama Museum of Natural Science, Usuke Shiga butterfly collection",kahaku,Animalia,snet-1066-101,https://ipt.kahaku.go.jp/
+ocorrencias,LSUMZ Herps Collection,vertnet,Animalia,lsumz-herps,https://ipt.vertnet.org/
+ocorrencias,"Museo Argentino de Ciencias Naturales ""Bernardino Rivadavia"" (MACN). Ichthyology National Collection (MACNIct)",macn,Animalia,macnict,https://ipt.macn.gob.ar/
+ocorrencias,Colección de Entomología del Instituto de Investigación de Recursos Biológicos Alexander von Humboldt (IAvH-E),biodiversidad,Animalia,coleccion_entomologica,https://ipt.biodiversidad.co/iavh/
+ocorrencias,ENTOCOR-Colección Entomológica de Córdoba-Diptera Nematocera,mincyt,Animalia,diptera_nematocera_entocor,https://ipt.mincyt.gob.ar/
+ocorrencias,Royal Ontario Museum - Herpetology Collection,canadensys,Animalia,rom-herpetology,https://data.canadensys.net/ipt/
+ocorrencias,Mollusc collection at Museum of New Zealand Te Papa Tongarewa,tepapa,Animalia,molluscspecimens,https://ipt.tepapa.govt.nz/ipt/
+ocorrencias,KwaZulu-Natal Museum Mollusca Collection,kznm,Animalia,kznm_mollusca_collection,https://ipt.kznm.saiab.ac.za/
+ocorrencias,Fishes MZS,ipt.gbif.fr,Animalia,mzs_fishes,https://ipt.gbif.fr/
+ocorrencias,RBINS Amphibian collection,naturalsciences,Animalia,be_rbins_vertebrates_amphibia,https://ipt.naturalsciences.be/
+ocorrencias,IZIKO South Africa Museum Collection (1800-2013),sanbi,Animalia,iziko,http://ipt.sanbi.org.za/iptsanbi/
+ocorrencias,SMNS Herpetologie,vertnet,Animalia,smns_herps,https://ipt.vertnet.org/
+ocorrencias,"MSU Mammalogy, Ornithology and Vertebrate Paleontology Collections",vertnet,Animalia,msu_mammals_birds_vertpaleo,https://ipt.vertnet.org/
+ocorrencias,The Hummingbird Collection of the Natural History and Science Museum of the University of Porto (MHNC-UP),pt,Animalia,mhncup_aves_hummingbirds,http://ipt.gbif.pt/ipt/
+ocorrencias,"Colección Herpetológica ""Blanca Beatriz Alvarez"". Facultad de Ciencias Exactas y Naturales y Agrimensura. Universidad Nacional del Nordeste.",mincyt,Animalia,unnec,https://ipt.mincyt.gob.ar/
+ocorrencias,KwaZulu-Natal Museum-Entomology-collection,kznm,Animalia,kznm-entomology-collection,http://ipt.kznm.saiab.ac.za/
+ocorrencias,Invertebrates (Type Specimens) of the Swedish Museum of Natural History,se,Animalia,nrm-invertebrate-type,https://www.gbif.se/ipt/
+ocorrencias,RBINS Mammal collection,naturalsciences,Animalia,be_rbins_vertebrates_mammalia,https://ipt.naturalsciences.be/
+ocorrencias,Lepidopterous specimens of Yamagata Prefectural Museum,kahaku,Animalia,snet-1024-102,https://ipt.kahaku.go.jp/
+ocorrencias,Auburn University Museum of Natural History Mollusks,ipt.gbif.us,Animalia,aum-mollusks,https://ipt.gbif.us/
+ocorrencias,The Myriapoda & Onychophora collection (MY) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-my,http://collections.mnhn.fr/ipt/
+ocorrencias,The Araneae collection (AR) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-ar,http://collections.mnhn.fr/ipt/
+ocorrencias,UCM Amphibian and Reptile Collection (Arctos),vertnet,Animalia,ucm_herps,https://ipt.vertnet.org/
+ocorrencias,NHMO Mammal collection,corema,Animalia,o_mammals,https://corema.ipt.gbif.no/
+ocorrencias,Colección Entomológica del Tecnológico de Antioquia (CETdeA) - Calliphoridae (Diptera),biodiversidad,Animalia,coleccionentomologicacetdea,https://ipt.biodiversidad.co/sib/
+ocorrencias,Type Specimen Database of Museum and Institute of Zoology PAS,pl,Animalia,pan_miiz_types,https://ipt.gbif.pl/
+ocorrencias,Royal Ontario Museum - Invertebrate Zoology,canadensys,Animalia,romiz-specimens,https://data.canadensys.net/ipt/
+ocorrencias,UF Florida Museum of Natural History Mammals,floridamuseum,Animalia,mammals,https://ipt.floridamuseum.ufl.edu/ipt/
+ocorrencias,UTA Reptiles,vertnet,Animalia,uta_herps,https://ipt.vertnet.org/
+ocorrencias,Diagnostic Collection José Miguel Cei (DC-JMC) – Unidad de Herpetología – UNSL Colección biológica referida a la herpetofauna de Sudamérica.,mincyt,Animalia,uh_unsl,https://ipt.mincyt.gob.ar/
+ocorrencias,NHMO Fish collection,corema,Animalia,o_fish,https://corema.ipt.gbif.no/
+ocorrencias,Baillon Collection,ipt.gbif.fr,Animalia,baillon_collection,https://ipt.gbif.fr/
+ocorrencias,Mollusca collection of National Museum of Nature and Science,kahaku,Animalia,snet-1188-124,https://ipt.kahaku.go.jp/
+ocorrencias,University of Nebraska State Museum Birds Collection,vertnet,Animalia,unsm_birds,https://ipt.vertnet.org/
+ocorrencias,The crustaceans collection (IU) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-iu,http://collections.mnhn.fr/ipt/
+ocorrencias,Platynotina (Coleoptera: Tenebrionidae) collections on the World,pl,Animalia,pan_miiz_platynotina,https://ipt.gbif.pl/
+ocorrencias,"Vertebrate Zoology Division - Ichthyology, Yale Peabody Museum",peabody,Animalia,ypm-vz-ich,http://ipt.peabody.yale.edu/
+ocorrencias,Mollusca specimens of Okinawa Prefectural Museum & Art Museum,kahaku,Animalia,snet-1132-112,https://ipt.kahaku.go.jp/
+ocorrencias,SIO Pelagic Invertebrate Collection,vertnet,Animalia,sio-pic,https://ipt.vertnet.org/
+ocorrencias,MPM Herpetology,vertnet,Animalia,mpm_herps,https://ipt.vertnet.org/
+ocorrencias,Insect Collection at Vänersborg Museum,se,Animalia,vm-insects,https://www.gbif.se/ipt/
+ocorrencias,CUMV Amphibian and Reptile Collection,vertnet,Animalia,cumv_amph,https://ipt.vertnet.org/
+ocorrencias,Museu de Ciències Naturals de Barcelona: MCNB-Malac,ipt.gbif.es,Animalia,mcnb-malac,https://ipt.gbif.es/
+ocorrencias,Fish Collection of Kanagawa Prefectural Museum of Natural History,kahaku,Animalia,snet-1054-102,https://ipt.kahaku.go.jp/
+ocorrencias,NHMO Amphibian and Reptile collection,corema,Animalia,o_herptile,https://corema.ipt.gbif.no/
+ocorrencias,University of California Museum of Paleontology,bnhmipt,,ucmp,https://bnhmipt.berkeley.edu/
+ocorrencias,LSUMZ (LSU MNS) Fishes Collection,vertnet,Animalia,lsumz_fishes,https://ipt.vertnet.org/
+ocorrencias,New distributional data on aquatic and semiaquatic bugs (Hemiptera: Heteroptera: Gerromorpha & Nepomorpha) from South America,pensoft,Animalia,cordeiromoreira2015,https://ipt.pensoft.net/
+ocorrencias,UAZ Herpetology Collection,vertnet,Animalia,uaz_herps,https://ipt.vertnet.org/
+ocorrencias,"Insecta collection of Museum of Natural and Environmental History, Shizuoka",kahaku,Animalia,snet-1086-103,https://ipt.kahaku.go.jp/
+ocorrencias,Datos de ocurrencia de triatominos americanos del Laboratorio de Triatominos del CEPAVE (CONICET-UNLP),mincyt,Animalia,triatominos,https://ipt.mincyt.gob.ar/
+ocorrencias,DMNS Mammal Collection (Arctos),vertnet,Animalia,dmns_mamm,https://ipt.vertnet.org/
+ocorrencias,CAS Entomology Type (TYPE),calacademy,Animalia,type,http://ipt.calacademy.org:8080/
+ocorrencias,"University of Michigan Museum of Zoology, Division of Mammals",lsa,Animalia,ummz_mammals,https://ipt.lsa.umich.edu/
+ocorrencias,CAS Ornithology (ORN),calacademy,Animalia,orn,http://ipt.calacademy.org:8080/
+ocorrencias,Colección de Reptiles,base,Animalia,reptiles,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,Colección de Entomología - Diptera - Ceratopogonidae,base,Animalia,entomologia-diptera-ceratopogonidae,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,Lyman Entomological Museum (LEMQ),canadensys,Animalia,lemq-specimens,https://data.canadensys.net/ipt/
+ocorrencias,Nymphalidae Ithomiinae,ipt.gbif.fr,Animalia,confluences_ithomiidae,http://ipt.gbif.fr/
+ocorrencias,Amphibian specimens,zin,Animalia,zin_amphibia,https://ipt.zin.ru/
+ocorrencias,"Vertebrate Zoology Division - Mammalogy, Yale Peabody Museum",peabody,Animalia,ypm-vz-mam,http://ipt.peabody.yale.edu/
+ocorrencias,Mammal skeletons in the modern Osteological Collections at the University Museum of Bergen,no,Animalia,osteologi_pattedyr,https://ipt.gbif.no/
+ocorrencias,University of Wisconsin Zoological Museum Mammal Specimens (Arctos),vertnet,Animalia,uwzm_mamm,https://ipt.vertnet.org/
+ocorrencias,"The Reptile and Amphibian World Collection of the Science Museum, University of Coimbra, Portugal",pt,Animalia,world_herp_col_mcuc,https://ipt.gbif.pt/ipt/
+ocorrencias,Monastria from South American Atlantic forest,ipt.gbif.fr,Animalia,isyeb_monastria,http://ipt.gbif.fr/
+ocorrencias,MLZ Bird Collection (Arctos),vertnet,Animalia,mlz_bird,https://ipt.vertnet.org/
+ocorrencias,American Museum of Natural History (AMNH) Crustacea Collection,amnh,Animalia,amnh_crustaceacollection,https://ipt.amnh.org/
+ocorrencias,American Museum of Natural History (AMNH) Terrestrial Polyneoptera Collection,amnh,Animalia,amnh_pen_terrestrial_polyneoptera,https://ipt.amnh.org/
+ocorrencias,Birds (coll. Bonnetain),ipt.gbif.fr,Animalia,bonnetain,http://ipt.gbif.fr/
+ocorrencias,Canadian Museum of Nature Fish Collection,nature,Animalia,cmn_fish,https://ipt.nature.ca/
+ocorrencias,"Museo Argentino de Ciencias Naturales ""Bernardino Rivadavia"" (MACN). Ornithology National Collection (MACNOr)",macn,Animalia,macnor,https://ipt.macn.gob.ar/
+ocorrencias,The Scorpiones collection (RS) of the Muséum national d'Histoire naturelle (MNHN - Paris),collections,Animalia,mnhn-rs,http://collections.mnhn.fr/ipt/
+ocorrencias,"Ichthyology Collection, University Museum Bergen, University of Bergen",no,Animalia,fish_collection_uib,https://ipt.gbif.no/
+ocorrencias,Marine invertebrate collection NTNU University Museum,no,Animalia,trh_marine_invertebrate_collection,https://ipt.gbif.no/
+ocorrencias,Colección de peces del Museo de Historia Natural de la Pontificia Universidad Javeriana,biodiversidad,Animalia,puj-004-peces,https://ipt.biodiversidad.co/sib/
+ocorrencias,University of Alberta E. H. Strickland Entomological Museum (UASM),museums,Animalia,entomology,https://ipt.museums.ualberta.ca/ipt/
+ocorrencias,Ichthyofauna in an ecological station in the Pantanal of Brazil: the hydrological cycle affecting species composition,ipt.gbif.es,Animalia,ichthyofauna_brazil,https://ipt.gbif.es/
+ocorrencias,Senckenberg's collection management system,vliz,Animalia,sesam,https://ipt.vliz.be/eurobis/
+ocorrencias,Invertebrata Collection of Institute of Systematics and Evolution of Animals,pl,Animalia,pan_isez_invertebrata,https://ipt.gbif.pl/
+ocorrencias,"Ichthyological Collection of the Science Museum, University of Coimbra, Portugal",pt,Animalia,peixes_mcuc,https://ipt.gbif.pt/ipt/
+ocorrencias,Flies (Diptera) from the UWIZM Land Arthropod collection,cloud,Animalia,uwizmflies,https://cloud.gbif.org/lac/
+ocorrencias,USMB Insecta,pl,Animalia,imbio-mg-insecta,https://ipt.gbif.pl/
+ocorrencias,"Bird Specimens in the Museum of Nature and Human Activities, Hyogo",kahaku,Animalia,snet-1191-202,https://ipt.kahaku.go.jp/
+ocorrencias,Museu de Ciències Naturals de Barcelona: MCNB-Cord,ipt.gbif.es,Animalia,mcnb-cord,https://ipt.gbif.es/
+ocorrencias,Colección Ictiológica Museo de Ciencias Naturales de Guanare MCNG - INBIO Venezuela,cloud,Animalia,inbio-ve_colec_peces_2024,https://cloud.gbif.org/lac/
+ocorrencias,Aves Collection of Institute of Systematics and Evolution of Animals,pl,Animalia,pan_isez_aves,https://ipt.gbif.pl/
+ocorrencias,Molluscan collection of Osaka Museum of Natural History,kahaku,Animalia,snet-1190-111,https://ipt.kahaku.go.jp/
+ocorrencias,"Museo Nacional de Ciencias Naturales, Colección de Malacología: MNCN-Malac",ipt.gbif.es,Animalia,mncn_malac,https://ipt.gbif.es/
+ocorrencias,UTA Amphibians,vertnet,Animalia,uta_amph,https://ipt.vertnet.org/
+ocorrencias,SDNHM Herpetology Collection,vertnet,Animalia,sdnhm_herps,https://ipt.vertnet.org/
+ocorrencias,ARC-PPRI: National Collection of Nematodes and South African Plant-Parasitic Nematode Survey(1901-2014),sanbi,Animalia,arc_fungi,http://ipt.sanbi.org.za/iptsanbi/
+ocorrencias,Colección Taxonómica Nacional de Insectos “Luis María Murillo” (CTNI),biodiversidad,Animalia,agrosavia_coleccion_ctni,https://ipt.biodiversidad.co/sib/
+ocorrencias,Colección de Herpetología del Instituto de Ciencias Naturales (ICN-MHN-Her),biodiversidad,Animalia,icn-mhn-herp,https://ipt.biodiversidad.co/sib/
+ocorrencias,SIO Marine Vertebrate Collection,vertnet,Animalia,sio_marine_vertebrates,https://ipt.vertnet.org/
+ocorrencias,Colección de Entomología - Hymenoptera - Parasitica,base,Animalia,entomologia-hymenoptera-parasitica,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,MSB Host Collection (Arctos),vertnet,Animalia,msb_host,https://ipt.vertnet.org/
+ocorrencias,UF Florida Museum of Natural History Ornithology,floridamuseum,Animalia,birds,https://ipt.floridamuseum.ufl.edu/ipt/
+ocorrencias,Alabama Museum of Natural History Invertebrate Zoology (Arctos),vertnet,Animalia,almnh_inv,https://ipt.vertnet.org/
+ocorrencias,Reptiles & Amphibians - The National Natural History Collections,biogis,Animalia,nnhc_reptiles,https://biogis.huji.ac.il/ipt/
+ocorrencias,Colección de Entomología - Curculionidae,base,Animalia,entomologia-curculionidae,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,"Instituto de Investigación CIBIO, Universidad de Alicante: CEUA",ipt.gbif.es,Animalia,ceua,https://ipt.gbif.es/
+ocorrencias,Freshwater Fish Specimens of Lake Biwa Museum,kahaku,Animalia,snet-1094-101,https://ipt.kahaku.go.jp/
+ocorrencias,Invertebrate Zoology Collections at the Museum of Biological Diversity (OSUM),asc-ipt,Animalia,osum_invertebrate_zoology,https://asc-ipt.asc.ohio-state.edu/mbd/
+ocorrencias,True Bugs (Hemiptera) from the UWIZM Land Arthropod collection,cloud,Animalia,uwizmtruebugs,https://cloud.gbif.org/lac/
+ocorrencias,CHAS Entomology Collection (Arctos),vertnet,Animalia,chas_ento,https://ipt.vertnet.org/
+ocorrencias,Osaka Prefectural Minoh Park Insects Museum,kahaku,Animalia,snet-1100-101,https://ipt.kahaku.go.jp/
+ocorrencias,Colección de Ictiología del Instituto de Ciencias Naturales (ICN-MHN-Ic),biodiversidad,Animalia,icn-mhn-ic,https://ipt.biodiversidad.co/sibm/
+ocorrencias,Colección de Peces de Agua Dulce del Instituto de Investigación de Recursos Biológicos Alexander von Humboldt (IAvH-P),biodiversidad,Animalia,peces_coleccion_instituto_humboldt,https://ipt.biodiversidad.co/iavh/
+ocorrencias,Arachnida MZS,ipt.gbif.fr,,mzs_arachnides,https://ipt.gbif.fr/
+ocorrencias,MSB Bird Collection (Arctos),vertnet,Animalia,msb_bird,https://ipt.vertnet.org/
+ocorrencias,Colección Entomológica del IADIZA - CCT CONICET Mendoza: IADIZA-CEI,mincyt,Animalia,entomologica,http://ipt.mincyt.gob.ar/
+ocorrencias,Lepidoptera specimen database of Japan,jp,Animalia,lepimages,https://www.gbif.jp/ipt/
+ocorrencias,Odonata collection of National Museum of Nature and Science,kahaku,Animalia,snet-1188-136,https://ipt.kahaku.go.jp/
+ocorrencias,Brigham Young University Life Science Museum (BYU) Mammal Collection (Arctos),vertnet,Animalia,byu_mamm,https://ipt.vertnet.org/
+ocorrencias,Collection ornithologique du musée Boucher de Perthes (Abbeville),ipt.gbif.fr,Animalia,abbeville_ornitho,https://ipt.gbif.fr/
+ocorrencias,Ghent university - Zoology Museum - Nematod Collection,biodiversity,,ugent-nematodes,https://ipt.biodiversity.be/
+ocorrencias,Museu Darder de Banyoles,ipt.gbif.es,,historicodarder,https://ipt.gbif.es/
+ocorrencias,International Fossil Shell Museum (NL) - Mollusca Collection,nlbif,Animalia,nmr-ifsm,https://ipt.nlbif.nl/
+ocorrencias,Coleoptera of R. Scholz Collection,pl,Animalia,imbio-uwr-coleoptera-scholz-collection,https://ipt.gbif.pl/
+ocorrencias,SIO Benthic Invertebrate Collection,vertnet,Animalia,sio_benthicinverts,https://ipt.vertnet.org/
+ocorrencias,White Sea Branch of ZMMU: Zoological collection,depo,Animalia,zmmu_ws,https://depo.msu.ru/ipt/
+ocorrencias,"The Insect Collection of Prof. Chûjirô Sasaki and associated researchers, The University Museum, The University of Tokyo.",kahaku,Animalia,snet-1175-112,https://ipt.kahaku.go.jp/
+ocorrencias,"Conjunto de datos de la familia Polymitarcyidae (Banks, 1900) de la colección del Instituto de Biodiversidad Neotropical (IBN, CONICET-UNT).",mincyt,Animalia,polymitarcyidae_ibn,https://ipt.mincyt.gob.ar/
+ocorrencias,Canadian Museum of Nature Crustacea Collection,nature,Animalia,cmn_crustacea,https://ipt.nature.ca/
+ocorrencias,African fish collection of the Africamuseum,biocase,Animalia,rmca_ichthyo,https://biocase.africamuseum.be/ipt_rmca/
+ocorrencias,"The Shigeru Eda Insect Collection of The University Museum, The University of Tokyo",kahaku,Animalia,snet-1175-108,https://ipt.kahaku.go.jp/
+ocorrencias,NCSM Mollusk Collection,vertnet,Animalia,ncsm-unio,https://ipt.vertnet.org/
+ocorrencias,Fatty acid profiles of marine consumer from the Southern Hemisphere (1990-2018),marine,Animalia,fatty_acid_profiles,https://www.marine.csiro.au/ipt/
+ocorrencias,KZNM-PINDIP-DIPTATEACH,kznm,Animalia,kzn-mentomology,https://ipt.kznm.saiab.ac.za/
+ocorrencias,Hymenoptera specimen database of Kyushu University,jp,Animalia,elku-hym,https://www.gbif.jp/ipt/
+ocorrencias,Bird collection NTNU University Museum,vm,Animalia,bird_collection_ntnu_vm,https://gbif.vm.ntnu.no/
+ocorrencias,Sand flies of Eastern Africa,cloud,Animalia,sand_flies_eastern_africa,https://cloud.gbif.org/icipe/
+ocorrencias,Hexapoda MZS,ipt.gbif.fr,,mzs_hexa,https://ipt.gbif.fr/
+ocorrencias,"Museo Nacional de Ciencias Naturales, Madrid: Invertebrados Poliquetos",ipt.gbif.es,Animalia,mncn-inv-pol,https://ipt.gbif.es/
+ocorrencias,Florida State Collection of Arthropods,asc,Animalia,fsca_ipt,https://ipt.asc.ohio-state.edu/
+ocorrencias,Diptera Collection of Museum and Institute of Zoology PAS,pl,Animalia,pan_miiz_diptera,https://ipt.gbif.pl/
+ocorrencias,"A database of Anopheles (Diptera, Culicidae): historical presence records in French Guiana and in the state of Amapá, in South America",ipt.gbif.fr,Animalia,pasteur_guyane_anopheles,http://ipt.gbif.fr/
+ocorrencias,Hemiptera (Heteroptera) collection of National Museum of Nature and Science,kahaku,Animalia,snet-1188-115,https://ipt.kahaku.go.jp/
+ocorrencias,"Shellfish specimens of the Nishinomiya Shell Museum, Japan",kahaku,Animalia,snet-1105-101,https://ipt.kahaku.go.jp/
+ocorrencias,American Museum of Natural History (AMNH) Cnidaria Collection,amnh,Animalia,cnidaria,https://ipt.amnh.org/
+ocorrencias,UniLodz NHM Entomological Collection,pl,Animalia,imbio-unilodz-entomological-collection,https://ipt.gbif.pl/
+ocorrencias,Colección de Entomología - Heteroptera,base,Animalia,entomologia-heteroptera,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,Auckland Museum NZ Marine Collection,ipt2,Animalia,marine,https://ipt2.aucklandmuseum.com:8443/ipt/
+ocorrencias,Diversity of the Indo-Pacific (DIPnet),geome-db,Animalia,dipnet,https://ipt.geome-db.org/
+ocorrencias,Mammal collection of National Museum of Nature and Science,kahaku,Animalia,snet-1188-122,https://ipt.kahaku.go.jp/
+ocorrencias,ARC-PPRI: Chalcidoidea Collection (1900-2010),sanbi,,arc_chalcidoidea,http://ipt.sanbi.org.za/iptsanbi/
+ocorrencias,Collections de coquilles continentales du Muséum d'histoire naturelle de Grenoble,ipt.gbif.fr,Animalia,grenoble_conchylio,http://ipt.gbif.fr/
+ocorrencias,Colección de Zoología Invertebrados - Helmintología,base,Animalia,zoologia-invertebrados-helmintologica,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,Colección de Zoología Invertebrados - Otros invertebrados,base,Animalia,zoologia-invertebrados-otros-invertebrados,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,Marine Biological Reference Collections: CBMR-General (ICM-CSIC),ipt.gbif.es,Animalia,cbr-icm,https://ipt.gbif.es/
+ocorrencias,CAS Mammalogy (MAM),calacademy,Animalia,mam,http://ipt.calacademy.org:8080/
+ocorrencias,UCM Entomology Collection,vertnet,Animalia,ucm_ento,https://ipt.vertnet.org/
+ocorrencias,"Museo Argentino de Ciencias Naturales ""Bernardino Rivadavia"" (MACN). Paleoinvertebrates National Collection (MACNPi)",macn,Animalia,macnpi,https://ipt.macn.gob.ar/
+ocorrencias,Field Museum of Natural History (Zoology) Bird Egg Collection,fmipt,Animalia,fm_birds_eggs,https://fmipt.fieldmuseum.org/ipt/
+ocorrencias,Invertebrates of the Gothenburg Natural History Museum (GNM),se,Animalia,gnm-everte,https://www.gbif.se/ipt/
+ocorrencias,Colección Ictiológica del CENPAT-CONICET,cenpat-conicet,Animalia,cnpict,http://ipt.cenpat-conicet.gob.ar:8081/
+ocorrencias,Mammal collection NTNU University Museum,vm,Animalia,mammal_collection_ntnu_vm,https://gbif.vm.ntnu.no/
+ocorrencias,"The Masayo Kato Insect Collection (Lepidoptera: Rhopalocera) of The University Museum, The University of Tokyo",kahaku,Animalia,snet-1175-104,https://ipt.kahaku.go.jp/
+ocorrencias,Bivalvia collection (TSZB) The Arctic University Museum of Norway,no,Animalia,uit-tsz-b,https://ipt.gbif.no/
+ocorrencias,IICT Tabanidae Collection,pt,Animalia,iict-tabanidae,http://ipt.gbif.pt/ipt/
+ocorrencias,Fish collection of National Museum of Nature and Science,kahaku,Animalia,snet-1188-126,https://ipt.kahaku.go.jp/
+ocorrencias,Colección de Anfibios,base,Animalia,anfibios,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,NCSM Non-molluscan Invertebrates Collection,vertnet,Animalia,ncsm_nmi,https://ipt.vertnet.org/
+ocorrencias,SDSM Invertebrate Collections,ipt.gbif.us,Animalia,sdsm,https://ipt.gbif.us/
+ocorrencias,"The reptiles, amphibians and fishes collection (ZA) in the Comparative Anatomy Collection of the Muséum national d'Histoire naturelle (MNHN - Paris)",collections,Animalia,mnhn-za,http://collections.mnhn.fr/ipt/
+ocorrencias,Hemiptera (Homoptera) collection of National Museum of Nature and Science,kahaku,Animalia,snet-1188-116,https://ipt.kahaku.go.jp/
+ocorrencias,Colección de Entomología - Auchenorrhyncha,base,Animalia,entomologia-auchenorrhyncha,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,Colección de Ofidios Museo de La Salle Bogotá (MLS),biodiversidad,Animalia,mls-of-2011,https://ipt.biodiversidad.co/sib/
+ocorrencias,CHAS Malacology Collection (Arctos),vertnet,Animalia,chas_inv,https://ipt.vertnet.org/
+ocorrencias,Raccolta Ornitologica Ercole Turati - Picidae di Alfred Malherbe | Ercole Turati's Ornithological Collection - Alfred Malherbe's Picidae,ibbr,Animalia,msnm-av-turati-malherbe,https://ipt.ibbr.cnr.it/ipt/
+ocorrencias,Collezione malacologica Carlo Cavalieri,it,Animalia,malacologica-carlo-cavalieri,https://ipt.gbif.it/
+ocorrencias,"Marine Invertebrate voucher specimens at the Florida Biodiversity Collection, Florida Fish and Wildlife Conservation Commission",ipt-obis,Animalia,fwc_marine_inverts_collection,https://ipt-obis.gbif.us/
+ocorrencias,Bird collection of National Museum of Nature and Science,kahaku,Animalia,snet-1188-101,https://ipt.kahaku.go.jp/
+ocorrencias,Arthropods at Museum of New Zealand Te Papa Tongarewa,tepapa,Animalia,arthropods,https://ipt.tepapa.govt.nz/ipt/
+ocorrencias,RBINS Rotifera collection,naturalsciences,Animalia,be_rbins_invertebrates_rotifera,https://ipt.naturalsciences.be/
+ocorrencias,Fish Collection of the Kaunas Tadas Ivanauskas Museum of Zoology,cloud,Animalia,fish_ktizm,https://cloud.gbif.org/eca/
+ocorrencias,Collezioni aracnologiche di ordini minori del Museo di Storia naturale di Firenze | Minor Arachnida orders collections of the Natural History Museum of Florence,ibbr,Animalia,mzuf-ara_minor_orders,https://ipt.ibbr.cnr.it/ipt/
+ocorrencias,Ocean Genome Legacy Collection,ipt-obis,Animalia,ogl_msc_northeasternuniversity,https://ipt-obis.gbif.us/
+ocorrencias,New Mexico Museum of Natural History and Science (NMMNH&S) Invertebrate specimens (Arctos),vertnet,Animalia,nmmnh_inv,https://ipt.vertnet.org/
+ocorrencias,Castniidae,ipt.gbif.fr,Animalia,castniidae,https://ipt.gbif.fr/
+ocorrencias,J. B. Wallis / R. E. Roughley Museum of Entomology,canadensys,,um-wrme,https://data.canadensys.net/ipt/
+ocorrencias,DNSM: Durban Natural Science Museum Insect Collection (1900-2011),197,Animalia,dnsm_insect,http://197.189.235.147:8080/iptsanbi/
+ocorrencias,CUMV Mammal Collection,vertnet,Animalia,cumv_mamm,https://ipt.vertnet.org/
+ocorrencias,SDNHM Birds Collection,vertnet,Animalia,sdnhm_birds,https://ipt.vertnet.org/
+ocorrencias,A Darwin Core Dataset of Scorpions (Arachnida: Scorpiones) from the Royal Belgian Institute of Natural Sciences (RBINS) Collections,naturalsciences,Animalia,rbins_scorpions,https://ipt.naturalsciences.be/
+ocorrencias,Colección de Entomología - Coleoptera,base,Animalia,entomologia-coleoptera,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,Colección de Entomología - Coleoptera - Chrysomeloidea,base,Animalia,entomologia-coleoptera-chrysomeloidea,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,CMNH Mammals,vertnet,Animalia,cmnh_mammals,https://ipt.vertnet.org/
+ocorrencias,UMCS Entomological Collection,pl,Animalia,imbio-umcs-entomological-collection,https://ipt.gbif.pl/
+ocorrencias,Molluscan specimen database of Kanagawa Prefectural Museum of Natural History,kahaku,Animalia,snet-1054-103,https://ipt.kahaku.go.jp/
+ocorrencias,"Dry specimens of Recent Mollusca in the Department of Historical Geology and Paleontology, The University Museum, The University of Tokyo (UMUT)",kahaku,Animalia,snet-1175-113,https://ipt.kahaku.go.jp/
+ocorrencias,Colección de Ictiología,base,Animalia,ictiologia,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,Wasps from the UWIZM Land Arthropod collection,cloud,Animalia,uwizmwasps,https://cloud.gbif.org/lac/
+ocorrencias,Weevils (Curculionoidea) from the UWIZM Land Arthropod collection,cloud,Animalia,uwizmweevils,https://cloud.gbif.org/lac/
+ocorrencias,Entomologia,mincyt,Animalia,entomologia,https://ipt.mincyt.gob.ar/
+ocorrencias,Royal Ontario Museum - Entomology Collection,canadensys,Animalia,rom-entomology,https://data.canadensys.net/ipt/
+ocorrencias,Colección de Mamíferos del Instituto de Investigación de Recursos Biológicos Alexander von Humboldt (IAvH-M),biodiversidad,Animalia,mamiferos_iavh,https://ipt.biodiversidad.co/iavh/
+ocorrencias,Louisiana State University Museum of Natural Science Mammals,vertnet,Animalia,lsumz_mammals,https://ipt.vertnet.org/
+ocorrencias,Coleccion de Invertebrados,mincyt,,nemato1,https://ipt.mincyt.gob.ar/
+ocorrencias,Canadian Museum of Nature Annelid Collection,nature,Animalia,cmn_annelid,https://ipt.nature.ca/
+ocorrencias,Colección Oológica Cornelis Johannes Marinkelle CJM del Instituto de Investigación de Recursos Biológicos Alexander von Humboldt,biodiversidad,Animalia,iavh-cjm,https://ipt.biodiversidad.co/iavh/
+ocorrencias,ISM Ornithology Collection,vertnet,Animalia,ism_birds,https://ipt.vertnet.org/
+ocorrencias,UAM Bird Collection (Arctos),vertnet,Animalia,uam_bird,https://ipt.vertnet.org/
+ocorrencias,Mayborn Museum Birds Collection at Baylor University,vertnet,Animalia,bummc_birds,https://ipt.vertnet.org/
+ocorrencias,MSB Parasite Collection (Arctos),vertnet,Animalia,msb_para,https://ipt.vertnet.org/
+ocorrencias,Bird Collection of Helsingborg Museums,se,Animalia,helsingborg-birds,https://www.gbif.se/ipt/
+ocorrencias,Cnidaria MZS,ipt.gbif.fr,Animalia,mzs_cni_gorgones,https://ipt.gbif.fr/
+ocorrencias,Porifera MZS,ipt.gbif.fr,Animalia,po_mzs,https://ipt.gbif.fr/
+ocorrencias,Fish Collection of Hokkaido University,kahaku,Animalia,snet-1008-101,https://ipt.kahaku.go.jp/
+ocorrencias,Gastropod Specimens of the Yamagata Prefectural Museum,kahaku,Animalia,snet-1024-114,https://ipt.kahaku.go.jp/
+ocorrencias,"Datos de ocurrencia de los géneros Leptoconops, Forcipomyia (Lasiohelea) y Culicoides (Diptera: Ceratopogonidae), causantes de dermatitis y vectores del Virus de la Lengua Azul y del Oropuche",mincyt,Animalia,ceratopogonidos,https://ipt.mincyt.gob.ar/
+ocorrencias,Insectarium de Montréal (IMQC),canadensys,Animalia,imqc-specimens,https://data.canadensys.net/ipt/
+ocorrencias,Canadian Museum of Nature Mammal Collection,nature,Animalia,cmn_mammal,https://ipt.nature.ca/
+ocorrencias,The Bird Collection of the University Museum Bergen,no,Animalia,birds_bergen,https://ipt.gbif.no/
+ocorrencias,Zariquiey Marine Crustacean Legacy Collection. CBMR-Zariquiey (ICM-CSIC),ipt.gbif.es,Animalia,zariquiey-icm,https://ipt.gbif.es/
+ocorrencias,"Brachiopoda collection of the Shirshov Institute of Oceanology, Laboratory of Ocean Benthic Fauna",ocean,Animalia,brachiopoda_ioras,https://gbif.ocean.ru/ipt/
+ocorrencias,NCSM Ichthyology Collection,vertnet,Animalia,ncsm_fishes,https://ipt.vertnet.org/
+ocorrencias,ISM Herpetology Collection,vertnet,Animalia,ism_herps,https://ipt.vertnet.org/
+ocorrencias,UCLA Donald R. Dickey Bird and Mammal Collection,vertnet,Animalia,ucla_birds_mammals,https://ipt.vertnet.org/
+ocorrencias,Delaware Museum of Nature & Science — Birds,vertnet,Animalia,dmnh_birds,https://ipt.vertnet.org/
+ocorrencias,Occurrence data of Acronyches (Diptera: Asilidae: Leptogastrinae),collections,Animalia,acronyches,https://collections.nmnh.si.edu/ipt/
+ocorrencias,Ghent University - Zoology Museum - Vertebrate collection,biodiversity,Animalia,ugent-vertebrates,https://ipt.biodiversity.be/
+ocorrencias,DBL_Life,danbif,Animalia,ds9,https://danbif.au.dk/ipt/
+ocorrencias,Diptera collection of National Museum of Nature and Science,kahaku,Animalia,snet-1188-114,https://ipt.kahaku.go.jp/
+ocorrencias,Gastropoda collection (TSZG) The Arctic University Museum of Norway,no,Animalia,uit-tsz-g,https://ipt.gbif.no/
+ocorrencias,Colección de Reptiles del Instituto de Investigación de Recursos Biológicos Alexander von Humboldt (IAvH-R),biodiversidad,Animalia,reptiles_coleccion_instituto_humboldt,https://ipt.biodiversidad.co/iavh/
+ocorrencias,SBMNH Vertebrate Zoology,vertnet,Animalia,sbmnh_verts,https://ipt.vertnet.org/
+ocorrencias,UWFC Ichthyology Collection,vertnet,,uwfc_fish,https://ipt.vertnet.org/
+ocorrencias,PSM Vertebrates Collection,vertnet,Animalia,psm_verts,https://ipt.vertnet.org/
+ocorrencias,"Houston Museum of Natural Science, Ornithology Collection",vertnet,Animalia,hmns_birds,https://ipt.vertnet.org/
+ocorrencias,Buffalo Society of Natural Sciences Conchology,vertnet,Animalia,bsns_malacology,https://ipt.vertnet.org/
+ocorrencias,University of Alberta Museum of Zoology Ichthyology Collection (UAMZ),museums,Animalia,uamz_ichthyology,https://ipt.museums.ualberta.ca/ipt/
+ocorrencias,Cowan Tetrapod Collection - Birds,canadensys,Animalia,ubc_bbm_ctc_birds,https://data.canadensys.net/ipt/
+ocorrencias,NHMO Lophophorata collection,corema,Animalia,o_lophophorate,https://corema.ipt.gbif.no/
+ocorrencias,Colección de la Clase Mammalia (Orden Rodentia) del Museo de Zoología de la Universidad de Concepción UCCC_MZUC_MAM,gbif-chile,Animalia,rodentia,https://gbif-chile.mma.gob.cl/ipt/
+ocorrencias,"Biological Collection of the National Taiwan Museum, Taipei, Taiwan",taibif,,ntm-bio-collection,https://ipt.taibif.tw/
+ocorrencias,UMNH Birds Collection (Arctos),vertnet,Animalia,umnh_birds,https://ipt.vertnet.org/
+ocorrencias,UWBM Ornithology Collection,vertnet,Animalia,uwbm_birds,https://ipt.vertnet.org/
+ocorrencias,Albunea paretii,iobis,Animalia,albunea_paretii,https://ipt.iobis.org/caribbeanobis/
+ocorrencias,Molluscus specimens of Toyohashi Museum of Natural History,kahaku,Animalia,snet-1149-101,https://ipt.kahaku.go.jp/
+ocorrencias,Herpetological collection of National Museum of Nature and Science,kahaku,Animalia,snet-1188-111,https://ipt.kahaku.go.jp/
+ocorrencias,Colección Ornitológica del Instituto de Ciencias Naturales (ICN-MHN-Or),biodiversidad,Animalia,aves-icn-mhn,https://ipt.biodiversidad.co/sib/
+ocorrencias,"Mandralisca malacological collection (Museo Mandralisca, Cefalù, Palermo, Italy)",ibbr,Animalia,mandr_mal,https://ipt.ibbr.cnr.it/ipt/
+ocorrencias,NYSM Birds,vertnet,Animalia,nysm_birds,https://ipt.vertnet.org/
+ocorrencias,UAZ Bird Collection,vertnet,Animalia,uaz_birds,https://ipt.vertnet.org/
+ocorrencias,Lucanidae,ipt.gbif.fr,Animalia,lucanidae,http://ipt.gbif.fr/
+ocorrencias,Mollusca collection of the Royal Museum for Central Africa,biocase,Animalia,rmca_mollusca,https://biocase.africamuseum.be/ipt_rmca/
+ocorrencias,Arachnomorpha collection of the Royal Museum for Central Africa,biocase,Animalia,rmca_arachnomorpha,https://biocase.africamuseum.be/ipt_rmca/
+ocorrencias,Mollusca specimens of Manazuru Shell Museum,kahaku,Animalia,snet-1061-101,https://ipt.kahaku.go.jp/
+ocorrencias,Earth Sciences New Zealand National Invertebrate Collection (NIC),nzobisipt,Animalia,obisspecify,https://nzobisipt.niwa.co.nz/
+ocorrencias,KwaZulu-Natal Museum-Arachnida-Collection,kznm,,kznm-arachnida,http://ipt.kznm.saiab.ac.za/
+ocorrencias,UConn Mammals,vertnet,Animalia,uconn-mammals,https://ipt.vertnet.org/
+ocorrencias,MVZ Egg and Nest Collection (Arctos),vertnet,Animalia,mvz_egg,https://ipt.vertnet.org/
+ocorrencias,UTEP Herpetology Osteology (Arctos),vertnet,Animalia,utep_herp_osteo,https://ipt.vertnet.org/
+ocorrencias,LACM Echinoderms,ipt.gbif.us,Animalia,lacm-echinoderms,https://ipt.gbif.us/
+ocorrencias,Heteroptera of A. Wróblewski Collection,pl,Animalia,uwr_mnhw_heteroptera,https://ipt.gbif.pl/
+ocorrencias,Canadian Museum of Nature Mollusc Collection,nature,Animalia,cmn_mollusc,https://ipt.nature.ca/
+ocorrencias,New records of Gerromorpha and Nepomorpha (Insecta: Hemiptera: Heteroptera) from South America,pensoft,Animalia,moreiraetal2016,https://ipt.pensoft.net/
+ocorrencias,UWIZM Scarabaeidae Beetles,cloud,Animalia,uwizmscarabeetles,https://cloud.gbif.org/bid/
+ocorrencias,UWIZM Chrysomelidae Beetles,cloud,Animalia,uwizmchrysobeetles,https://cloud.gbif.org/bid/
+ocorrencias,Copepod crustaceans identified by Prof. Arthur G. Humes,depo,Animalia,humes,https://depo.msu.ru/ipt/
+ocorrencias,Anfibios y Reptiles del Centro Universitario Regional Noreste (UdelaR),cloud,Animalia,data_cur_noreste,https://cloud.gbif.org/uy/
+ocorrencias,SUI Vertebrate Collection,vertnet,Animalia,sui_verts,https://ipt.vertnet.org/
+ocorrencias,Museum of Vertebrate Zoology Fish Specimens (Arctos),vertnet,Animalia,mvz_fish,https://ipt.vertnet.org/
+ocorrencias,NCSM Ornithology Collection,vertnet,Animalia,ncsm_birds,https://ipt.vertnet.org/
+ocorrencias,Bishop Museum Marine Invertebrates Occurrence Data,bishopmuseum,Animalia,bpbm_invz,http://ipt.bishopmuseum.org:8080/ipt/
+ocorrencias,American Museum of Natural History (AMNH) Bryozoa Collection,amnh,Animalia,amnhbryozoacollection,https://ipt.amnh.org/
+ocorrencias,Uraniidae et Sematuridae,ipt.gbif.fr,Animalia,uraniidae_sematuridae,https://ipt.gbif.fr/
+ocorrencias,Reptilia Collection of Museum and Institute of Zoology PAS,pl,Animalia,pan_miiz_reptilia,https://ipt.gbif.pl/
+ocorrencias,"Cnidaria Collection of the Seto Marine Biological Laboratory, Kyoto University",kahaku,Animalia,snet-1096-103,https://ipt.kahaku.go.jp/
+ocorrencias,"Marine Invertebrata specimens deposited in the Fukui City Museum of Natural History, Japan",kahaku,Animalia,snet-1078-102,https://ipt.kahaku.go.jp/
+ocorrencias,Coleoptera collection of National Museum of Nature and Science,kahaku,Animalia,snet-1188-113,https://ipt.kahaku.go.jp/
+ocorrencias,Hymenoptera collection of National Museum of Nature and Science,kahaku,Animalia,snet-1188-117,https://ipt.kahaku.go.jp/
+ocorrencias,Colección Mastozoológica del IADIZA - CCT CONICET Mendoza: IADIZA-CMI,mincyt,Animalia,mastozoologica,http://ipt.mincyt.gob.ar/
+ocorrencias,Laboratorio de Entomología y Control de Plagas del Instituto Cavanilles de Biodiversidad y Biología Evolutiva de la Universidad de Valencia: ENV,ipt.gbif.es,Animalia,env,https://ipt.gbif.es/
+ocorrencias,AM: Freshwater Invertebrates (1900-2005),sanbi,Animalia,am_freshwater_invertebrates,http://ipt.sanbi.org.za/iptsanbi/
+ocorrencias,"Insect Collection from the Museu Nacional de História Natural e da Ciência, Universidade de Lisboa, Portugal",pt,Animalia,col-insectos-mnhnc,http://ipt.gbif.pt/ipt/
+ocorrencias,UWIZM Cerambycidae Beetles,cloud,Animalia,uwizmcerambycidaebeetles,https://cloud.gbif.org/bid/
+ocorrencias,Biodiversity Research and Teaching Collections - TCWC Marine Invertebrates,vertnet,Animalia,tcwc_inverts,https://ipt.vertnet.org/
+ocorrencias,HSU Vertebrate Museum Mammals Collection,vertnet,Animalia,hsu_vertebrate_mammals,https://ipt.vertnet.org/
+ocorrencias,UCM Mammal Collection (Arctos),vertnet,Animalia,ucm_mammals,https://ipt.vertnet.org/
+ocorrencias,Angelo State Natural History Collections (ASNHC) Bird specimens (Arctos),vertnet,Animalia,asnhc_bird,https://ipt.vertnet.org/
+ocorrencias,UTEP Birds (Arctos),vertnet,Animalia,utep_bird,https://ipt.vertnet.org/
+ocorrencias,Spider Mites Collection of Jean Gutierrez,ipt.gbif.fr,Animalia,spider_mites_collection_of_jean_gutierrez,https://ipt.gbif.fr/
+ocorrencias,Ghent University - Zoology Museum - Invertebrate collection,biodiversity,Animalia,ugent-invertebrates,https://ipt.biodiversity.be/
+ocorrencias,RBINS Cnidaria collection,naturalsciences,Animalia,be_rbins_invertebrates_cnidaria,https://ipt.naturalsciences.be/
+ocorrencias,"Conjunto de datos de Odonata (Fabricius, 1793) de la colección del Instituto de Biodiversidad Neotropical (IBN, CONICET-UNT).",mincyt,Animalia,odonata_ibn,https://ipt.mincyt.gob.ar/
+ocorrencias,Administración Nacional de Institutos y Laboratorios de Salud,mincyt,Animalia,anlis-entomologia,https://ipt.mincyt.gob.ar/
+ocorrencias,Colección Herpetológica del IADIZA-CCT CONICET Mendoza: IADIZA-CHI,mincyt,Animalia,herpetologica,http://ipt.mincyt.gob.ar/
+ocorrencias,New Zealand Arthropod Collection (NZAC),landcareresearch,Animalia,nzac_public,https://ipt.landcareresearch.co.nz/
+ocorrencias,Auckland Museum Land Vertebrates Collection,ipt2,Animalia,landvertebrates,https://ipt2.aucklandmuseum.com:8443/ipt/
+ocorrencias,New Mexico Museum of Natural History and Science (NMMNHS) Insect specimens (Arctos),vertnet,Animalia,nmmnh_ento,https://ipt.vertnet.org/
+ocorrencias,University of Nebraska State Museum Mammals Collection,vertnet,Animalia,unsm_mammals,https://ipt.vertnet.org/
+ocorrencias,Ohio Wesleyan University Paleontology Specimens (Arctos),vertnet,,owu_es,https://ipt.vertnet.org/
+ocorrencias,UWBM Mammalogy Collection (Arctos),vertnet,Animalia,uwbm_mammals,https://ipt.vertnet.org/
+ocorrencias,UCM Bird Collection (Arctos),vertnet,Animalia,ucm_birds,https://ipt.vertnet.org/
+ocorrencias,Global Distribution and Diversity of Solenidae Species,iobis,Animalia,solenidae_worldwide_dataset,http://ipt.iobis.org/obis-deepsea/
+ocorrencias,RBINS Echinodermata collection,naturalsciences,Animalia,be_rbins_invertebrates_echinodermata,https://ipt.naturalsciences.be/
+ocorrencias,Mollusca collection of Yamaguchi prefectural Yamaguchi Museum,kahaku,Animalia,snet-1119-107,https://ipt.kahaku.go.jp/
+ocorrencias,Reptile Collection of Osaka Museum of Natural History,kahaku,Animalia,snet-1190-113,https://ipt.kahaku.go.jp/
+ocorrencias,Colección Ornitológica FML-Tucumán,mincyt,Animalia,coleccionornitologica,https://ipt.mincyt.gob.ar/
+ocorrencias,Invertebrate Collection of IBIOMAR (CCT CONICET-CENPAT) (CNP-INV),cenpat-conicet,Animalia,pruebita,http://ipt.cenpat-conicet.gob.ar:8081/
+ocorrencias,Colección de Zoología Invertebrados - Carcinología,base,Animalia,zoologia-invertebrados-carcinologica,https://base.mlp.fcnym.unlp.edu.ar/ipt/
+ocorrencias,Beaty Biodiversity Museum Fish Collection,canadensys,Animalia,beaty-museum-fish-collection,https://data.canadensys.net/ipt/
+ocorrencias,Canadian Museum of Nature Amphibian and Reptile Collection,nature,Animalia,cmn_amphibian_reptile,https://ipt.nature.ca/
+ocorrencias,Colección de Crustáceos Marinos (CRUST-IEOCD),ipt.gbif.es,Animalia,ccde-ieocd,https://ipt.gbif.es/
+ocorrencias,Data_Basilia_anceps_new_record,pensoft,Animalia,basilia_anceps_occurrence_records,https://ipt.pensoft.net/
+ocorrencias,Colección de Aves del Instituto de Investigación de Recursos Biológicos Alexander von Humboldt (IAvH-A),biodiversidad,Animalia,aves_iavh,https://ipt.biodiversidad.co/iavh/
+ocorrencias,Colección de Entomología del Instituto de Ciencias Naturales (ICN-MHN-En),biodiversidad,Animalia,icn-insectos,https://ipt.biodiversidad.co/sib/
+ocorrencias,"Occurrence of Cerambycidae in natural history museum collection in Nairobi, Kenya",museums,Animalia,cera,http://ipt.museums.or.ke/ipt/
+ocorrencias,Colección de aves del Museo de Historia Natural Gustavo Orcés V.,patrimonio,Animalia,efe7dce8-94b8-4a64-86ec-80ea85e04f88,https://patrimonio.ambiente.gob.ec/iptmae/
+ocorrencias,Mayborn Museum Bivalves Collection at Baylor University,vertnet,,bummc_bivalves,https://ipt.vertnet.org/
+ocorrencias,Alabama Museum of Natural History Paleontology specimens (Arctos),vertnet,,almnh_paleo,https://ipt.vertnet.org/
+ocorrencias,UTEP Invertebrates (Arctos),vertnet,Animalia,utep_inv,https://ipt.vertnet.org/
+ocorrencias,RBINS Brachiopoda collection,naturalsciences,Animalia,be_rbins_invertebrates_brachiopoda,https://ipt.naturalsciences.be/
+ocorrencias,RBINS Bryozoa collection,naturalsciences,Animalia,be_rbins_invertebrates_bryozoa,https://ipt.naturalsciences.be/
+ocorrencias,"The Keiichi Omoto Butterfly Collection(Papilionidae), The University Museum, The University of Tokyo",kahaku,Animalia,snet-1175-111,https://ipt.kahaku.go.jp/
+ocorrencias,"Crustacea Collection of Natural History Museum and Institute, Chiba",kahaku,Animalia,snet-1044-103,https://ipt.kahaku.go.jp/
+ocorrencias,"Mollusca collection, Museum of Natural and Environmental History, Shizuoka",kahaku,Animalia,snet-1086-102,https://ipt.kahaku.go.jp/
+ocorrencias,"Museo Provincial de Ciencias Naturales “Florentino Ameghino”, Santa Fe, Argentina - Colección Aves (MFA-ZV-Or)",mincyt,Animalia,ornitologia,http://ipt.mincyt.gob.ar/
+ocorrencias,ENTOCOR-Diptera de la Colección Entomológica de Córdoba (CONICET-UNC),mincyt,Animalia,coleccion_entomologica_cordoba,https://ipt.mincyt.gob.ar/
+ocorrencias,University of British Columbia - Spencer Entomological Collection (UBCZ),canadensys,Animalia,ubc-entomology-collections,https://data.canadensys.net/ipt/
+ocorrencias,Cowan Tetrapod Collection - Herpetology,canadensys,Animalia,ubc_bbm_ctc_herps,https://data.canadensys.net/ipt/
+ocorrencias,ANM Zoological vertebrate collection,no,Animalia,zoological_coll,https://ipt.gbif.no/
+ocorrencias,"Museo Nacional de Ciencias Naturales, Madrid. Colección de Tejidos y ADN",ipt.gbif.es,Animalia,mncn-adn,https://ipt.gbif.es/
+ocorrencias,Las colecciones del Museu Valencià d'Història Natural,ipt.gbif.es,Animalia,mvhn_collections,https://ipt.gbif.es/
+ocorrencias,Colección Histórica Seca del Centro Oceanográfico de Málaga (IEO-CSIC): CFM-HISTÓRICA-SECA-IEOMA,ipt.gbif.es,Animalia,cfm_seca,https://ipt.gbif.es/
+ocorrencias,Colección Zoológica de la Universidad del Tolima (CZUT)- Ictiología,biodiversidad,Animalia,ut_ictio,https://ipt.biodiversidad.co/sib/
+ocorrencias,Colección de aves del Museo de Historia Natural de la Pontificia Universidad Javeriana,biodiversidad,Animalia,puj-003-aves,https://ipt.biodiversidad.co/sib/
+ocorrencias,Fish - The National Natural History Collections,biogis,Animalia,nnhc_fish,https://biogis.huji.ac.il/ipt/
+ocorrencias,"Occurrence data of dragonflies available at the National Museums of Kenya's Natural History Collection, Invertebrates Zoology Section.",museums,Animalia,dragon,http://ipt.museums.or.ke/ipt/
+ocorrencias,Colección del Orden Testudines del Museo de Zoología de la Universidad de Concepción UCCC_MZUC_TES,gbif-chile,Animalia,testudinesmzuc,https://gbif-chile.mma.gob.cl/ipt/
+ocorrencias,"NMNH Extant Specimen Records (USNM, US)",collections,,nmnh_extant_dwc-a,https://collections.nmnh.si.edu/ipt/
+ocorrencias,"Museum of Comparative Zoology, Harvard University",digir,Animalia,mczbase,https://digir.mcz.harvard.edu/ipt/

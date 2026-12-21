@@ -5,11 +5,15 @@ Etapa repetível (roda a cada atualização mensal, em scripts/atualizar_dados.s
 Critérios (todos consultados na API do GBIF):
   1. organização publicadora sediada fora do Brasil (organization.country != BR);
   2. dataset do tipo OCCURRENCE publicado por um IPT (endpoint DWC_ARCHIVE com archive.do);
-  3. ao menos --min-br (padrão 1) espécime preservado de Animalia coletado em território brasileiro
-     (critério obrigatório, decisão do Walter em 03-04/12/2026). Território = `country` = BR interpretado
-     pelo GBIF: país declarado ou, na falta dele, as coordenadas, que o GBIF atribui ao país inclusive no
-     mar territorial e na ZEE. A zona exata de cada registro (terra / mar territorial / ZEE e plataforma /
-     fora; anfíbios só terra) é decidida depois, na etapa 4, como para as coleções brasileiras;
+  3. mais de 2 espécimes preservados de Animalia coletados em território brasileiro (--min-br, padrão 3;
+     critério obrigatório; decisão do Walter em 03-04/12/2026, limiar "mais de 2" em 07/12/2026).
+     Território = `country` = BR interpretado pelo GBIF: país declarado ou, na falta dele, as
+     coordenadas, que o GBIF atribui ao país inclusive no mar territorial e na ZEE. A zona exata de cada
+     registro (terra / mar territorial / ZEE e plataforma / fora; anfíbios só terra) é decidida depois,
+     na etapa 4, como para as coleções brasileiras;
+  3b. só coleções (NAO_COLECAO; decisão do Walter 07/12/2026): ficam fora datasets de sequências
+     (INSDC, EMBL-EBI), compilações (FishBase, WoRMS, OBIS), datasets de literatura ("First
+     records...") e coleções brasileiras republicadas no exterior ("speciesLink: ...");
   4. só animais, com a mesma regra da lista curada: Animalia < --min-animalia (5%) dos espécimes
      preservados → fora (herbários etc.); >= 95% → kingdom = Animalia; entre os dois → misto, kingdom
      vazio (universo.R filtra os registros não animais);
@@ -20,7 +24,8 @@ Critérios (todos consultados na API do GBIF):
 Registro persistente: dados/sistema/ipts_internacionais.csv (versionado). Guarda a data em que cada
 dataset apareceu pela primeira vez, a última vez que foi visto e a situação. A coluna `situacao`
 aceita "excluida" escrita à mão: o dataset nunca entra (veto do Walter), mesmo que volte a cumprir
-os critérios. "incluida_manual" força a entrada de um "grande_revisar".
+os critérios. "incluida_manual" força a entrada de um "grande_revisar" (NMNH e MCZ, decisão do Walter
+em 07/12/2026).
 
 Com --aplicar, os datasets em situação "incluida"/"incluida_manual" que faltarem em ipt_sources.csv
 são acrescentados no formato do BiodiversidadeDB (tipo,nome,repositorio,kingdom,tag,url). O
@@ -28,7 +33,7 @@ BiodiversidadeDB reescreve o CSV com só essas 6 colunas, por isso a marca "inte
 registro, não no CSV (o pipeline junta pela tag).
 
 Uso: python descobrir_ipts_internacionais.py <ipt_sources.csv> <registro.csv> [--aplicar]
-       [--tambem outro_ipt_sources.csv ...] [--min-br 1] [--min-animalia 0.05] [--max-registros 2000000]
+       [--tambem outro_ipt_sources.csv ...] [--min-br 3] [--min-animalia 0.05] [--max-registros 2000000]
 """
 import argparse
 import csv
@@ -52,6 +57,16 @@ COLS = ["gbif_key", "nome", "instituicao", "pais_publicador", "repositorio", "ta
         "registros_total", "especimes_preservados", "especimes_animalia", "especimes_animalia_brasil",
         "primeira_vez", "ultima_vez", "novo", "situacao", "motivo"]
 SITUACOES_MANUAIS = {"excluida", "incluida_manual"}
+# Não são coleções (decisão do Walter 07/12/2026): testado no título do dataset e na organização publicadora.
+NAO_COLECAO = re.compile(r"INSDC|\bsequences?\b|FishBase|WoRMS|World Register|^speciesLink|^First records?\b"
+                         r"|OBIS Secretariat|EMBL-EBI", re.I)
+# Flanders Marine Institute (VLIZ) fica de fora da regra: hospeda também coleções reais (ex.: Senckenberg);
+# a compilação do WoRMS que ele publica já sai pelo título.
+
+
+def nao_colecao(nome, instituicao):
+    m = NAO_COLECAO.search(nome or "") or NAO_COLECAO.search(instituicao or "")
+    return m.group(0) if m else ""
 
 
 def get(url, **params):
@@ -147,6 +162,8 @@ def descobrir(min_br, min_animalia, max_registros):
             c["situacao"], c["motivo"] = "fora_criterio", f"tipo {ds.get('type')}"
         elif not ep:
             c["situacao"], c["motivo"] = "fora_criterio", "não publicado por IPT"
+        elif nao_colecao(c["nome"], c["instituicao"]):
+            c["situacao"], c["motivo"] = "fora_criterio", f"não é coleção ({nao_colecao(c['nome'], c['instituicao'])})"
         elif frac < min_animalia:
             c["situacao"], c["motivo"] = "fora_criterio", f"Animalia = {frac:.0%} dos espécimes preservados"
         elif total > max_registros:
@@ -209,7 +226,7 @@ def main(argv=None):
     ap.add_argument("registro")
     ap.add_argument("--aplicar", action="store_true")
     ap.add_argument("--tambem", nargs="*", default=[], help="outros CSVs de fontes que recebem as mesmas linhas")
-    ap.add_argument("--min-br", type=int, default=1)
+    ap.add_argument("--min-br", type=int, default=3)
     ap.add_argument("--min-animalia", type=float, default=0.05)
     ap.add_argument("--max-registros", type=int, default=2_000_000)
     a = ap.parse_args(argv)

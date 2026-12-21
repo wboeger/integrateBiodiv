@@ -8,6 +8,41 @@ uf_regiao <- function(uf_shp = "dados/poligonos/uf/BR_UF_2022.shp") {
   tibble::as_tibble(sf::st_drop_geometry(sf::st_read(uf_shp, quiet = TRUE)))[, c("SIGLA_UF", "NM_REGIAO")]
 }
 
+# Normaliza stateProvince declarado em texto para uma das 27 siglas de UF (sem usar coordenadas;
+# usado para evitar circularidade no GLMM geográfico [C2] e para coerência UF x coordenada [C8]).
+sql_uf_declarada <- function(col = 'u."stateProvince"') {
+  norm <- sprintf("regexp_replace(lower(strip_accents(trim(coalesce(%s, '')))), '[^a-z]+', ' ', 'g')", col)
+  sprintf("CASE trim(%s)
+    WHEN 'ac' THEN 'AC' WHEN 'acre' THEN 'AC'
+    WHEN 'al' THEN 'AL' WHEN 'alagoas' THEN 'AL'
+    WHEN 'ap' THEN 'AP' WHEN 'amapa' THEN 'AP'
+    WHEN 'am' THEN 'AM' WHEN 'amazonas' THEN 'AM'
+    WHEN 'ba' THEN 'BA' WHEN 'bahia' THEN 'BA'
+    WHEN 'ce' THEN 'CE' WHEN 'ceara' THEN 'CE'
+    WHEN 'df' THEN 'DF' WHEN 'distrito federal' THEN 'DF'
+    WHEN 'es' THEN 'ES' WHEN 'espirito santo' THEN 'ES'
+    WHEN 'go' THEN 'GO' WHEN 'goias' THEN 'GO'
+    WHEN 'ma' THEN 'MA' WHEN 'maranhao' THEN 'MA'
+    WHEN 'mt' THEN 'MT' WHEN 'mato grosso' THEN 'MT'
+    WHEN 'ms' THEN 'MS' WHEN 'mato grosso do sul' THEN 'MS'
+    WHEN 'mg' THEN 'MG' WHEN 'minas gerais' THEN 'MG'
+    WHEN 'pa' THEN 'PA' WHEN 'para' THEN 'PA'
+    WHEN 'pb' THEN 'PB' WHEN 'paraiba' THEN 'PB'
+    WHEN 'pr' THEN 'PR' WHEN 'parana' THEN 'PR'
+    WHEN 'pe' THEN 'PE' WHEN 'pernambuco' THEN 'PE'
+    WHEN 'pi' THEN 'PI' WHEN 'piaui' THEN 'PI'
+    WHEN 'rj' THEN 'RJ' WHEN 'rio de janeiro' THEN 'RJ'
+    WHEN 'rn' THEN 'RN' WHEN 'rio grande do norte' THEN 'RN'
+    WHEN 'rs' THEN 'RS' WHEN 'rio grande do sul' THEN 'RS'
+    WHEN 'ro' THEN 'RO' WHEN 'rondonia' THEN 'RO'
+    WHEN 'rr' THEN 'RR' WHEN 'roraima' THEN 'RR'
+    WHEN 'sc' THEN 'SC' WHEN 'santa catarina' THEN 'SC'
+    WHEN 'sp' THEN 'SP' WHEN 'sao paulo' THEN 'SP'
+    WHEN 'se' THEN 'SE' WHEN 'sergipe' THEN 'SE'
+    WHEN 'to' THEN 'TO' WHEN 'tocantins' THEN 'TO'
+    ELSE NULL END", norm)
+}
+
 # Une universo + taxonomia + geografia + erros por coordenada (ainda sem outlier/UF-CTFB)
 # regioes (etapa 4.5, opcional): UF costeira no mar (uf_mar), ecorregião marinha, mar aberto e bacia hidrográfica.
 # uf_dist = UF que vale para a distribuição: a UF do IBGE em terra; no mar, a UF costeira defronte.
@@ -27,6 +62,7 @@ registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediar
         t.categoria_taxonomica, t.nome_validado, t.\"taxonID_ctfb\" AS taxonid_ctfb,
         u.\"decimalLatitude\" AS lat, u.\"decimalLongitude\" AS lon,
         (g.lat IS NOT NULL) AS tem_coord, g.classe AS geo_classe, g.uf, r.\"NM_REGIAO\" AS regiao,
+        %s AS uf_declarada, rd.\"NM_REGIAO\" AS regiao_declarada,
         coalesce(g.dentro_br, false) AS dentro_br, coalesce(g.dentro_zee, false) AS dentro_zee,
         coalesce(g.toca_br, false) AS toca_br, g.inversao,
         g.zona_jur, coalesce(g.dentro_terra, false) AS dentro_terra, coalesce(g.dentro_jur, false) AS dentro_jur,
@@ -41,8 +77,9 @@ registros_base <- function(universo, tax, geo, erros, saida = "dados/intermediar
       LEFT JOIN read_parquet('%s') g ON u.\"decimalLatitude\" IS NOT NULL AND %s
       LEFT JOIN read_parquet('%s') e ON e.lat = g.lat AND e.lon = g.lon
       LEFT JOIN uf_regiao r ON r.\"SIGLA_UF\" = g.uf
+      LEFT JOIN uf_regiao rd ON rd.\"SIGLA_UF\" = (%s)
       LEFT JOIN %s rg ON rg.lat = g.lat AND rg.lon = g.lon AND rg.inc IS NOT DISTINCT FROM g.inc
-    ) TO '%s' (FORMAT PARQUET)", universo, tax, geo, gsub('"decimal', 'u."decimal', gsub('"coordinateU', 'u."coordinateU', CHAVE_COORD)), erros, rg_sql, saida))
+    ) TO '%s' (FORMAT PARQUET)", sql_uf_declarada(), universo, tax, geo, gsub('"decimal', 'u."decimal', gsub('"coordinateU', 'u."coordinateU', CHAVE_COORD)), erros, sql_uf_declarada(), rg_sql, saida))
   saida
 }
 
@@ -131,5 +168,6 @@ carregar_registros <- function(registros) {
       is.na(prob_tax) & is.na(prob_geo) ~ NA,
       TRUE ~ FALSE),
     decada = dplyr::coalesce(as.character(decada), "sem_data"),
-    regiao = dplyr::coalesce(regiao, dplyr::if_else(tem_coord, "mar_ou_fora", "sem_coord")))
+    regiao = dplyr::coalesce(regiao, dplyr::if_else(tem_coord, "mar_ou_fora", "sem_coord")),
+    regiao_declarada = dplyr::coalesce(regiao_declarada, "sem_uf_declarada"))
 }

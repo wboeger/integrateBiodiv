@@ -30,7 +30,10 @@ export IPT_SOURCES_CSV="$RAIZ/vendor/BiodiversidadeDB/ipt_sources.csv"
 #     cumprem os critérios. Entram sem aprovação prévia, marcadas como novas; "excluida" no registro veta.
 #     Não toca no banco. PULAR_INTERNACIONAIS=1 pula a etapa (ex.: sem rede para api.gbif.org).
 [ "${PULAR_INTERNACIONAIS:-0}" = 1 ] || .venv/bin/python python/descobrir_ipts_internacionais.py \
-  patches/ipt_sources_local.csv dados/sistema/ipts_internacionais.csv --aplicar --tambem "$IPT_SOURCES_CSV"
+  patches/ipt_sources_local.csv dados/sistema/ipts_internacionais.csv --aplicar
+# A cópia do BiodiversidadeDB passa a ser exatamente a lista curada (com as do exterior). Antes ela só recebia
+# as linhas novas, e uma cópia antiga (620 fontes, com plantas) continuava valendo por baixo.
+cp patches/ipt_sources_local.csv "$IPT_SOURCES_CSV"
 cd vendor/BiodiversidadeDB
 [ -x bin/biodiversidade-online ] || go build -trimpath -o bin/ .
 if [ "${ATUALIZAR_FONTES:-0}" = "1" ]; then

@@ -331,3 +331,32 @@ Exploração inicial no GBIF (03/12/2026, navegador): 956 datasets publicados fo
 animais com `country` = BR; 612 são servidos por IPT. Primeira rodada completa do script: pendente (a API do GBIF
 não é acessível da nuvem; roda no Mac do Walter).
 Testes: `tests/python/test_ipts_internacionais.py` (GBIF simulado, sem rede).
+
+## IPTs do exterior: limiar e exclusões (07/12/2026)
+
+Rodada de teste da etapa 1.3 no Mac (05/12/2026, critério antigo de ≥ 1 espécime, sobre cópias do CSV): 956 datasets
+publicados fora do Brasil com espécimes preservados de animais do Brasil; 589 incluídos, 4 grandes (> 2 milhões de
+registros, `grande_revisar`), 363 fora do critério (326 por não serem publicados por IPT). Incluídos + grandes somavam
+701.710 espécimes do Brasil; 164 dos incluídos tinham ≤ 5 espécimes do Brasil, e cada um custa o download do DwC-A
+inteiro. Entre os incluídos havia datasets que não são coleções.
+
+Decisões do Walter (07/12/2026):
+- *Limiar*: entram coleções do exterior com **mais de 2** espécimes do Brasil (`--min-br` passa de 1 para 3).
+- *NMNH e MCZ entram*: "NMNH Extant Specimen Records" (Smithsonian; 9,5 milhões de registros, 76.102 do Brasil, misto
+  animal/planta, sem kingdom) e "Museum of Comparative Zoology, Harvard University" (2,3 milhões, 55.564 do Brasil) ficam
+  como `incluida_manual` no registro `dados/sistema/ipts_internacionais.csv`, semeado com as duas linhas.
+- *Só coleções*: regra `NAO_COLECAO` (expressão regular no título do dataset e na organização publicadora: INSDC,
+  sequence(s), FishBase, WoRMS / World Register, título começando por "speciesLink" ou "First record(s)", OBIS
+  Secretariat, EMBL-EBI) → `fora_criterio`, motivo "não é coleção (...)". Aplicada antes do teste de tamanho, por isso
+  as sequências do INSDC deixam de aparecer como `grande_revisar`. Na rodada de 05/12 ela tiraria: speciesLink: CIUFES
+  (coleção brasileira republicada pela OBIS), FishBase, distribuição de localidades-tipo do WoRMS, INSDC Sequences, INSDC
+  Host Organism Sequences, INSDC Environment Sample Sequences e "First records of Oxybelis fulgidus...".
+- Escolha minha: "Flanders Marine Institute" (VLIZ) **não** entrou na regra, embora sugerido, porque o VLIZ também
+  publica coleções reais (ex.: "Senckenberg's collection management system", 70 espécimes do Brasil); a compilação do
+  WoRMS que ele publica já sai pelo título. Datasets de literatura com outros títulos não são pegos pela regra; o veto
+  manual (`excluida`) continua valendo para eles.
+
+Rodada de teste com as novas regras (07/12/2026, sobre cópias do CSV): 784 datasets com > 2 espécimes do Brasil;
+476 `incluida` + 2 `incluida_manual` (NMNH, MCZ) = 478 linhas acrescentadas ao CSV; 306 fora do critério, 6 deles por
+`NAO_COLECAO` (três INSDC, speciesLink: CIUFES, FishBase, WoRMS); nenhum `grande_revisar`. Os 478 somam 612.281 espécimes
+do Brasil, de 168 instituições em 32 países publicadores; 459 com `kingdom = Animalia` e 19 mistos.
