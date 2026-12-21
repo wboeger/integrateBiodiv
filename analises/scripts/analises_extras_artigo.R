@@ -369,7 +369,7 @@ ipt_idade <- tryCatch({
 # ==============================================================================
 salvar_en <- function(p, nome, w = 9, h = 7) salvar_fig(p, nome, w, h, dir = dir_fig_en)
 
-# Fig 1: Forest plot (EN)
+# Fig 1: Forest plot (EN) — anonymized as Collection 1..60 (no collection name disclosure)
 b_mod <- purrr::map_dfr(mods, \(m) if (is.null(m$blup)) NULL else mutate(m$blup, desfecho = m$desfecho)) |>
   filter(n_col >= 1000) |>
   mutate(outcome = factor(desfecho, c("prob_tax", "prob_geo", "prob_comb"),
@@ -377,8 +377,16 @@ b_mod <- purrr::map_dfr(mods, \(m) if (is.null(m$blup)) NULL else mutate(m$blup,
 top_cols_f <- b_mod |> filter(outcome == "Combined") |> arrange(desc(n_col)) |> slice_head(n = 60) |> pull(colecao)
 b_mod_plot <- b_mod |> filter(colecao %in% top_cols_f)
 ord_f <- b_mod_plot |> filter(outcome == "Combined") |> arrange(p) |> pull(colecao)
-b_mod_plot$colecao <- factor(b_mod_plot$colecao, levels = unique(c(ord_f, sort(unique(b_mod_plot$colecao)))))
-p_fig1 <- ggplot(b_mod_plot, aes(p, colecao)) +
+ord_f_all <- unique(c(ord_f, sort(unique(b_mod_plot$colecao))))
+# Collection 1 at top (highest combined probability) down to Collection N at bottom
+anon_map_fig1 <- tibble(
+  colecao = rev(ord_f_all),
+  anon_label = paste("Collection", seq_along(ord_f_all))
+)
+b_mod_plot <- b_mod_plot |>
+  left_join(anon_map_fig1, by = "colecao") |>
+  mutate(anon_label = factor(anon_label, levels = rev(anon_map_fig1$anon_label)))
+p_fig1 <- ggplot(b_mod_plot, aes(p, anon_label)) +
   geom_pointrange(aes(xmin = lo, xmax = hi), size = 0.2, linewidth = 0.3) +
   geom_point(aes(p_bruta), shape = 4, colour = "firebrick", size = 0.9) +
   facet_wrap(~outcome, nrow = 1) +
@@ -387,9 +395,21 @@ p_fig1 <- ggplot(b_mod_plot, aes(p, colecao)) +
   theme_minimal(base_size = 7.5)
 salvar_en(p_fig1, "fig1_forest_collections_en", 11, 10)
 
-# Fig 2: Geographic categories map (EN)
+# Fig 2: Geographic categories map (EN) — same anonymized Collection N identifiers
 poly <- carregar_poligonos(polig)
 maiores_geo <- names(sort(table(d$colecao[d$tem_coord]), decreasing = TRUE))[1:5]
+# Reuse exact Collection N IDs from Fig 1; assign next sequential numbers if any falls outside top 60
+extra_geo <- setdiff(maiores_geo, anon_map_fig1$colecao)
+anon_map_all <- bind_rows(
+  anon_map_fig1,
+  if (length(extra_geo)) tibble(
+    colecao = extra_geo,
+    anon_label = paste("Collection", nrow(anon_map_fig1) + seq_along(extra_geo))
+  )
+)
+# Save local-only lookup table (outside public outputs) for author reference
+write_csv(anon_map_all, file.path("dados", "intermediarios", "chave_anonimizacao_colecoes.csv"))
+maiores_geo_labels <- anon_map_all$anon_label[match(maiores_geo, anon_map_all$colecao)]
 p_geo <- d |> filter(tem_coord, !invalida %in% TRUE) |>
   mutate(cat = case_when(
     fora_jurisdicao ~ "Outside jurisdiction",
@@ -408,10 +428,14 @@ cores_en <- c(
 )
 dd_geo <- bind_rows(
   mutate(p_geo, panel = "All collections"),
-  p_geo |> filter(colecao %in% maiores_geo) |> mutate(panel = colecao)
+  p_geo |>
+    filter(colecao %in% maiores_geo) |>
+    left_join(anon_map_all, by = "colecao") |>
+    mutate(panel = anon_label) |>
+    select(-anon_label)
 ) |> mutate(
   cat = factor(cat, levels = names(cores_en)),
-  panel = factor(panel, levels = c("All collections", maiores_geo))
+  panel = factor(panel, levels = c("All collections", maiores_geo_labels))
 ) |> arrange(cat)
 p_fig2 <- ggplot()
 if (length(poly$ecs)) p_fig2 <- p_fig2 + geom_sf(data = poly$ecs, fill = "#F3F7FB", colour = NA)
