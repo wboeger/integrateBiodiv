@@ -16,15 +16,17 @@ CORES_GEO <- c(ok = "grey60", fora_uf_ctfb = "#E69F00", outlier = "#56B4E9",
 fig_mapa_brasil <- function(d, poligonos, n_paineis = 6) {
   poly <- carregar_poligonos(poligonos)
   maiores <- names(sort(table(d$colecao[d$tem_coord]), decreasing = TRUE))[seq_len(n_paineis)]
+  rotulos_maiores <- stats::setNames(paste("Collection", seq_along(maiores)), maiores)
   p <- d |> dplyr::filter(tem_coord, !invalida %in% TRUE) |>
     dplyr::mutate(cat = dplyr::case_when(fora_jurisdicao ~ "fora_jurisdicao", erro_tipico ~ "erro_tipico",
                                          outlier_f ~ "outlier", uf_ctfb_status == "fora_uf_ctfb" ~ "fora_uf_ctfb",
                                          TRUE ~ "ok")) |>
     dplyr::distinct(colecao, lon, lat, cat)
   todas <- dplyr::mutate(p, painel = "Todas as coleções")
-  pc <- p |> dplyr::filter(colecao %in% maiores) |> dplyr::mutate(painel = colecao)
+  pc <- p |> dplyr::filter(colecao %in% maiores) |> dplyr::mutate(painel = unname(rotulos_maiores[colecao]))
   dd <- dplyr::bind_rows(todas, pc) |> dplyr::mutate(
-    cat = factor(cat, levels = names(CORES_GEO)), painel = factor(painel, levels = c("Todas as coleções", maiores))) |>
+    cat = factor(cat, levels = names(CORES_GEO)),
+    painel = factor(painel, levels = c("Todas as coleções", unname(rotulos_maiores)))) |>
     dplyr::arrange(cat)  # problemas por cima
   g <- ggplot2::ggplot()
   if (length(poly$ecs)) g <- g + ggplot2::geom_sf(data = poly$ecs, fill = "#F3F7FB", colour = NA)
@@ -65,8 +67,10 @@ fig_forest <- function(modelos, min_n = 500) {
     dplyr::mutate(desfecho = factor(desfecho, c("prob_tax", "prob_geo", "prob_comb"),
                                     c("Taxonômico", "Geográfico", "Combinado")))
   ordem <- b |> dplyr::filter(desfecho == "Combinado") |> dplyr::arrange(p) |> dplyr::pull(colecao)
-  b$colecao <- factor(b$colecao, levels = unique(c(ordem, sort(unique(b$colecao)))))
-  ggplot2::ggplot(b, ggplot2::aes(p, colecao)) +
+  ord_all <- unique(c(ordem, sort(unique(b$colecao))))
+  anon_map <- stats::setNames(paste("Collection", seq_along(ord_all)), rev(ord_all))
+  b$colecao_anon <- factor(unname(anon_map[b$colecao]), levels = rev(unname(anon_map)))
+  ggplot2::ggplot(b, ggplot2::aes(p, colecao_anon)) +
     ggplot2::geom_pointrange(ggplot2::aes(xmin = lo, xmax = hi), size = 0.2, linewidth = 0.3) +
     ggplot2::geom_point(ggplot2::aes(p_bruta), shape = 4, colour = "firebrick", size = 0.8) +
     ggplot2::facet_wrap(~desfecho, nrow = 1) + ggplot2::scale_x_continuous(labels = scales::percent) +
